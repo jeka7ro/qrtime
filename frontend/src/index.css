@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --color-primary-50: var(--color-primary-light);
+  --color-primary-600: var(--color-primary);
+  --color-primary-700: var(--color-primary-hover);
+}
+
+:root {
+  /* Default Theme Colors (Fallback for Tenant 0/Superadmin) */
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-light: #EFF6FF;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* REGULĂ STRICTĂ: Butoane simple de acțiune, pastile și badge-uri NICIODATĂ pe 2 rânduri */
+.btn,
+.badge,
+.pill,
+.whitespace-nowrap {
+  white-space: nowrap !important;
+}
+
+/* Butoanele simple de acțiune fără texte lungi rămân pe un singur rând */
+button:not(:has(p)):not(:has(div)):not(.whitespace-normal),
+[role="button"]:not(:has(p)):not(:has(div)):not(.whitespace-normal) {
+  white-space: nowrap;
+}
+
+/* Paragrafele și descrierile din interiorul cardurilor/butoanelor se înfășoară natural */
+button p,
+button .whitespace-normal,
+[role="button"] p,
+[role="button"] .whitespace-normal,
+.whitespace-normal {
+  white-space: normal !important;
+}
+
+
+input[type="color"] {
+  -webkit-appearance: none;
+  border: none;
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 9999px;
+}
+input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: 9999px;
+}
+
+@keyframes liveDotBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+}
+
+.animate-live-blink {
+  animation: liveDotBlink 1.2s ease-in-out infinite;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-12px); }
+  40%, 80% { transform: translateX(12px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes colonBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.35;
+  }
+}
+
+.animate-colon-blink {
+  animation: colonBlink 1s infinite;
+}
+
+@keyframes qrBreathe {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0px rgba(255,255,255,0));
+  }
+  50% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 5px rgba(56,189,248,0.5));
+  }
+}
+
+@keyframes smoothQrLaser {
+  0% {
+    top: 8%;
+    opacity: 0.15;
+  }
+  18% {
+    opacity: 1;
+  }
+  50% {
+    top: 85%;
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    top: 8%;
+    opacity: 0.15;
+  }
+}
+
+.animate-qr-breathe {
+  animation: qrBreathe 3.2s ease-in-out infinite;
+}
+
+.animate-qr-laser {
+  animation: smoothQrLaser 2.2s ease-in-out infinite;
+}
