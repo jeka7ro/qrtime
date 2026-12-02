@@ -22,6 +22,10 @@ const EXPORT_COLUMNS = [
   { id: 'address', label: 'Adresse' },
   { id: 'location_name', label: 'Site de travail' },
   { id: 'work_schedule', label: 'Régime horaire' },
+  { id: 'contract_type', label: 'Type de contrat' },
+  { id: 'commission_paritaire', label: 'Commission paritaire' },
+  { id: 'dimona_status', label: 'Statut Dimona' },
+  { id: 'dimona_reference', label: 'Référence Dimona' },
   { id: 'salary', label: 'Salaire' },
   { id: 'contract_start_date', label: 'Date début contrat' },
   { id: 'id_card_series', label: 'N° carte d’identité' },
@@ -48,7 +52,17 @@ const EMP_EXTRA = {
     badgeResCert: 'Attestation domicile',
     ceiNoAddrTitle: 'Le document ne contient pas d’adresse imprimée.',
     ceiNoAddrDesc: 'Pour remplir l’adresse automatiquement, importez l’attestation de domicile ou complétez le champ manuellement.',
-    uploadCertBtn: 'Importer l’attestation'
+    uploadCertBtn: 'Importer l’attestation',
+    contractTypeLbl: 'Type de contrat (BE)',
+    cpLbl: 'Commission paritaire (CP)',
+    cpPh: 'Ex : CP 302, CP 200, CP 124',
+    dimonaStatusLbl: 'Statut Dimona',
+    dimonaUnset: 'Non spécifié',
+    dimonaDeclared: 'Déclarée (OK)',
+    dimonaPending: 'En attente',
+    dimonaExempt: 'Exonérée',
+    dimonaRefLbl: 'Référence Dimona',
+    dimonaRefPh: 'Ex : DIM-2026-00412'
   },
   nl: {
     filePrefix: 'Werknemers',
@@ -69,7 +83,17 @@ const EMP_EXTRA = {
     badgeResCert: 'Woonplaatsattest',
     ceiNoAddrTitle: 'Het document bevat geen afgedrukt fysiek adres.',
     ceiNoAddrDesc: 'Upload het woonplaatsattest om het adres automatisch in te vullen, of vul het veld handmatig in.',
-    uploadCertBtn: 'Attest uploaden'
+    uploadCertBtn: 'Attest uploaden',
+    contractTypeLbl: 'Contracttype (BE)',
+    cpLbl: 'Paritair comité (PC)',
+    cpPh: 'Bijv : PC 302, PC 200, PC 124',
+    dimonaStatusLbl: 'Dimona-status',
+    dimonaUnset: 'Niet opgegeven',
+    dimonaDeclared: 'Aangegeven (OK)',
+    dimonaPending: 'In afwachting',
+    dimonaExempt: 'Vrijgesteld',
+    dimonaRefLbl: 'Dimona-referentie',
+    dimonaRefPh: 'Bijv : DIM-2026-00412'
   },
   en: {
     filePrefix: 'Employees',
@@ -90,7 +114,17 @@ const EMP_EXTRA = {
     badgeResCert: 'Proof of Address',
     ceiNoAddrTitle: 'This eID document does not contain a printed address.',
     ceiNoAddrDesc: 'Upload a proof of residence document for automatic fill, or type the address manually.',
-    uploadCertBtn: 'Upload Certificate'
+    uploadCertBtn: 'Upload Certificate',
+    contractTypeLbl: 'Contract Type (BE)',
+    cpLbl: 'Joint Committee (CP/PC)',
+    cpPh: 'Ex: CP 302, CP 200, CP 124',
+    dimonaStatusLbl: 'Dimona Status',
+    dimonaUnset: 'Not specified',
+    dimonaDeclared: 'Declared (OK)',
+    dimonaPending: 'Pending',
+    dimonaExempt: 'Exempt',
+    dimonaRefLbl: 'Dimona Reference',
+    dimonaRefPh: 'Ex: DIM-2026-00412'
   }
 };
 
@@ -143,6 +177,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   const [formData, setFormData] = useState({
     first_name: '', last_name: '', cnp: '', id_card_series: '', birth_date: '', address: '', phone: '', email: '', job_title: '', pin_code: '', location_id: '',
     contract_start_date: '', contract_notes: '', salary: '', existing_avatar: '', existing_id_card: '',
+    contract_type: 'CDI', commission_paritaire: '', dimona_status: '', dimona_reference: '',
     eval_punctuality: 0, eval_attendance: 0, eval_attitude: 0, eval_performance: 0, eval_reliability: 0
   });
   const [avatarBlob, setAvatarBlob] = useState(null);
@@ -198,6 +233,10 @@ export default function EmployeesList({ tenant, themeColor }) {
     address: false,
     location_name: false,
     work_schedule: false,
+    contract_type: false,
+    commission_paritaire: false,
+    dimona_status: false,
+    dimona_reference: false,
     salary: false,
     contract_start_date: false,
     id_card_series: false,
@@ -556,6 +595,7 @@ export default function EmployeesList({ tenant, themeColor }) {
         setFormData({
           first_name: '', last_name: '', cnp: '', id_card_series: '', birth_date: '', address: '', phone: '', email: '', job_title: '', pin_code: '', location_id: '',
           contract_start_date: '', work_schedule: '', contract_notes: '', salary: '',
+          contract_type: 'CDI', commission_paritaire: '', dimona_status: '', dimona_reference: '',
           eval_punctuality: 0, eval_attendance: 0, eval_attitude: 0, eval_performance: 0, eval_reliability: 0
         });
         setAvatarBlob(null);
@@ -656,6 +696,10 @@ export default function EmployeesList({ tenant, themeColor }) {
       job_title: emp.job_title || '', pin_code: emp.pin_code || '', location_id: emp.location_id || '',
       contract_start_date: emp.contract_start_date ? emp.contract_start_date.split('T')[0] : '',
       contract_notes: emp.contract_notes || '', salary: emp.salary || '',
+      contract_type: emp.contract_type || 'CDI',
+      commission_paritaire: emp.commission_paritaire || '',
+      dimona_status: emp.dimona_status || '',
+      dimona_reference: emp.dimona_reference || '',
       existing_avatar: emp.avatar_path, existing_id_card: emp.id_card_path,
       eval_punctuality: emp.eval_punctuality || 0,
       eval_attendance: emp.eval_attendance || 0,
@@ -1489,6 +1533,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                 setFormData({
                   first_name: '', last_name: '', cnp: '', id_card_series: '', birth_date: '', address: '', phone: '', email: '', job_title: '', pin_code: '', location_id: '',
                   contract_start_date: '', contract_notes: '', salary: '', existing_avatar: '', existing_id_card: '',
+                  contract_type: 'CDI', commission_paritaire: '', dimona_status: '', dimona_reference: '',
                   eval_punctuality: 0, eval_attendance: 0, eval_attitude: 0, eval_performance: 0, eval_reliability: 0
                 });
                 setAvatarBlob(null);
@@ -1656,15 +1701,15 @@ export default function EmployeesList({ tenant, themeColor }) {
                 {/* TAB 1: IDENTIFICARE */}
                 <div className={activeTab === 'identificare' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'hidden'}>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.lastName}</label>
-                  <input type="text" required value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.lastName}</label>
+                  <input type="text" required value={formData.last_name} onChange={e => setFormData({...formData, last_name: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.firstName}</label>
-                  <input type="text" required value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.firstName}</label>
+                  <input type="text" required value={formData.first_name} onChange={e => setFormData({...formData, first_name: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.cnp}</label>
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.cnp}</label>
                   <input type="text" required value={formData.cnp} onChange={e => {
                     const newCnp = e.target.value;
                     let autoPin = formData.pin_code;
@@ -1678,10 +1723,10 @@ export default function EmployeesList({ tenant, themeColor }) {
                       pin_code: autoPin,
                       birth_date: autoBirthDate || prev.birth_date
                     }));
-                  }} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  }} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1 flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1 flex items-center justify-between">
                     <span className="flex items-center gap-1">
                       <Calendar size={13} className="text-primary-500" />
                       {L.birthDate}
@@ -1692,24 +1737,24 @@ export default function EmployeesList({ tenant, themeColor }) {
                     type="date" 
                     value={formData.birth_date || ''} 
                     onChange={e => setFormData({...formData, birth_date: e.target.value})} 
-                    className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm cursor-pointer" 
+                    className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm cursor-pointer" 
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.idSeries}</label>
-                  <input type="text" value={formData.id_card_series} onChange={e => setFormData({...formData, id_card_series: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.idSeries}</label>
+                  <input type="text" value={formData.id_card_series} onChange={e => setFormData({...formData, id_card_series: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.address}</label>
-                  <input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.address}</label>
+                  <input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.phone}</label>
-                  <input type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.phone}</label>
+                  <input type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.email}</label>
-                  <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 ml-1">{L.email}</label>
+                  <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                 </div>
                 </div>
 
@@ -1722,7 +1767,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                         <select 
                           value={formData.job_title} 
                           onChange={e => setFormData({...formData, job_title: e.target.value})} 
-                          className="flex-1 px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm"
+                          className="flex-1 px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm"
                         >
                           <option value="">{L.chooseJob}</option>
                           {jobTitles.map(job => (
@@ -1743,7 +1788,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                           type="text" 
                           value={newJobName} 
                           onChange={e => setNewJobName(e.target.value)} 
-                          className="flex-1 px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" 
+                          className="flex-1 px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" 
                           placeholder={L.newJobPh} 
                           autoFocus
                         />
@@ -1785,7 +1830,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                   
                   <div className="col-span-1">
                     <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase mb-1 ml-1">{L.pinLabel}</label>
-                    <input type="text" maxLength="4" value={formData.pin_code} onChange={e => setFormData({...formData, pin_code: e.target.value})} className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm" />
+                    <input type="text" maxLength="4" value={formData.pin_code} onChange={e => setFormData({...formData, pin_code: e.target.value})} className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm" />
                   </div>
 
                   <div className="col-span-1 sm:col-span-2 -mt-2">
@@ -1793,11 +1838,11 @@ export default function EmployeesList({ tenant, themeColor }) {
                   </div>
 
                   <div className="col-span-1 sm:col-span-2 mt-2">
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-2">{L.workSite}</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{L.workSite}</label>
                     <div className="relative">
                       <MapPin className="w-5 h-5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
                       <select
-                        className="w-full pl-10 pr-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm text-slate-700 dark:text-slate-300 dark:text-slate-200 appearance-none cursor-pointer"
+                        className="w-full pl-10 pr-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200 appearance-none cursor-pointer"
                         value={formData.location_id}
                         onChange={e => setFormData({...formData, location_id: e.target.value})}
                       >
@@ -1810,30 +1855,78 @@ export default function EmployeesList({ tenant, themeColor }) {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-2">{L.hireDate}</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{L.hireDate}</label>
                     <input
                       type="date"
-                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm text-slate-700 dark:text-slate-300 dark:text-slate-200"
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
                       value={formData.contract_start_date}
                       onChange={e => setFormData({...formData, contract_start_date: e.target.value})}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-2">{L.salary}</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{L.salary}</label>
                     <input
                       type="text"
                       placeholder={L.salaryPh}
-                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm text-slate-700 dark:text-slate-300 dark:text-slate-200"
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
                       value={formData.salary}
                       onChange={e => setFormData({...formData, salary: e.target.value})}
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{E.contractTypeLbl}</label>
+                    <select
+                      value={formData.contract_type || 'CDI'}
+                      onChange={e => setFormData({...formData, contract_type: e.target.value})}
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="CDI">CDI / Onbepaalde duur</option>
+                      <option value="CDD">CDD / Bepaalde duur</option>
+                      <option value="FLEXI_JOB">Flexi-Job</option>
+                      <option value="STUDENT">Étudiant / Jobstudent</option>
+                      <option value="EXTRA">Extra (Horeca)</option>
+                      <option value="INTERIM">Intérim / Uitzendkracht</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{E.cpLbl}</label>
+                    <input
+                      type="text"
+                      placeholder={E.cpPh}
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
+                      value={formData.commission_paritaire || ''}
+                      onChange={e => setFormData({...formData, commission_paritaire: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{E.dimonaStatusLbl}</label>
+                    <select
+                      value={formData.dimona_status || ''}
+                      onChange={e => setFormData({...formData, dimona_status: e.target.value})}
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="">{E.dimonaUnset}</option>
+                      <option value="DECLARED">{E.dimonaDeclared}</option>
+                      <option value="PENDING">{E.dimonaPending}</option>
+                      <option value="EXEMPT">{E.dimonaExempt}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{E.dimonaRefLbl}</label>
+                    <input
+                      type="text"
+                      placeholder={E.dimonaRefPh}
+                      className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200"
+                      value={formData.dimona_reference || ''}
+                      onChange={e => setFormData({...formData, dimona_reference: e.target.value})}
+                    />
+                  </div>
                   <div className="col-span-1 sm:col-span-2">
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-2">{L.contractNotes}</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{L.contractNotes}</label>
                     <textarea
                       rows="2"
                       placeholder={L.notesPh}
-                      className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm text-slate-700 dark:text-slate-300 dark:text-slate-200 resize-none"
+                      className="w-full px-4 py-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-colors text-base sm:text-sm text-slate-700 dark:text-slate-200 resize-none"
                       value={formData.contract_notes}
                       onChange={e => setFormData({...formData, contract_notes: e.target.value})}
                     ></textarea>

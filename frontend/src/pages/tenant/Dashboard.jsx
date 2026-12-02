@@ -199,25 +199,58 @@ export default function TenantDashboard() {
   useEffect(() => {
     if (!tenantInfo?.tenant?.id) return;
     const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-    const evtSource = new EventSource(`${baseUrl}/api/scan/admin-stream/${tenantInfo.tenant.id}`);
-    
-    evtSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.status === 'connected') return;
-        
-        // Add new scan to state
-        const newScan = { ...data, id: Date.now() };
-        setLiveScans(prev => [newScan, ...prev].slice(0, 5)); // pastram max 5 popups
-        
-        // Auto-remove after 8 seconds
-        setTimeout(() => {
-          setLiveScans(prev => prev.filter(s => s.id !== newScan.id));
-        }, 8000);
-      } catch(e) {}
+    let evtSource = null;
+    const scanTimeouts = new Set();
+
+    const closeStream = () => {
+      if (evtSource) {
+        evtSource.close();
+        evtSource = null;
+      }
     };
 
-    return () => evtSource.close();
+    const connectStream = () => {
+      closeStream();
+      evtSource = new EventSource(`${baseUrl}/api/scan/admin-stream/${tenantInfo.tenant.id}`);
+      evtSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.status === 'connected') return;
+
+          // Add new scan to state
+          const newScan = { ...data, id: Date.now() };
+          setLiveScans(prev => [newScan, ...prev].slice(0, 5)); // pastram max 5 popups
+
+          // Auto-remove after 8 seconds
+          const timerId = setTimeout(() => {
+            scanTimeouts.delete(timerId);
+            setLiveScans(prev => prev.filter(s => s.id !== newScan.id));
+          }, 8000);
+          scanTimeouts.add(timerId);
+        } catch(e) {}
+      };
+    };
+
+    connectStream();
+
+    const handlePageShow = (e) => {
+      if (e.persisted && !evtSource) {
+        connectStream();
+      }
+    };
+
+    window.addEventListener('pagehide', closeStream);
+    window.addEventListener('beforeunload', closeStream);
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('pagehide', closeStream);
+      window.removeEventListener('beforeunload', closeStream);
+      window.removeEventListener('pageshow', handlePageShow);
+      closeStream();
+      scanTimeouts.forEach(clearTimeout);
+      scanTimeouts.clear();
+    };
   }, [tenantInfo?.tenant?.id]);
 
   const dismissNotif = (id) => {

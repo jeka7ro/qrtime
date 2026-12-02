@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const {
+  aggregateEmployeeTimesheets,
+  buildPayrollDigestSha256,
+  generateBelgianPayrollCsv,
+} = require('../services/belgianPayrollService');
 
 // POST /api/accountants/register — Înregistrare gratuită partener contabil
 router.post('/register', async (req, res) => {
@@ -161,6 +166,97 @@ router.post('/:id/link-client', async (req, res) => {
   } catch (err) {
     console.error('Eroare asociere client contabil:', err);
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/accountants/:id/clients/:tenantId/payroll — Export réel de paie belge pour secrétariats sociaux
+router.get('/:id/clients/:tenantId/payroll', async (req, res) => {
+  try {
+    const { id, tenantId } = req.params;
+    const now = new Date();
+    const year = Math.min(2100, Math.max(2020, parseInt(req.query.year, 10) || now.getUTCFullYear()));
+    const month = Math.min(12, Math.max(1, parseInt(req.query.month, 10) || (now.getUTCMonth() + 1)));
+    const format = (req.query.format || 'csv').toLowerCase();
+
+    const linkRes = await db.query(
+      `SELECT at.tenant_id, t.name, t.subdomain, t.vat_number, COALESCE(t.timezone, 'Europe/Brussels') as timezone
+       FROM qrp_accountant_tenants at
+       JOIN qrp_tenants t ON t.id = at.tenant_id
+       WHERE at.accountant_id = $1 AND at.tenant_id = $2
+       LIMIT 1`,
+      [id, tenantId]
+    );
+
+    if (linkRes.rows.length === 0) {
+      return res.status(403).json({
+        success: false,
+        error: 'Accès refusé : cette entreprise n’est pas associée à votre cabinet comptable.'
+      });
+    }
+
+    const tenant = linkRes.rows[0];
+    const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const endDate = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+    const startTs = `${startDate}T00:00:00Z`;
+    const endTs = `${endDate}T23:59:59.999Z`;
+
+    const [empRes, tsRes] = await Promise.all([
+      db.query(
+        `SELECT id, employee_code, first_name, last_name, national_id, cnp, job_title,
+                commission_paritaire, contract_type, dimona_status, dimona_reference
+         FROM qrp_employees
+         WHERE tenant_id = $1 AND (is_archived IS NULL OR is_archived = false)
+         ORDER BY last_name ASC, first_name ASC`,
+        [tenantId]
+      ),
+      db.query(
+        `SELECT t.employee_id, t.action_type, t.created_at as timestamp, t.notes,
+                COALESCE(l.name, s.name, '') as site_name
+         FROM qrp_timesheets t
+         LEFT JOIN qrp_locations l ON t.site_id = l.id
+         LEFT JOIN qrp_sites s ON t.site_id = s.id
+         WHERE t.tenant_id = $1 AND t.created_at >= $2 AND t.created_at <= $3
+         ORDER BY t.created_at ASC`,
+        [tenantId, startTs, endTs]
+      ),
+    ]);
+
+    const employees = empRes.rows || [];
+    const timesheets = tsRes.rows || [];
+
+    if (format === 'json') {
+      const rows = aggregateEmployeeTimesheets(employees, timesheets, { timezone: tenant.timezone });
+      const digestSha256 = buildPayrollDigestSha256(rows, startDate, endDate);
+      return res.json({
+        success: true,
+        tenant,
+        period: { year, month, startDate, endDate },
+        digestSha256,
+        rows,
+      });
+    }
+
+    const csvMode = format === 'events' ? 'events' : 'summary';
+    const csv = generateBelgianPayrollCsv({
+      tenant,
+      employees,
+      timesheets,
+      startDate,
+      endDate,
+      format: csvMode,
+    });
+    const slug = (tenant.subdomain || `client-${tenantId}`).replace(/[^a-z0-9_-]/gi, '');
+    const filePrefix = csvMode === 'events' ? 'qrtime_journal_pointages' : 'qrtime_paie_belgique';
+    const filename = `${filePrefix}_${slug}_${year}_${String(month).padStart(2, '0')}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.send(csv);
+  } catch (err) {
+    console.error('Erreur export paie comptable:', err);
+    res.status(500).json({ success: false, error: 'Erreur lors de la génération de l’export de paie.' });
   }
 });
 

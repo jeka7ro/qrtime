@@ -1,9 +1,18 @@
 const Stripe = require('stripe');
-const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 const db = require('../db');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const { sendWelcomeEmail, sendLeadNotificationToAdmin } = require('./emailService');
+
+function getStripeClient() {
+  const key = (process.env.STRIPE_SECRET_KEY || '').trim();
+  if (!key) {
+    const err = new Error('Le paiement Stripe n’est pas encore configuré sur cet environnement.');
+    err.statusCode = 503;
+    throw err;
+  }
+  return new Stripe(key);
+}
 
 /**
  * Creeaza o sesiune de Stripe Checkout pentru abonare per-seat
@@ -44,6 +53,7 @@ async function createCheckoutSession({
     .replace(/[^a-z0-9]/g, '')
     .slice(0, 30);
 
+  const stripe = getStripeClient();
   const session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     line_items: [
@@ -103,9 +113,12 @@ async function createCheckoutSession({
  */
 async function createPortalSession(customerId, returnUrl) {
   if (!customerId) {
-    throw new Error('Customer ID Stripe lipseste');
+    const err = new Error('Identifiant client Stripe manquant.');
+    err.statusCode = 400;
+    throw err;
   }
 
+  const stripe = getStripeClient();
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
     return_url: returnUrl || `https://${process.env.BASE_DOMAIN || 'qrtime.be'}`
@@ -115,14 +128,17 @@ async function createPortalSession(customerId, returnUrl) {
 }
 
 /**
- * Actualizeaza numarul de locuri (seats) al unui abonament cu calcul prorata automat
+ * Met à jour le nombre de collaborateurs d'un abonnement avec prorata automatique
  */
 async function updateSubscriptionSeats(subscriptionId, newSeats) {
   const parsedSeats = Math.max(1, parseInt(newSeats, 10));
+  const stripe = getStripeClient();
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   if (!subscription || !subscription.items || !subscription.items.data.length) {
-    throw new Error('Abonamentul nu are iteme active in Stripe');
+    const err = new Error('L’abonnement ne contient aucun poste actif dans Stripe.');
+    err.statusCode = 400;
+    throw err;
   }
 
   const itemId = subscription.items.data[0].id;
@@ -167,7 +183,7 @@ async function handleWebhookEvent(event) {
       const customerId = session.customer;
       const subscriptionId = session.subscription;
       const seats = parseInt(metadata.seats, 10) || 10;
-      const companyName = metadata.company_name || 'Companie Noua';
+      const companyName = metadata.company_name || 'Nouvelle Entreprise';
       const subdomain = (metadata.subdomain || 'client').toLowerCase().replace(/[^a-z0-9]/g, '');
       const countryCode = metadata.country_code || 'BE';
       const adminEmail = metadata.admin_email || session.customer_email;
@@ -220,7 +236,7 @@ async function handleWebhookEvent(event) {
           await db.query(`
             INSERT INTO qrp_sites (tenant_id, name, qr_mode, allowed_radius_meters)
             VALUES ($1, $2, $3, $4)
-          `, [existingTenant.id, 'Sediul Principal', 'DYNAMIC', 100]);
+          `, [existingTenant.id, 'Siège principal', 'DYNAMIC', 100]);
         }
 
         // Verificam daca are cont user creat
@@ -287,7 +303,7 @@ async function handleWebhookEvent(event) {
         await db.query(`
           INSERT INTO qrp_sites (tenant_id, name, qr_mode, allowed_radius_meters)
           VALUES ($1, $2, $3, $4)
-        `, [createdTenantId, 'Sediul Principal', 'DYNAMIC', 100]);
+        `, [createdTenantId, 'Siège principal', 'DYNAMIC', 100]);
 
         // Creare cont utilizator administrator daca avem email
         if (adminEmail) {
@@ -372,6 +388,7 @@ async function handleWebhookEvent(event) {
 }
 
 module.exports = {
+  getStripeClient,
   createCheckoutSession,
   createPortalSession,
   updateSubscriptionSeats,

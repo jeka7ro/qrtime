@@ -1252,6 +1252,19 @@ export default function LandingBelgium() {
     }
   }, [lang]);
 
+  useEffect(() => {
+    if (!showContactModal && !showGdprModal && !inspectedEmp) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (inspectedEmp) { setInspectedEmp(null); return; }
+        if (showGdprModal) { setShowGdprModal(false); return; }
+        if (showContactModal) { setShowContactModal(false); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showContactModal, showGdprModal, inspectedEmp]);
+
   // Seat Calculator Math
   const pricePerSeat = 9.90;
   const subtotal = (seats * pricePerSeat).toFixed(2);
@@ -2861,7 +2874,7 @@ export default function LandingBelgium() {
       {/* Modal Demande de Démo / Contact Commercial */}
       {showContactModal && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setShowContactModal(false)}
         >
           <div 
@@ -2884,6 +2897,7 @@ export default function LandingBelgium() {
               </div>
               <button
                 type="button"
+                aria-label={t.btnClose}
                 onClick={() => setShowContactModal(false)}
                 className="w-9 h-9 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
               >
@@ -3007,7 +3021,7 @@ export default function LandingBelgium() {
       {/* Modal Conformité Légale & RGPD Belgique */}
       {showGdprModal && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setShowGdprModal(false)}
         >
           <div 
@@ -3034,6 +3048,7 @@ export default function LandingBelgium() {
               </div>
               <button
                 type="button"
+                aria-label={t.btnClose}
                 onClick={() => setShowGdprModal(false)}
                 className="w-9 h-9 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors shadow-2xs shrink-0"
               >
@@ -3122,7 +3137,7 @@ export default function LandingBelgium() {
       {/* Inspection & Certified Timestamp Modal */}
       {inspectedEmp && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setInspectedEmp(null)}
         >
           <div 
@@ -3136,6 +3151,7 @@ export default function LandingBelgium() {
               </div>
               <button
                 type="button"
+                aria-label={t.btnClose}
                 onClick={() => setInspectedEmp(null)}
                 className="w-8 h-8 rounded-full bg-white hover:bg-slate-200 border border-slate-300 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
               >

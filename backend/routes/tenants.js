@@ -16,6 +16,7 @@ const whatsappRouter = require('./whatsapp');
 const assetsRouter = require('./assets');
 const hardwareScanRouter = require('./hardwareScan');
 const { evaluateModules } = require('../utils/modulesHelper');
+const { aggregateEmployeeTimesheets, buildPayrollDigestSha256 } = require('../services/belgianPayrollService');
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
@@ -1178,13 +1179,14 @@ router.post('/:id/employees', upload.fields([
         employee_code = `${prefix}${candidateNum.toString().padStart(3, '0')}`;
       }
 
-      const { national_id } = req.body;
+      const { national_id, contract_type, commission_paritaire, dimona_status, dimona_reference } = req.body;
       const query = `
         INSERT INTO qrp_employees (
           tenant_id, first_name, last_name, cnp, id_card_series, 
           birth_date, address, phone, email, job_title, pin_code, avatar_path, location_id, id_card_path,
-          contract_start_date, work_schedule, contract_notes, salary, employee_code, national_id
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+          contract_start_date, work_schedule, contract_notes, salary, employee_code, national_id,
+          contract_type, commission_paritaire, dimona_status, dimona_reference
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
         RETURNING *
       `;
       const values = [
@@ -1192,7 +1194,7 @@ router.post('/:id/employees', upload.fields([
         finalBirthDate || null, address || null, phone || null, email || null, job_title || null, finalPin, avatarPath || null,
         location_id ? parseInt(location_id) : null, idCardPath,
         contract_start_date || null, work_schedule || null, contract_notes || null, salary || null, employee_code,
-        national_id || null
+        national_id || null, contract_type || 'CDI', commission_paritaire || null, dimona_status || null, dimona_reference || null
       ];
       
       const result = await client.query(query, values);
@@ -1265,6 +1267,72 @@ router.get('/:id/timesheets', async (req, res) => {
   } catch (error) {
     console.error('Error fetching timesheets:', error);
     res.status(500).json({ error: 'Erreur lors de la récupération des pointages' });
+  }
+});
+
+// GET /api/tenants/:id/payroll-summary - Récapitulatif paie Belgique (heures rég., supp., nuit, dimanches/fériés, pauses)
+router.get('/:id/payroll-summary', async (req, res) => {
+  try {
+    const { startDate, endDate, locationId } = req.query;
+    const tenantRes = await pool.query(
+      `SELECT id, name, subdomain, vat_number, COALESCE(timezone, 'Europe/Brussels') as timezone
+       FROM qrp_tenants WHERE id = $1`,
+      [req.params.id]
+    );
+    if (tenantRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Entreprise introuvable' });
+    }
+    const tenant = tenantRes.rows[0];
+
+    const empRes = await pool.query(
+      `SELECT id, employee_code, first_name, last_name, national_id, cnp, job_title,
+              commission_paritaire, contract_type, dimona_status, dimona_reference
+       FROM qrp_employees
+       WHERE tenant_id = $1 AND (is_archived IS NULL OR is_archived = false)
+       ORDER BY last_name ASC, first_name ASC`,
+      [req.params.id]
+    );
+
+    const params = [req.params.id];
+    const where = ['t.tenant_id = $1'];
+    if (startDate) {
+      params.push(`${startDate} 00:00:00`);
+      where.push(`t.created_at >= $${params.length}`);
+    }
+    if (endDate) {
+      params.push(`${endDate} 23:59:59`);
+      where.push(`t.created_at <= $${params.length}`);
+    }
+    if (locationId && locationId !== 'all') {
+      params.push(locationId);
+      where.push(`t.site_id = $${params.length}`);
+    }
+
+    const tsRes = await pool.query(
+      `SELECT t.employee_id, t.action_type, t.created_at as timestamp, t.notes
+       FROM qrp_timesheets t
+       WHERE ${where.join(' AND ')}
+       ORDER BY t.created_at ASC
+       LIMIT 20000`,
+      params
+    );
+
+    const rows = aggregateEmployeeTimesheets(empRes.rows || [], tsRes.rows || [], {
+      timezone: tenant.timezone || 'Europe/Brussels',
+    });
+    const digestSha256 = buildPayrollDigestSha256(rows, startDate || '', endDate || '');
+
+    res.json({
+      success: true,
+      tenant,
+      startDate: startDate || '',
+      endDate: endDate || '',
+      digestSha256,
+      rows,
+    });
+  } catch (error) {
+    console.error('Error building payroll summary:', error);
+    res.status(500).json({ error: 'Erreur lors du calcul du récapitulatif de paie' });
   }
 });
 
@@ -1671,10 +1739,15 @@ router.put('/:id/employees/:empId', upload.fields([{ name: 'avatar', maxCount: 1
             eval_attendance=COALESCE($19, eval_attendance), 
             eval_attitude=COALESCE($20, eval_attitude), 
             eval_performance=COALESCE($21, eval_performance), 
-            eval_reliability=COALESCE($22, eval_reliability)
+            eval_reliability=COALESCE($22, eval_reliability),
+            contract_type=COALESCE($25, contract_type),
+            commission_paritaire=COALESCE($26, commission_paritaire),
+            dimona_status=COALESCE($27, dimona_status),
+            dimona_reference=COALESCE($28, dimona_reference)
         WHERE id=$23 AND tenant_id=$24
         RETURNING *
       `;
+      const { contract_type, commission_paritaire, dimona_status, dimona_reference } = req.body;
       const values = [
         first_name, last_name, cnp, id_card_series || null, 
         finalBirthDate || null, address || null, phone || null, email || null, job_title || null, pin_code, avatarPath,
@@ -1685,7 +1758,11 @@ router.put('/:id/employees/:empId', upload.fields([{ name: 'avatar', maxCount: 1
         eval_attitude ? parseInt(eval_attitude) : null, 
         eval_performance ? parseInt(eval_performance) : null, 
         eval_reliability ? parseInt(eval_reliability) : null,
-        req.params.empId, req.params.id
+        req.params.empId, req.params.id,
+        contract_type !== undefined ? (contract_type || 'CDI') : null,
+        commission_paritaire !== undefined ? (commission_paritaire || null) : null,
+        dimona_status !== undefined ? (dimona_status || null) : null,
+        dimona_reference !== undefined ? (dimona_reference || null) : null
       ];
       const result = await client.query(query, values);
       const newEmp = result.rows[0];

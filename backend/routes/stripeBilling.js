@@ -4,17 +4,18 @@ const stripeService = require('../services/stripeService');
 const db = require('../db');
 
 // GET /api/stripe/config
-// Returneaza cheia publica Stripe si detaliile configuratiei publice
+// Retourne la clé publique Stripe et le tarif mensuel configuré pour la Belgique
 router.get('/config', (req, res) => {
   res.json({
     publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
-    pricePerSeatEur: 5.00,
-    currency: 'EUR'
+    pricePerSeatEur: 9.90,
+    currency: 'EUR',
+    configured: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PUBLISHABLE_KEY)
   });
 });
 
 // POST /api/stripe/create-checkout-session
-// Genereaza linkul Stripe Checkout pentru plata per-seat a abonamentului
+// Génère un lien Stripe Checkout pour l'abonnement par collaborateur
 router.post('/create-checkout-session', async (req, res) => {
   try {
     const {
@@ -32,7 +33,7 @@ router.post('/create-checkout-session', async (req, res) => {
     } = req.body;
 
     if (!companyName || !adminEmail) {
-      return res.status(400).json({ error: 'Numele companiei si adresa de email sunt obligatorii' });
+      return res.status(400).json({ error: 'Le nom de l’entreprise et l’adresse e-mail sont obligatoires.' });
     }
 
     const sessionData = await stripeService.createCheckoutSession({
@@ -51,8 +52,8 @@ router.post('/create-checkout-session', async (req, res) => {
 
     res.json(sessionData);
   } catch (error) {
-    console.error('Eroare create-checkout-session:', error);
-    res.status(500).json({ error: error.message || 'Erreur lors de la création de la session Stripe Checkout' });
+    console.error('Erreur create-checkout-session:', error);
+    res.status(error.statusCode || 500).json({ error: error.message || 'Erreur lors de la création de la session Stripe Checkout' });
   }
 });
 
@@ -80,8 +81,8 @@ router.post('/create-portal-session', async (req, res) => {
     const portal = await stripeService.createPortalSession(targetCustomerId, returnUrl);
     res.json(portal);
   } catch (error) {
-    console.error('Eroare create-portal-session:', error);
-    res.status(500).json({ error: error.message || 'Erreur lors de la création de la session portail' });
+    console.error('Erreur create-portal-session:', error);
+    res.status(error.statusCode || 500).json({ error: error.message || 'Erreur lors de la création de la session portail' });
   }
 });
 
@@ -109,8 +110,8 @@ router.post('/update-seats', async (req, res) => {
     const result = await stripeService.updateSubscriptionSeats(targetSubId, newSeats);
     res.json(result);
   } catch (error) {
-    console.error('Eroare update-seats:', error);
-    res.status(500).json({ error: error.message || 'Erreur lors de la mise à jour du nombre de collaborateurs' });
+    console.error('Erreur update-seats:', error);
+    res.status(error.statusCode || 500).json({ error: error.message || 'Erreur lors de la mise à jour du nombre de collaborateurs' });
   }
 });
 
@@ -159,21 +160,23 @@ router.get('/subscription/:tenantId', async (req, res) => {
 });
 
 // POST /api/stripe/webhook
-// Webhook receptor pentru evenimentele automate Stripe
+// Récepteur Webhook Stripe (vérification cryptographique obligatoire en production)
 router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
     let event;
     const sig = req.headers['stripe-signature'];
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    const isProd = process.env.NODE_ENV === 'production';
+
+    if (isProd && (!webhookSecret || !sig)) {
+      return res.status(400).send('Webhook Error: signature Stripe ou STRIPE_WEBHOOK_SECRET manquant en production.');
+    }
 
     if (webhookSecret && sig) {
-      if (!process.env.STRIPE_SECRET_KEY) {
-        return res.status(500).send('STRIPE_SECRET_KEY est manquant dans l’environnement');
-      }
+      const stripe = stripeService.getStripeClient();
       const payload = req.rawBody || req.body;
       event = stripe.webhooks.constructEvent(payload, sig, webhookSecret);
     } else {
-      // Daca nu este configurat webhook secret (in dev/test), parsam direct json
       event = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     }
 
@@ -181,7 +184,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
     res.json({ received: true });
   } catch (error) {
     console.error('Webhook Error:', error.message);
-    res.status(400).send(`Webhook Error: ${error.message}`);
+    res.status(error.statusCode || 400).send(`Webhook Error: ${error.message}`);
   }
 });
 

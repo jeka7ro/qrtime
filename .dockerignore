@@ -1,11 +1,21 @@
-# Ignore large video and presentation files from Docker/Railpack snapshot
+# Ignore build/cache artifacts and local-only secrets from Railway/Docker context
+.git
+.env
+*.env
+!*.env.example
+node_modules
+frontend/node_modules
+frontend/dist
+backend/node_modules
+backend/.wwebjs_auth
+backend/uploads
+backend/backups
 Promo_TikTok_Meta_Pontaj_App.mp4
+QrTime - landing-html
 *.pdf
 *.xlsx
 *.csv
 promo
 assets
-backend/uploads
-backend/backups
 .DS_Store
 *.log

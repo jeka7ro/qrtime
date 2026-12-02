@@ -11,7 +11,7 @@ const adminSseClients = {};
 const usedQRTokens = new Map();
 
 // Periodic cleanup of expired tokens (every 5 minutes, clears tokens older than 10 minutes)
-setInterval(async () => {
+const tokenCleanupTimer = setInterval(async () => {
   const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
   for (const [key, timestamp] of usedQRTokens.entries()) {
     if (timestamp < tenMinutesAgo) {
@@ -24,6 +24,7 @@ setInterval(async () => {
     // Silent catch
   }
 }, 5 * 60 * 1000);
+if (typeof tokenCleanupTimer.unref === 'function') tokenCleanupTimer.unref();
 
 async function isQrTokenConsumed(tokenKey) {
   if (usedQRTokens.has(tokenKey)) return true;

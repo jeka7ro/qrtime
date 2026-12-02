@@ -344,8 +344,23 @@ export default function KioskDisplay() {
 
     let eventSource = null;
     let timeoutId = null;
+    let reconnectTimer = null;
+    let disposed = false;
+
+    const closeSSE = () => {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    };
 
     const connectSSE = () => {
+      if (disposed) return;
+      closeSSE();
       const apiUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
       eventSource = new EventSource(`${apiUrl}/api/scan/stream/${kioskId}`);
 
@@ -376,15 +391,36 @@ export default function KioskDisplay() {
 
       eventSource.onerror = (err) => {
         console.error('SSE Error:', err);
-        eventSource.close();
-        setTimeout(connectSSE, 5000);
+        closeSSE();
+        if (!disposed) {
+          reconnectTimer = setTimeout(connectSSE, 5000);
+        }
       };
     };
 
     connectSSE();
 
+    const handlePageHide = () => {
+      disposed = true;
+      closeSSE();
+    };
+    const handlePageShow = (e) => {
+      if (e.persisted) {
+        disposed = false;
+        connectSSE();
+      }
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
+
     return () => {
-      if (eventSource) eventSource.close();
+      disposed = true;
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
+      closeSSE();
       if (timeoutId) clearTimeout(timeoutId);
     };
   }, [kioskId]);

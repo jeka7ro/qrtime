@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, LogIn, LogOut, Eye, X, AlertTriangle, Users, Calendar, TrendingUp, CheckCircle2, PieChart, BarChart3, Award, Download, ChevronDown } from 'lucide-react';
+import { Clock, LogIn, LogOut, Eye, X, AlertTriangle, Users, Calendar, TrendingUp, CheckCircle2, PieChart, BarChart3, Award, Download, ChevronDown, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import ReactECharts from 'echarts-for-react';
 import DataTable from './DataTable';
@@ -44,7 +44,33 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       fileTotal: 'Pointage_Total_Employes',
       fileDaily: 'Pointage_Detail_Jours',
       fileBoth: 'Pointage_Complet',
-      fileReg: 'Registre_Presence_QRTime'
+      fileReg: 'Registre_Presence_QRTime',
+      payrollExportTitle: 'Secrétariat Social (BE)',
+      payrollExportDesc: 'SD Worx, Liantis, Securex, Partena — NISS, nuit, dimanches, SHA-256',
+      payrollSheet: 'Paie Secrétariat Social',
+      payrollFile: 'Export_Sec_Social_QRTime',
+      payrollColMat: 'Matricule',
+      payrollColNiss: 'NISS / INSZ',
+      payrollColCp: 'Commission paritaire',
+      payrollColContract: 'Type contrat',
+      payrollColDimStatus: 'Statut Dimona',
+      payrollColDimRef: 'Réf. Dimona',
+      payrollColReg: 'Heures régulières',
+      payrollColOt: 'Heures supp. (>38h)',
+      payrollColNight: 'Heures nuit (20h-06h)',
+      payrollColSun: 'Dimanches / Fériés',
+      payrollColBreak: 'Pauses déduites',
+      payrollColHash: 'Empreinte SHA-256',
+      auditTabLabel: 'Piste d’audit',
+      auditTitle: 'Piste d’audit légale immuable (SPF Emploi / CJUE C-55/18)',
+      auditSub: 'Traçabilité complète des interventions manuelles sur les feuilles de présence.',
+      auditColDate: 'Date / Heure',
+      auditColEmp: 'Employé',
+      auditColAction: 'Intervention',
+      auditColReason: 'Motif obligatoire',
+      auditColActor: 'Modifié par',
+      auditEmpty: 'Aucune modification manuelle enregistrée pour cette période.',
+      auditLoading: 'Chargement de la piste d’audit...'
     },
     nl: {
       colNo: 'Nr.',
@@ -81,7 +107,33 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       fileTotal: 'Tijdregistratie_Totaal_Medewerkers',
       fileDaily: 'Tijdregistratie_Detail_Dagen',
       fileBoth: 'Tijdregistratie_Volledig',
-      fileReg: 'Aanwezigheidsregister_QRTime'
+      fileReg: 'Aanwezigheidsregister_QRTime',
+      payrollExportTitle: 'Sociaal Secretariaat (BE)',
+      payrollExportDesc: 'SD Worx, Liantis, Securex, Partena — INSZ, nacht, zondag, SHA-256',
+      payrollSheet: 'Loonexport Sociaal Secretariaat',
+      payrollFile: 'Export_Sociaal_Secretariaat_QRTime',
+      payrollColMat: 'Personeelsnr.',
+      payrollColNiss: 'INSZ / NISS',
+      payrollColCp: 'Paritair comité',
+      payrollColContract: 'Contracttype',
+      payrollColDimStatus: 'Dimona-status',
+      payrollColDimRef: 'Dimona-ref.',
+      payrollColReg: 'Normale uren',
+      payrollColOt: 'Overuren (>38u)',
+      payrollColNight: 'Nachturen (20u-06u)',
+      payrollColSun: 'Zondagen / Feestdagen',
+      payrollColBreak: 'Afgetrokken pauzes',
+      payrollColHash: 'SHA-256-hash',
+      auditTabLabel: 'Auditspoor',
+      auditTitle: 'Onvervalsbaar wettelijk auditspoor (FOD WASO / HvJ C-55/18)',
+      auditSub: 'Volledige traceerbaarheid van handmatige correcties op aanwezigheidsgegevens.',
+      auditColDate: 'Datum / Tijd',
+      auditColEmp: 'Werknemer',
+      auditColAction: 'Interventie',
+      auditColReason: 'Verplichte reden',
+      auditColActor: 'Gewijzigd door',
+      auditEmpty: 'Geen handmatige wijzigingen geregistreerd in deze periode.',
+      auditLoading: 'Auditspoor laden...'
     },
     en: {
       colNo: 'No.',
@@ -118,7 +170,33 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       fileTotal: 'Timesheet_Total_Employees',
       fileDaily: 'Timesheet_Daily_Breakdown',
       fileBoth: 'Timesheet_Complete',
-      fileReg: 'Attendance_Register_QRTime'
+      fileReg: 'Attendance_Register_QRTime',
+      payrollExportTitle: 'Social Secretariat (BE)',
+      payrollExportDesc: 'SD Worx, Liantis, Securex, Partena — NISS, night, Sunday, SHA-256',
+      payrollSheet: 'Belgian Payroll Summary',
+      payrollFile: 'Payroll_Sec_Social_QRTime',
+      payrollColMat: 'Badge ID',
+      payrollColNiss: 'NISS / INSZ',
+      payrollColCp: 'Joint Committee (CP)',
+      payrollColContract: 'Contract Type',
+      payrollColDimStatus: 'Dimona Status',
+      payrollColDimRef: 'Dimona Ref.',
+      payrollColReg: 'Regular Hours',
+      payrollColOt: 'Overtime (>38h)',
+      payrollColNight: 'Night Hours (20h-06h)',
+      payrollColSun: 'Sundays / Holidays',
+      payrollColBreak: 'Deducted Breaks',
+      payrollColHash: 'SHA-256 Digest',
+      auditTabLabel: 'Audit Trail',
+      auditTitle: 'Immutable Legal Audit Trail (SPF Emploi / CJEU C-55/18)',
+      auditSub: 'Complete traceability of manual adjustments on employee time records.',
+      auditColDate: 'Date / Time',
+      auditColEmp: 'Employee',
+      auditColAction: 'Action',
+      auditColReason: 'Mandatory Reason',
+      auditColActor: 'Modified By',
+      auditEmpty: 'No manual adjustments recorded in this period.',
+      auditLoading: 'Loading audit trail...'
     }
   }[language] || {
     colNo: 'N°',
@@ -155,9 +233,37 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     fileTotal: 'Pointage_Total_Employes',
     fileDaily: 'Pointage_Detail_Jours',
     fileBoth: 'Pointage_Complet',
-    fileReg: 'Registre_Presence_QRTime'
+    fileReg: 'Registre_Presence_QRTime',
+    payrollExportTitle: 'Secrétariat Social (BE)',
+    payrollExportDesc: 'SD Worx, Liantis, Securex, Partena — NISS, nuit, dimanches, SHA-256',
+    payrollSheet: 'Paie Secrétariat Social',
+    payrollFile: 'Export_Sec_Social_QRTime',
+    payrollColMat: 'Matricule',
+    payrollColNiss: 'NISS / INSZ',
+    payrollColCp: 'Commission paritaire',
+    payrollColContract: 'Type contrat',
+    payrollColDimStatus: 'Statut Dimona',
+    payrollColDimRef: 'Réf. Dimona',
+    payrollColReg: 'Heures régulières',
+    payrollColOt: 'Heures supp. (>38h)',
+    payrollColNight: 'Heures nuit (20h-06h)',
+    payrollColSun: 'Dimanches / Fériés',
+    payrollColBreak: 'Pauses déduites',
+    payrollColHash: 'Empreinte SHA-256',
+    auditTabLabel: 'Piste d’audit',
+    auditTitle: 'Piste d’audit légale immuable (SPF Emploi / CJUE C-55/18)',
+    auditSub: 'Traçabilité complète des interventions manuelles sur les feuilles de présence.',
+    auditColDate: 'Date / Heure',
+    auditColEmp: 'Employé',
+    auditColAction: 'Intervention',
+    auditColReason: 'Motif obligatoire',
+    auditColActor: 'Modifié par',
+    auditEmpty: 'Aucune modification manuelle enregistrée pour cette période.',
+    auditLoading: 'Chargement de la piste d’audit...'
   };
   const [timesheets, setTimesheets] = useState([]);
+  const [audits, setAudits] = useState([]);
+  const [auditsLoading, setAuditsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState('all'); // all, in, out
   const [locations, setLocations] = useState([]);
@@ -272,6 +378,33 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
   useEffect(() => {
     fetchLocations();
   }, [tenant.id]);
+
+  useEffect(() => {
+    if (viewMode !== 'audits' || !tenant?.id) return;
+    let active = true;
+    const fetchAudits = async () => {
+      setAuditsLoading(true);
+      try {
+        const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+        const q = new URLSearchParams({
+          start_date: `${startDate}T00:00:00Z`,
+          end_date: `${endDate}T23:59:59Z`,
+          ...(employeeId ? { employee_id: String(employeeId) } : {})
+        });
+        const res = await fetch(`${apiUrl}/api/tenants/${tenant.id}/audits?${q.toString()}`);
+        if (res.ok && active) {
+          const data = await res.json();
+          setAudits(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        console.error('Error fetching audits:', err);
+      } finally {
+        if (active) setAuditsLoading(false);
+      }
+    };
+    fetchAudits();
+    return () => { active = false; };
+  }, [viewMode, tenant?.id, startDate, endDate, employeeId]);
 
   useEffect(() => {
     fetchTimesheets();
@@ -1177,6 +1310,48 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     XLSX.writeFile(wb, fileName);
   };
 
+  // 5. Export Secrétariats Sociaux (BE) via moteur paie backend (SD Worx, Liantis, Securex, Partena, Acerta)
+  const handleExportSocialSecretariat = async () => {
+    try {
+      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const q = new URLSearchParams({ startDate, endDate, locationId });
+      const res = await fetch(`${apiUrl}/api/tenants/${tenant.id}/payroll-summary?${q.toString()}`);
+      if (!res.ok) return;
+      const payload = await res.json();
+      const digest = payload.digestSha256 || '';
+      const rows = (payload.rows || []).map((r) => ({
+        [EX.payrollColMat]: r.employee_code || '-',
+        [EX.colFullEmp]: r.full_name || '-',
+        [EX.payrollColNiss]: r.niss_insz || '-',
+        [EX.payrollColCp]: r.commission_paritaire || '-',
+        [EX.payrollColContract]: r.contract_type || 'CDI',
+        [EX.payrollColDimStatus]: r.dimona_status || '-',
+        [EX.payrollColDimRef]: r.dimona_reference || '-',
+        [EX.colDays]: r.daysWorked || 0,
+        [EX.payrollColReg]: Number(((r.regularMinutes || 0) / 60).toFixed(2)),
+        [EX.payrollColOt]: Number(((r.overtimeMinutes || 0) / 60).toFixed(2)),
+        [EX.payrollColNight]: Number(((r.nightMinutes || 0) / 60).toFixed(2)),
+        [EX.payrollColSun]: Number(((r.sundayHolidayMinutes || 0) / 60).toFixed(2)),
+        [EX.payrollColBreak]: Number(((r.breakMinutes || 0) / 60).toFixed(2)),
+        [EX.colHoursDec]: Number(((r.totalMinutes || 0) / 60).toFixed(2)),
+        [EX.payrollColHash]: digest
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 12 }, { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 12 },
+        { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 16 },
+        { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 66 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, EX.payrollSheet);
+      const fileName = `${isDemoTenant ? 'DEMO_' : ''}${EX.payrollFile}_${startDate}_${endDate}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    } catch (err) {
+      console.error('Error exporting social secretariat payroll:', err);
+    }
+  };
+
   const exportOptions = useMemo(() => {
     if (employeeId) return null;
     return [
@@ -1185,6 +1360,12 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         label: t('itmExportTitle'),
         description: t('itmExportDesc'),
         onClick: handleExportItm
+      },
+      {
+        id: 'payroll_be',
+        label: EX.payrollExportTitle,
+        description: EX.payrollExportDesc,
+        onClick: handleExportSocialSecretariat
       },
       {
         id: 'summary',
@@ -1205,7 +1386,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         onClick: handleExportBoth
       }
     ];
-  }, [crossFilteredEmployeeSummaryTotals, crossFilteredGroupedTimesheets, startDate, endDate, employeeId, t]);
+  }, [crossFilteredEmployeeSummaryTotals, crossFilteredGroupedTimesheets, startDate, endDate, locationId, employeeId, t, language]);
 
   const summaryColumns = useMemo(() => [
     {
@@ -1679,6 +1860,18 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                 {groupedTimesheets.length}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('audits')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                viewMode === 'audits'
+                  ? 'ui-segment-active'
+                  : 'ui-segment'
+              }`}
+            >
+              <ShieldCheck size={14} className="shrink-0" />
+              <span>{EX.auditTabLabel}</span>
+            </button>
           </div>
 
           {/* Buton Export Excel aliniat ultimul spre dreapta */}
@@ -1756,7 +1949,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       )}
 
       {/* Panou Grafice & KPI Rapoarte */}
-      {!employeeId && (
+      {!employeeId && viewMode !== 'audits' && (
         <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
           {/* 4 Carduri KPI */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2006,6 +2199,62 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       )}
 
       <div className="flex-1">
+        {viewMode === 'audits' ? (
+          <div className="ui-card rounded-2xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-700/70">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck size={16} className="ui-accent-text shrink-0" />
+                  <span>{EX.auditTitle}</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{EX.auditSub}</p>
+              </div>
+              {tableFilters}
+            </div>
+            {auditsLoading ? (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">{EX.auditLoading}</div>
+            ) : audits.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">{EX.auditEmpty}</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-400 font-bold uppercase tracking-wider">
+                      <th className="py-2.5 px-3">{EX.auditColDate}</th>
+                      <th className="py-2.5 px-3">{EX.auditColEmp}</th>
+                      <th className="py-2.5 px-3">{EX.auditColAction}</th>
+                      <th className="py-2.5 px-3">{EX.auditColReason}</th>
+                      <th className="py-2.5 px-3">{EX.auditColActor}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {audits.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap tabular-nums">
+                          {new Date(row.created_at).toLocaleString(locale || 'fr-BE')}
+                        </td>
+                        <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                          {row.employee_first_name} {row.employee_last_name}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="ui-accent-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0">
+                            {row.action_name}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
+                          {row.reason || '-'}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          {row.modifier_email || 'Admin'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
         <DataTable 
           columns={columns} 
           data={tableData} 
@@ -2022,7 +2271,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                 <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-900/50">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
                     <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white break-words">
-                      {t('daysWorkedInPeriod')}: <span className="text-primary-600 dark:text-primary-400">{row.first_name} {row.last_name}</span>
+                      {t('daysWorkedInPeriod')}: <span className="ui-accent-text">{row.first_name} {row.last_name}</span>
                     </h4>
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {empDays.length} {empDays.length === 1 ? t('dayUnitSingle') : t('dayUnitPlural')} | Total: {row.total_time_str}
@@ -2130,6 +2379,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
             );
           }}
         />
+        )}
       </div>
 
       {closeShiftModal.isOpen && (

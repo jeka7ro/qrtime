@@ -90,6 +90,9 @@ function App() {
           <Route path="/contabil" element={<AccountantPortal />} />
           <Route path="/portal-contabil" element={<AccountantPortal />} />
           <Route path="/parteneri-contabili" element={<AccountantPortal />} />
+          <Route path="/comptables" element={<AccountantPortal />} />
+          <Route path="/accountants" element={<AccountantPortal />} />
+          <Route path="/boekhouders" element={<AccountantPortal />} />
 
           <Route path="/be" element={<LandingBelgium />} />
 
