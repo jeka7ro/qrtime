@@ -16,6 +16,7 @@ async function withServer(app, fn) {
   try {
     return await fn(`http://127.0.0.1:${port}`);
   } finally {
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
 }
@@ -128,6 +129,7 @@ test('POST /api/stripe/webhook rejects unsigned requests in production', async (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'checkout.session.completed', data: { object: {} } }),
       });
+      await res.text();
       assert.ok(res.status >= 400 && res.status < 600);
     });
   } finally {
