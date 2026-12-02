@@ -11,7 +11,7 @@ router.get('/invoices', async (req, res) => {
       [id]
     );
     if (tenantRes.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant inexistent' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     const isOnline = Boolean(tenantRes.rows[0].is_online_registration || tenantRes.rows[0].terms_accepted_at);
     if (!isOnline) {
@@ -38,7 +38,7 @@ router.get('/plan', async (req, res) => {
       [id]
     );
     if (tenantRes.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant inexistent' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     const tenant = tenantRes.rows[0];
     const isOnline = Boolean(tenant.is_online_registration || tenant.terms_accepted_at);

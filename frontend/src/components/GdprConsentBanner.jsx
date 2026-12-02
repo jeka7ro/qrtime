@@ -4,40 +4,6 @@ import { ShieldCheck, Check, X, FileText, Lock } from 'lucide-react';
 import { useLanguage } from '../utils/i18n.jsx';
 
 const GDPR_LABELS = {
-  ro: {
-    ariaLabel: 'Notă de informare GDPR și protecția datelor',
-    bannerTitle: 'Protecția Datelor (RGPD)',
-    bannerText: 'Evidența securizată a timpului de muncă conform RGPD (UE 2016/679) și normelor SPF Emploi / CJUE C-55/18.',
-    details: 'Detalii',
-    ok: 'Am înțeles',
-    modalTitle: 'Notă de Informare — Prelucrarea Datelor',
-    modalSub: 'Conformitate RGPD (UE 2016/679) • Belgia',
-    legalBasis: 'Temei Legal',
-    legalPre: 'Conform legislației belgiene și hotărârii ',
-    legalStrong: 'CJUE C-55/18 / SPF Emploi (FOD WASO)',
-    legalPost: ', angajatorul trebuie să dispună de un sistem obiectiv, fiabil și accesibil de măsurare a timpului zilnic de lucru.',
-    h1: '1. Operatorul de Date',
-    p1a: 'Datele sunt prelucrate de către angajatorul dumneavoastră (în calitate de ',
-    p1b: 'Operator',
-    p1c: ') prin intermediul platformei QR Time (în calitate de ',
-    p1d: 'Persoană Împuternicită',
-    p1e: '), exclusiv în scopul gestionării timpului de lucru.',
-    h2: '2. Categorii de Date Prelucrate',
-    p2: 'Nume, prenume, matricul / NISS opțional, ora exactă a scanărilor (intrare/pauză/ieșire), punctul de lucru și date tehnice de securitate.',
-    h3: '3. Scopul și Temeiul Juridic',
-    p3a: 'Prelucrarea se efectuează în baza ',
-    p3b: 'Art. 6 alin. (1) lit. (c) din RGPD',
-    p3c: ' (obligație legală) și ',
-    p3d: 'Art. 6 alin. (1) lit. (f)',
-    p3e: ' (interes legitim de organizare și securitate a muncii).',
-    h4: '4. Perioada de Stocare',
-    p4: 'Înregistrările sunt păstrate conform termenelor legale aplicabile documentelor sociale din Belgia (5 ani).',
-    h5: '5. Drepturile Persoanelor Vizate',
-    p5a: 'Beneficiați de dreptul de acces (Art. 15), rectificare (Art. 16), restricționare (Art. 18) și dreptul de a depune plângere la ',
-    p5b: 'APD / GBA',
-    p5c: ' (www.autoriteprotectiondonnees.be).',
-    footer: 'Conformitate legislativă Belgia & UE'
-  },
   en: {
     ariaLabel: 'GDPR information notice and data protection',
     bannerTitle: 'Data Protection (GDPR)',
@@ -166,6 +132,15 @@ export default function GdprConsentBanner() {
     return () => window.removeEventListener('open-gdpr-modal', handleOpen);
   }, []);
 
+  useEffect(() => {
+    if (!showModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showModal]);
+
   // Pe tablete Kiosk (/kiosk/*) și pe landing-ul public qrtime.be folosim propriile note legale dedicate
   if (
     location.pathname.startsWith('/kiosk') ||
@@ -214,14 +189,14 @@ export default function GdprConsentBanner() {
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="h-7 px-3 rounded-full text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 sm:h-7 px-3.5 sm:px-3 rounded-full text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs sm:text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
               >
                 {G.details}
               </button>
               <button
                 type="button"
                 onClick={handleAcknowledge}
-                className="h-7 px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-bold transition-all shadow-xs cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 sm:h-7 px-4 sm:px-3.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-[11px] font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
               >
                 {G.ok}
               </button>
@@ -233,20 +208,20 @@ export default function GdprConsentBanner() {
       {/* 2. Modal compact cu cerințele legale GDPR & Droit Social */}
       {showModal && (
         <div 
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-200"
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setShowModal(false)}
         >
           <div 
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+            className="ui-sheet rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 overscroll-contain"
             onClick={e => e.stopPropagation()}
           >
             {/* Header Modal */}
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
                   <ShieldCheck size={16} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                     {G.modalTitle}
                   </h3>
@@ -257,15 +232,16 @@ export default function GdprConsentBanner() {
               </div>
               <button
                 type="button"
+                aria-label={G.ok}
                 onClick={() => setShowModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 sm:w-8 sm:h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 touch-manipulation"
               >
                 <X size={15} />
               </button>
             </div>
 
             {/* Corp Modal */}
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <div className="p-5 overflow-y-auto overscroll-contain space-y-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <div className="p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl text-slate-800 dark:text-slate-200 text-xs">
                 <div className="font-bold flex items-center gap-1.5 mb-1 text-slate-900 dark:text-white text-[11px] uppercase tracking-wider">
                   <Lock size={12} className="text-emerald-500" />

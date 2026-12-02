@@ -16,12 +16,11 @@ router.post('/login', async (req, res) => {
     const user_agent = req.headers['user-agent'] || null;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email și parola sunt obligatorii' });
+      return res.status(400).json({ error: 'L’e-mail et le mot de passe sont obligatoires' });
     }
 
-    // Găsim user-ul în BD cu datele tenant-ului
     const userResult = await pool.query(`
-      SELECT u.*, t.name as tenant_name, t.subscription_status, t.demo_expires_at 
+      SELECT u.*, t.name as tenant_name, t.subdomain as tenant_subdomain, t.subscription_status, t.demo_expires_at 
       FROM qrp_users u 
       LEFT JOIN qrp_tenants t ON u.tenant_id = t.id 
       WHERE LOWER(u.email) = LOWER($1)
@@ -34,14 +33,13 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'FAILED',
-        failure_reason: 'Utilizatorul nu există'
+        failure_reason: 'Utilisateur introuvable'
       });
-      return res.status(401).json({ error: 'Credențiale incorecte' });
+      return res.status(401).json({ error: 'Identifiants incorrects' });
     }
 
     const user = userResult.rows[0];
 
-    // Verificăm dacă tenant-ul este suspendat manual de către SuperAdmin
     if (user.role !== 'SUPERADMIN' && user.subscription_status === 'SUSPENDED') {
       await logLoginEvent({
         tenant_id: user.tenant_id,
@@ -54,15 +52,14 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'BLOCKED',
-        failure_reason: 'Acces companie suspendat de către administrator'
+        failure_reason: 'Accès entreprise suspendu par l’administrateur'
       });
       return res.status(403).json({ 
-        error: 'Accesul pentru această companie este temporar suspendat. Te rugăm să contactezi echipa de asistență.',
+        error: 'L’accès pour cette entreprise est temporairement suspendu. Veuillez contacter l’équipe d’assistance.',
         code: 'TENANT_SUSPENDED' 
       });
     }
 
-    // Verificăm parola unică salvată în baza de date
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       await logLoginEvent({
@@ -76,9 +73,9 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'FAILED',
-        failure_reason: 'Parolă incorectă'
+        failure_reason: 'Mot de passe incorrect'
       });
-      return res.status(401).json({ error: 'Credențiale incorecte' });
+      return res.status(401).json({ error: 'Identifiants incorrects' });
     }
 
     // Înregistrăm log-ul de succes
@@ -103,19 +100,20 @@ router.post('/login', async (req, res) => {
     );
 
     res.json({
-      message: 'Login realizat cu succes',
+      message: 'Connexion réussie',
       token,
       user: {
         id: user.id,
         email: user.email,
         role: user.role,
-        tenant_id: user.tenant_id
+        tenant_id: user.tenant_id,
+        tenant_subdomain: user.tenant_subdomain || null
       }
     });
 
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    res.status(500).json({ error: 'Erreur interne du serveur' });
   }
 });
 
@@ -127,7 +125,7 @@ router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
     if (!email || !email.trim()) {
-      return res.status(400).json({ error: 'Vă rugăm să introduceți adresa de email.' });
+      return res.status(400).json({ error: 'Veuillez saisir votre adresse e-mail.' });
     }
 
     const cleanEmail = email.trim().toLowerCase();
@@ -136,28 +134,24 @@ router.post('/forgot-password', async (req, res) => {
       [cleanEmail]
     );
 
-    // Dacă utilizatorul nu există, returnăm mesaj de succes generic pentru a preveni colectarea de emailuri
     if (userResult.rows.length === 0) {
-      console.log(`[ForgotPassword] Solicitare pentru email inexistent: ${cleanEmail}`);
+      console.log(`[ForgotPassword] Demande pour e-mail inconnu : ${cleanEmail}`);
       return res.json({ 
         success: true, 
-        message: 'Dacă această adresă este înregistrată, vei primi un email cu instrucțiunile de resetare în câteva momente.' 
+        message: 'Si cette adresse est enregistrée, vous recevrez un e-mail avec les instructions de réinitialisation dans quelques instants.' 
       });
     }
 
     const user = userResult.rows[0];
 
-    // Generăm token securizat de 32 bytes (64 hex caractere)
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 minute valabilitate
+    const resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
 
-    // Salvăm în baza de date
     await pool.query(
       'UPDATE qrp_users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3',
       [resetToken, resetTokenExpires, user.id]
     );
 
-    // Determinăm URL-ul frontend-ului pentru email - OBLIGATORIU domeniu public de producție (NICIODATĂ localhost)
     const baseDomain = process.env.BASE_DOMAIN || 'qrtime.be';
     const subdomain = user.tenant_subdomain;
     const targetHost = subdomain 
@@ -167,7 +161,6 @@ router.post('/forgot-password', async (req, res) => {
     const resetUrl = `${targetHost}/reset-password?token=${resetToken}`;
     const displayName = user.tenant_name || user.email.split('@')[0];
 
-    // Trimitem emailul prin Brevo
     await emailService.sendPasswordResetEmail({
       to: user.email,
       resetUrl,
@@ -180,24 +173,23 @@ router.post('/forgot-password', async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Emailul de resetare a fost trimis cu succes! Verifică căsuța poștală.'
+      message: 'L’e-mail de réinitialisation a été envoyé avec succès ! Vérifiez votre boîte de réception.'
     });
 
   } catch (error) {
     console.error('ForgotPassword error:', error);
-    res.status(500).json({ error: 'A apărut o eroare la trimiterea emailului. Vă rugăm încercați din nou.' });
+    res.status(500).json({ error: 'Une erreur est survenue lors de l’envoi de l’e-mail. Veuillez réessayer.' });
   }
 });
 
 /**
  * GET /api/auth/verify-reset-token/:token
- * Verifică dacă tokenul din link este valid înainte de completarea formularului
  */
 router.get('/verify-reset-token/:token', async (req, res) => {
   try {
     const { token } = req.params;
     if (!token) {
-      return res.status(400).json({ valid: false, error: 'Token lipsă.' });
+      return res.status(400).json({ valid: false, error: 'Jeton manquant.' });
     }
 
     const userResult = await pool.query(
@@ -206,86 +198,80 @@ router.get('/verify-reset-token/:token', async (req, res) => {
     );
 
     if (userResult.rows.length === 0) {
-      return res.status(400).json({ valid: false, error: 'Linkul de resetare este invalid sau a fost deja utilizat.' });
+      return res.status(400).json({ valid: false, error: 'Le lien de réinitialisation est invalide ou a déjà été utilisé.' });
     }
 
     const user = userResult.rows[0];
     if (new Date() > new Date(user.reset_token_expires)) {
-      return res.status(400).json({ valid: false, error: 'Linkul de resetare a expirat. Te rugăm să soliciți unul nou.' });
+      return res.status(400).json({ valid: false, error: 'Le lien de réinitialisation a expiré. Veuillez en demander un nouveau.' });
     }
 
     res.json({ valid: true, email: user.email });
   } catch (error) {
     console.error('VerifyResetToken error:', error);
-    res.status(500).json({ valid: false, error: 'Eroare la verificarea linkului.' });
+    res.status(500).json({ valid: false, error: 'Erreur lors de la vérification du lien.' });
   }
 });
 
 /**
  * POST /api/auth/reset-password
- * Salvarea noii parole
  */
 router.post('/reset-password', async (req, res) => {
   try {
     const { token, password } = req.body;
 
     if (!token || !password) {
-      return res.status(400).json({ error: 'Tokenul și noua parolă sunt obligatorii.' });
+      return res.status(400).json({ error: 'Le jeton et le nouveau mot de passe sont obligatoires.' });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ error: 'Parola trebuie să conțină cel puțin 6 caractere.' });
+      return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères.' });
     }
 
-    // Găsim user-ul asociat tokenului
     const userResult = await pool.query(
       'SELECT id, email, reset_token_expires FROM qrp_users WHERE reset_token = $1',
       [token]
     );
 
     if (userResult.rows.length === 0) {
-      return res.status(400).json({ error: 'Linkul de resetare este invalid sau a fost deja utilizat.' });
+      return res.status(400).json({ error: 'Le lien de réinitialisation est invalide ou a déjà été utilisé.' });
     }
 
     const user = userResult.rows[0];
     if (new Date() > new Date(user.reset_token_expires)) {
-      return res.status(400).json({ error: 'Linkul de resetare a expirat. Solicită un link nou.' });
+      return res.status(400).json({ error: 'Le lien de réinitialisation a expiré. Veuillez en demander un nouveau.' });
     }
 
-    // Hash-uim noua parolă
     const saltRounds = 10;
     const newHash = await bcrypt.hash(password, saltRounds);
 
-    // Actualizăm parola și invalidăm tokenul
     await pool.query(
       'UPDATE qrp_users SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL WHERE id = $2',
       [newHash, user.id]
     );
 
-    // Trimitem confirmare de securitate pe email
     try {
       await emailService.sendPasswordChangedEmail({
         to: user.email,
         userName: user.email.split('@')[0]
       });
     } catch (e) {
-      console.warn('[ResetPassword] Notificarea de confirmare nu a putut fi trimisă:', e.message);
+      console.warn('[ResetPassword] Notification de confirmation non envoyée :', e.message);
     }
 
     res.json({
       success: true,
-      message: 'Parola a fost actualizată cu succes! Te poți autentifica acum cu noua parolă.'
+      message: 'Votre mot de passe a été mis à jour avec succès ! Vous pouvez maintenant vous connecter.'
     });
 
   } catch (error) {
     console.error('ResetPassword error:', error);
-    res.status(500).json({ error: 'Eroare internă la resetarea parolei.' });
+    res.status(500).json({ error: 'Erreur interne lors de la réinitialisation du mot de passe.' });
   }
 });
 
 /**
  * GET /api/auth/superadmin-session
- * Returnează sau sincronizează sesiunea activă de SuperAdmin pentru platformă
  */
 router.get('/superadmin-session', async (req, res) => {
   try {
@@ -293,29 +279,27 @@ router.get('/superadmin-session', async (req, res) => {
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
 
     if (!isLocal) {
-      // În producție, verificăm dacă solicitantul are deja un token valid de SuperAdmin
       const authHeader = req.headers['authorization'];
       const existingToken = authHeader && authHeader.split(' ')[1];
       if (!existingToken || existingToken === 'null') {
-        return res.status(401).json({ error: 'Autentificare necesară.' });
+        return res.status(401).json({ error: 'Authentification requise.' });
       }
       try {
         const decoded = jwt.verify(existingToken, process.env.JWT_SECRET);
         if (decoded.role !== 'SUPERADMIN') {
-          return res.status(403).json({ error: 'Acces interzis.' });
+          return res.status(403).json({ error: 'Accès interdit.' });
         }
       } catch {
-        return res.status(401).json({ error: 'Sesiune expirată.' });
+        return res.status(401).json({ error: 'Session expirée.' });
       }
     }
 
-    // Preluăm contul de SuperAdmin din baza de date
     const superAdminRes = await pool.query(
       "SELECT id, email, name, role, tenant_id FROM qrp_users WHERE role = 'SUPERADMIN' LIMIT 1"
     );
 
     if (superAdminRes.rows.length === 0) {
-      return res.status(404).json({ error: 'Contul SuperAdmin nu a fost găsit.' });
+      return res.status(404).json({ error: 'Compte SuperAdmin introuvable.' });
     }
 
     const superAdmin = superAdminRes.rows[0];
@@ -344,7 +328,7 @@ router.get('/superadmin-session', async (req, res) => {
     });
   } catch (error) {
     console.error('SuperadminSession error:', error);
-    res.status(500).json({ error: 'Eroare la obținerea sesiunii SuperAdmin.' });
+    res.status(500).json({ error: 'Erreur lors de la récupération de la session SuperAdmin.' });
   }
 });
 
@@ -375,7 +359,7 @@ router.post('/demo-request', async (req, res) => {
     } = req.body;
 
     if (!email || !email.includes('@')) {
-      return res.status(400).json({ error: 'Adresă de email invalidă' });
+      return res.status(400).json({ error: 'Adresse e-mail invalide' });
     }
 
     const cleanEmail = email.trim().toLowerCase();
@@ -454,20 +438,20 @@ router.post('/demo-request', async (req, res) => {
 
         if (isExpired) {
           return res.status(409).json({
-            error: `Adresa de email ${cleanEmail} a beneficiat deja de perioada demo gratuită de 15 zile (expirată la ${new Date(eu.demo_expires_at).toLocaleDateString('ro-RO')}). Pentru a continua accesul în contul companiei ${eu.tenant_name || ''}, te rugăm să te conectezi și să activezi un abonament.`,
+            error: `L’adresse e-mail ${cleanEmail} a déjà bénéficié de la période d’essai gratuit (expirée le ${new Date(eu.demo_expires_at).toLocaleDateString('fr-BE')}). Pour continuer à accéder à l’entreprise ${eu.tenant_name || ''}, veuillez vous connecter et activer un abonnement.`,
             loginUrl,
             alreadyHasDemo: true
           });
         } else {
           return res.status(409).json({
-            error: `Ai deja un cont demo activ asociat adresei de email ${cleanEmail}${eu.demo_expires_at ? ` (valabil până la ${new Date(eu.demo_expires_at).toLocaleDateString('ro-RO')})` : ''}. Te rugăm să te conectezi în contul existent.`,
+            error: `Vous disposez déjà d’un compte d’essai actif associé à l’adresse e-mail ${cleanEmail}${eu.demo_expires_at ? ` (valable jusqu’au ${new Date(eu.demo_expires_at).toLocaleDateString('fr-BE')})` : ''}. Veuillez vous connecter à votre compte existant.`,
             loginUrl,
             alreadyHasDemo: true
           });
         }
       }
 
-      // 2. Regula TELEFON UNIC: Fiecare număr beneficiază de o singură perioadă demo
+      // 2. Règle TÉLÉPHONE UNIQUE
       const digitsOnlyPhone = cleanPhone.replace(/\D/g, '');
       if (digitsOnlyPhone.length >= 9) {
         const phoneLast9 = digitsOnlyPhone.slice(-9);
@@ -482,13 +466,13 @@ router.post('/demo-request', async (req, res) => {
           const pt = phoneCheck.rows[0];
           if (pt.contact_email && pt.contact_email.toLowerCase() !== cleanEmail.toLowerCase()) {
             return res.status(409).json({
-              error: `Numărul de telefon introdus (${cleanPhone}) a fost deja utilizat pentru activarea unei perioade demonstrative de 15 zile (compania ${pt.name}). Fiecare număr beneficiază de o singură perioadă demo gratuită. Pentru asistență sau activare abonament, te rugăm să contactezi suportul QR Time.`
+              error: `Le numéro de téléphone saisi (${cleanPhone}) a déjà été utilisé pour activer une période d’essai gratuit (entreprise ${pt.name}). Chaque numéro bénéficie d’un seul essai gratuit. Pour toute assistance, veuillez contacter le support QR Time.`
             });
           }
         }
       }
 
-      // 3. Regula CUI UNIC (1 singur demo per companie)
+      // 3. Règle TVA/BCE UNIQUE
       if (!isPhysical && cleanCui) {
         const digitsOnlyCui = cleanCui.replace(/\D/g, '');
         if (digitsOnlyCui.length >= 4) {
@@ -510,20 +494,19 @@ router.post('/demo-request', async (req, res) => {
             if (isSameEmail) {
               if (isExpired) {
                 return res.status(409).json({
-                  error: `Compania ${ct.name} (CUI: ${cleanCui}) a beneficiat deja de perioada demo gratuită de 15 zile (expirată la ${new Date(ct.demo_expires_at).toLocaleDateString('ro-RO')}). Pentru a continua accesul, te rugăm să te conectezi și să activezi un abonament.`,
+                  error: `L’entreprise ${ct.name} (TVA/BCE : ${cleanCui}) a déjà bénéficié de la période d’essai gratuit (expirée le ${new Date(ct.demo_expires_at).toLocaleDateString('fr-BE')}). Veuillez vous connecter et activer un abonnement.`,
                   loginUrl,
                   alreadyHasDemo: true
                 });
               } else {
                 return res.status(409).json({
-                  error: `Compania ${ct.name} are deja un cont demo activ până la data de ${new Date(ct.demo_expires_at).toLocaleDateString('ro-RO')}. Te rugăm să te conectezi în contul existent.`,
+                  error: `L’entreprise ${ct.name} dispose déjà d’un compte d’essai actif jusqu’au ${new Date(ct.demo_expires_at).toLocaleDateString('fr-BE')}. Veuillez vous connecter à votre compte existant.`,
                   loginUrl,
                   alreadyHasDemo: true
                 });
               }
             } else {
-              // Altă persoană / alt email încearcă să creeze demo pentru aceeași firmă
-              let maskedEmail = 'administratorul existent';
+              let maskedEmail = 'l’administrateur existant';
               if (ct.contact_email && ct.contact_email.includes('@')) {
                 const [uP, dP] = ct.contact_email.split('@');
                 const maskedU = uP.length > 2 ? uP[0] + '***' + uP[uP.length - 1] : uP[0] + '***';
@@ -531,7 +514,7 @@ router.post('/demo-request', async (req, res) => {
               }
 
               return res.status(409).json({
-                error: `Compania ${ct.name} (${cleanCui}) figurează deja înregistrată în platformă cu adresa de contact ${maskedEmail}. Fiecare companie are un singur spațiu de lucru dedicat. Te rugăm să contactezi administratorul existent al firmei pentru a primi acces sau suportul QR Time.`
+                error: `L’entreprise ${ct.name} (${cleanCui}) est déjà enregistrée sur la plateforme avec l’adresse de contact ${maskedEmail}. Chaque entreprise dispose d’un seul espace dédié. Veuillez contacter son administrateur ou le support QR Time.`
               });
             }
           }
@@ -539,7 +522,7 @@ router.post('/demo-request', async (req, res) => {
       }
     }
 
-    // Regula 4: Detecție IP suspect de duplicat
+    // Règle 4 : Détection d'adresse IP dupliquée
     let isSuspectDuplicate = false;
     let duplicateReason = null;
     if (clientIp && !['127.0.0.1', '::1', 'localhost'].includes(clientIp)) {
@@ -551,12 +534,12 @@ router.post('/demo-request', async (req, res) => {
       `, [clientIp]);
       if (ipMatches.rows.length > 0) {
         isSuspectDuplicate = true;
-        duplicateReason = `Același IP (${clientIp}) detectat anterior la: ${ipMatches.rows.map(r => r.name).join(', ')}`;
+        duplicateReason = `Même IP (${clientIp}) détectée précédemment pour : ${ipMatches.rows.map(r => r.name).join(', ')}`;
       }
     }
 
     const finalNotesWithDup = isSuspectDuplicate 
-      ? (finalNotes ? `${finalNotes} • [SUSPECT DUPLICAT: ${duplicateReason}]` : `[SUSPECT DUPLICAT: ${duplicateReason}]`)
+      ? (finalNotes ? `${finalNotes} • [DOUBLON SUSPECTÉ : ${duplicateReason}]` : `[DOUBLON SUSPECTÉ : ${duplicateReason}]`)
       : finalNotes;
 
     await client.query('BEGIN');
@@ -788,7 +771,7 @@ router.post('/demo-request', async (req, res) => {
           acceptedDpa: true,
           seats,
           planName: planName || (seats >= 150 ? 'Corporate' : seats > 50 ? 'Echipe Mari' : 'Standard'),
-          legalBasis: 'GDPR Art. 28(9) & Legea 365/2002'
+          legalBasis: 'GDPR Art. 28 & Règlement (UE) 2016/679'
         })
       ]);
     } catch (legalAuditErr) {
@@ -880,7 +863,7 @@ router.post('/demo-request', async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Compania și datele de acces au fost create cu succes.',
+      message: 'L’entreprise et les identifiants d’accès ont été créés avec succès.',
       token,
       user: activeUser,
       email: cleanEmail,
@@ -894,7 +877,7 @@ router.post('/demo-request', async (req, res) => {
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('DemoRequest error:', error);
-    res.status(500).json({ error: error.message || 'Eroare la procesarea solicitării' });
+    res.status(500).json({ error: error.message || 'Erreur lors du traitement de la demande' });
   } finally {
     client.release();
   }
@@ -902,7 +885,7 @@ router.post('/demo-request', async (req, res) => {
 
 /**
  * POST /api/auth/google
- * Autentificare cu Google (Google Sign-In) cu persistență automată a tenantului
+ * Connexion Google (Google Sign-In) avec création automatique du tenant
  */
 router.post('/google', async (req, res) => {
   const client = await pool.connect();
@@ -910,14 +893,13 @@ router.post('/google', async (req, res) => {
     const { email, name, google_id, picture } = req.body;
 
     if (!email || !email.includes('@')) {
-      return res.status(400).json({ error: 'Adresă de email lipsă de la Google' });
+      return res.status(400).json({ error: 'Adresse e-mail manquante depuis Google' });
     }
 
     const cleanEmail = email.trim().toLowerCase();
     const ip_address = (req.headers['x-forwarded-for']?.split(',')[0] || req.socket?.remoteAddress || req.ip || '').replace(/^::ffff:/, '');
     const user_agent = req.headers['user-agent'] || null;
 
-    // Verificăm dacă userul există deja în BD
     const userResult = await client.query(`
       SELECT u.*, t.name as tenant_name 
       FROM qrp_users u 
@@ -929,9 +911,8 @@ router.post('/google', async (req, res) => {
     if (userResult.rows.length > 0) {
       user = userResult.rows[0];
     } else {
-      // Creăm o companie și un utilizator real pentru acest cont Google
       await client.query('BEGIN');
-      const companyName = `Companie ${name || cleanEmail.split('@')[0]}`;
+      const companyName = `Entreprise ${name || cleanEmail.split('@')[0]}`;
       let baseSub = cleanEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!baseSub || baseSub.length < 3) baseSub = 'google' + Math.floor(100 + Math.random() * 900);
       baseSub = baseSub.substring(0, 20);
@@ -970,7 +951,7 @@ router.post('/google', async (req, res) => {
 
       await client.query(`
         INSERT INTO qrp_sites (tenant_id, name, qr_mode, allowed_radius_meters)
-        VALUES ($1, 'Punct Principal', 'DYNAMIC', 100)
+        VALUES ($1, 'Site Principal', 'DYNAMIC', 100)
       `, [newTenantId]);
 
       const dummyPass = await bcrypt.hash('GoogleAuth_' + Date.now(), 10);
@@ -994,7 +975,6 @@ router.post('/google', async (req, res) => {
         picture: picture || null
       };
 
-      // Alertă SuperAdmin pentru autentificarea nouă Google
       emailService.sendLeadNotificationToAdmin({
         companyName,
         contactName: name || cleanEmail.split('@')[0],
@@ -1005,8 +985,8 @@ router.post('/google', async (req, res) => {
         employeesCount: 10,
         mode: 'demo',
         subdomain: finalSub,
-        notes: 'Înregistrare automată prin Google Sign-In'
-      }).catch(err => console.warn('[GoogleAuth] Alertă SuperAdmin error:', err.message));
+        notes: 'Inscription automatique via Google Sign-In'
+      }).catch(err => console.warn('[GoogleAuth] Alert SuperAdmin error:', err.message));
     }
 
     await logLoginEvent({
@@ -1037,7 +1017,7 @@ router.post('/google', async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Autentificare cu Google realizată cu succes',
+      message: 'Authentification Google réussie',
       token,
       user: {
         id: user.id,
@@ -1053,7 +1033,7 @@ router.post('/google', async (req, res) => {
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     console.error('GoogleAuth error:', error);
-    res.status(500).json({ error: 'Eroare la autentificarea cu Google' });
+    res.status(500).json({ error: 'Erreur lors de l’authentification avec Google' });
   } finally {
     client.release();
   }

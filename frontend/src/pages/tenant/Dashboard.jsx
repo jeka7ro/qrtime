@@ -37,6 +37,7 @@ import AssetsModule from './assets/AssetsModule';
 import TenantLogsModule from './logs/TenantLogsModule';
 import { QRCodeSVG } from 'qrcode.react';
 import { updatePageFavicon } from '../../utils/favicon';
+import { applyTenantTheme } from '../../utils/theme';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useTranslation } from '../../utils/i18n.jsx';
 import AiHelpAssistant from '../../components/AiHelpAssistant';
@@ -86,17 +87,15 @@ export default function TenantDashboard() {
     }
   }, [isDarkMode]);
 
-  // Sincronizare limbă pe baza țării tenantului dacă utilizatorul nu a ales manual altceva
+  // Implicitly keep FR as default language unless user picked another supported language
   useEffect(() => {
     if (tenantInfo?.tenant) {
-      const country = (tenantInfo.tenant.country_code || 'RO').toUpperCase();
       const explicit = localStorage.getItem('app_language_explicit');
-      if (explicit !== 'true') {
-        const defaultLang = country === 'BE' ? 'nl' : 'ro';
-        setLanguage(defaultLang, false);
+      if (explicit !== 'true' && language !== 'fr') {
+        setLanguage('fr', false);
       }
     }
-  }, [tenantInfo, setLanguage]);
+  }, [tenantInfo, language, setLanguage]);
 
   const fetchInfo = async (retryCount = 0) => {
     try {
@@ -141,26 +140,25 @@ export default function TenantDashboard() {
         return;
       }
       
-      if (!res.ok) throw new Error('Eroare la preluarea datelor companiei');
+      if (!res.ok) throw new Error(language === 'nl' ? 'Fout bij het ophalen van bedrijfsgegevens' : language === 'en' ? 'Error fetching company data' : 'Erreur lors de la récupération des données de l’entreprise');
       
       const data = await res.json();
       setTenantInfo(data);
       setError(null);
       setLoading(false);
       
-      // Dacă e setată culoarea, o aplicăm global pentru acest dashboard
-      if (data.tenant?.theme_color) {
-        document.documentElement.style.setProperty('--color-tenant-theme', data.tenant.theme_color);
-      }
+      // Dacă e setată culoarea, aplicăm paleta dinamică Tahoe + contrast WCAG
+      applyTenantTheme(data.tenant?.theme_color || '#18181B');
 
       // Aplicăm Favicon-ul specific tenantului și titlul paginii
-      updatePageFavicon(data.tenant?.favicon_url || '/favicon.png', `${data.tenant?.name || 'QR Pontaj'} - Panou Administrare`);
+      const adminTitleSuffix = language === 'nl' ? 'Beheerderspaneel' : language === 'en' ? 'Admin Panel' : 'Panneau d’administration';
+      updatePageFavicon(data.tenant?.favicon_url || '/favicon.png', `${data.tenant?.name || 'QR Time'} - ${adminTitleSuffix}`);
     } catch (err) {
       if (retryCount < 3) {
         setTimeout(() => fetchInfo(retryCount + 1), 1000);
         return;
       }
-      setError(err.message || 'Eroare de conexiune la server');
+      setError(err.message || (language === 'nl' ? 'Verbindingsfout met de server' : language === 'en' ? 'Server connection error' : 'Erreur de connexion au serveur'));
       setLoading(false);
     }
   };
@@ -168,6 +166,12 @@ export default function TenantDashboard() {
   useEffect(() => {
     fetchInfo();
   }, [navigate]);
+
+  useEffect(() => {
+    if (tenantInfo?.tenant) {
+      applyTenantTheme(tenantInfo.tenant.theme_color || '#18181B');
+    }
+  }, [tenantInfo?.tenant?.theme_color]);
 
 
   useEffect(() => {
@@ -243,18 +247,21 @@ export default function TenantDashboard() {
             <AlertCircle size={24} />
           </div>
           <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">{t('accessError')}</h2>
-          <p className="text-slate-600 dark:text-slate-300 text-sm mb-6">{error || 'Nu am putut încărca datele tenantului.'}</p>
+          <p className="text-slate-600 dark:text-slate-300 text-sm mb-6">
+            {error || (language === 'nl' ? 'Kan bedrijfsgegevens niet laden.' : language === 'en' ? 'Unable to load company data.' : 'Impossible de charger les données de l\'entreprise.')}
+          </p>
           <div className="space-y-2">
             <button 
+              type="button"
               onClick={() => {
                 setError(null);
                 setLoading(true);
                 fetchInfo();
               }}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+              className="ui-btn-primary w-full font-bold h-11 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
             >
               <RefreshCw size={15} />
-              <span>Reîncearcă Conectarea</span>
+              <span>{language === 'nl' ? 'Opnieuw verbinden' : language === 'en' ? 'Retry Connection' : 'Réessayer la connexion'}</span>
             </button>
             <button 
               onClick={handleLogout}
@@ -276,14 +283,20 @@ export default function TenantDashboard() {
             <PowerOff size={28} />
           </div>
           <h2 className="text-xl font-black text-slate-900 dark:text-white">
-            Acces Companie Suspendat
+            {language === 'nl' ? 'Bedrijfstoegang opgeschort' : language === 'en' ? 'Company Access Suspended' : 'Accès Entreprise Suspendu'}
           </h2>
           <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
-            Contul companiei <strong className="text-slate-900 dark:text-white">{tenantInfo.tenant.name}</strong> a fost temporar suspendat de către administratorul platformei.
+            {language === 'nl' ? (
+              <>Het bedrijfsaccount <strong className="text-slate-900 dark:text-white">{tenantInfo.tenant.name}</strong> is tijdelijk opgeschort door de platformbeheerder.</>
+            ) : language === 'en' ? (
+              <>The company account <strong className="text-slate-900 dark:text-white">{tenantInfo.tenant.name}</strong> has been temporarily suspended by the platform administrator.</>
+            ) : (
+              <>Le compte de l'entreprise <strong className="text-slate-900 dark:text-white">{tenantInfo.tenant.name}</strong> a été temporairement suspendu par l'administrateur de la plateforme.</>
+            )}
           </p>
           <div className="p-3.5 bg-slate-50 dark:bg-slate-700/40 rounded-xl text-xs text-slate-500 dark:text-slate-400 space-y-1 text-left">
-            <div>&bull; Pontajul angajaților la Kiosk și accesul la rapoarte sunt oprite.</div>
-            <div>&bull; Pentru asistență sau reactivare, contactează echipa de suport:</div>
+            <div>&bull; {language === 'nl' ? 'Kiosk-prikklok voor werknemers en toegang tot rapporten zijn gepauzeerd.' : language === 'en' ? 'Employee Kiosk clock-ins and report access are paused.' : 'Le pointage Kiosk des employés et l\'accès aux rapports sont suspendus.'}</div>
+            <div>&bull; {language === 'nl' ? 'Neem voor hulp of heractivering contact op met support:' : language === 'en' ? 'For assistance or reactivation, contact the support team:' : 'Pour obtenir de l\'aide ou réactiver le compte, contactez l\'équipe support :'}</div>
             <div className="font-bold text-slate-800 dark:text-slate-200 pt-1">contact@qrtime.be</div>
           </div>
           <button 
@@ -300,8 +313,8 @@ export default function TenantDashboard() {
   const { tenant, site } = tenantInfo;
   const isOnlineTenant = Boolean(tenant?.is_online_registration || tenant?.terms_accepted_at);
   
-  // Utilizăm culoarea temei dacă este definită, altfel folosim blue-600 standard
-  const themeColor = tenant.theme_color || '#2563EB';
+  // Utilizăm culoarea temei dacă este definită, altfel folosim grafit Apple neutru
+  const themeColor = tenant.theme_color || '#18181B';
   const qrUrl = site ? `https://scan.qrtime.be/s/${site.id}` : window.location.origin;
 
   const isColorDark = (hex) => {
@@ -316,15 +329,10 @@ export default function TenantDashboard() {
 
   const getNavStyle = (isActive) => {
     if (!isActive) return {};
-    if (isDarkMode) {
-      return {
-        backgroundColor: isColorDark(themeColor) ? 'rgba(255, 255, 255, 0.12)' : `${themeColor}35`,
-        color: '#ffffff'
-      };
-    }
     return {
-      backgroundColor: `${themeColor}15`,
-      color: themeColor
+      backgroundColor: 'var(--tenant-accent-soft)',
+      color: 'var(--tenant-accent-text)',
+      borderColor: 'var(--tenant-accent-border)'
     };
   };
 
@@ -336,15 +344,15 @@ export default function TenantDashboard() {
   const tenantLogoSrc = getTenantLogoSrc(tenant);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-800/50 flex">
+    <div className="min-h-screen flex" style={{ background: 'var(--ui-canvas-mesh)' }}>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 ui-sheet-backdrop z-40 md:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      <div className={`fixed inset-y-0 left-0 ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'} w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col z-50 transform transition-all duration-300 ease-in-out md:translate-x-0 md:static ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className={`fixed inset-y-0 left-0 ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'} w-64 ui-glass-sidebar border-r border-[var(--ui-separator)] flex flex-col z-50 transform transition-all duration-300 ease-in-out md:translate-x-0 md:sticky md:top-0 md:h-screen md:self-start ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         
-        <div className={`h-16 flex items-center border-b border-slate-100 dark:border-slate-700/50 bg-white dark:bg-slate-800 transition-all duration-300 relative ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-5'}`}>
+        <div className={`h-16 shrink-0 flex items-center border-b border-[var(--ui-separator)] transition-all duration-300 relative ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-5'}`}>
           {sidebarCollapsed ? (
             /* Collapsed State: Logo 100% centrat, fără nicio tăiere */
             <div className="flex items-center justify-center w-full relative">
@@ -352,7 +360,7 @@ export default function TenantDashboard() {
                 <div 
                   onClick={toggleSidebarCollapsed}
                   className="relative h-10 w-10 shrink-0 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-center p-1 shadow-xs border cursor-pointer hover:ring-2 hover:ring-primary-500 transition-all overflow-hidden" 
-                  title={`${tenant.name} — Apasă pentru a extinde meniul`}
+                  title={`${tenant.name} — ${language === 'nl' ? 'Klik om het menu uit te vouwen' : language === 'en' ? 'Click to expand menu' : 'Cliquez pour déplier le menu'}`}
                 >
                   <img 
                     src={tenantLogoSrc} 
@@ -363,8 +371,8 @@ export default function TenantDashboard() {
               ) : (
                 <div 
                   onClick={toggleSidebarCollapsed}
-                  className="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0 cursor-pointer hover:ring-2 hover:ring-primary-500 transition-all overflow-hidden"
-                  title={`${tenant.name} — Apasă pentru a extinde meniul`}
+                  className="relative w-10 h-10 rounded-xl ui-accent-solid flex items-center justify-center shrink-0 cursor-pointer hover:ring-2 hover:ring-[var(--tenant-focus-ring)] transition-all overflow-hidden"
+                  title={`${tenant.name} — ${language === 'nl' ? 'Klik om het menu uit te vouwen' : language === 'en' ? 'Click to expand menu' : 'Cliquez pour déplier le menu'}`}
                 >
                   <div className="animate-qr-breathe">
                     <QrCode size={22} />
@@ -376,9 +384,11 @@ export default function TenantDashboard() {
               )}
               {/* Buton discret plutitor pe marginea sidebar-ului */}
               <button 
+                type="button"
                 onClick={toggleSidebarCollapsed}
+                aria-label={language === 'nl' ? 'Menu uitvouwen' : language === 'en' ? 'Expand menu' : 'Déplier le menu'}
                 className="hidden md:flex absolute -right-5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all z-50 cursor-pointer hover:scale-110"
-                title="Extinde meniul"
+                title={language === 'nl' ? 'Menu uitvouwen' : language === 'en' ? 'Expand menu' : 'Déplier le menu'}
               >
                 <ChevronRight size={13} />
               </button>
@@ -397,7 +407,7 @@ export default function TenantDashboard() {
                   </div>
                 ) : (
                   <div 
-                    className="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/25 shrink-0 overflow-hidden"
+                    className="relative w-10 h-10 rounded-xl ui-accent-solid flex items-center justify-center shrink-0 overflow-hidden"
                     title={tenant.name}
                   >
                     <div className="animate-qr-breathe">
@@ -415,13 +425,15 @@ export default function TenantDashboard() {
 
               <div className="flex items-center gap-1 shrink-0">
                 <button 
+                  type="button"
                   onClick={toggleSidebarCollapsed}
+                  aria-label={language === 'nl' ? 'Menu inklappen' : language === 'en' ? 'Collapse menu' : 'Réduire le menu'}
                   className="hidden md:flex p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
-                  title="Micșorează meniul"
+                  title={language === 'nl' ? 'Menu inklappen' : language === 'en' ? 'Collapse menu' : 'Réduire le menu'}
                 >
                   <PanelLeftClose size={18} />
                 </button>
-                <button className="md:hidden text-slate-400 hover:text-slate-600 dark:text-slate-300 p-1 cursor-pointer" onClick={() => setSidebarOpen(false)}>
+                <button type="button" aria-label={t('close')} className="md:hidden text-slate-400 hover:text-slate-600 dark:text-slate-300 p-1 cursor-pointer" onClick={() => setSidebarOpen(false)}>
                   <X size={20} />
                 </button>
               </div>
@@ -721,24 +733,26 @@ export default function TenantDashboard() {
               setSidebarOpen(false); 
               window.dispatchEvent(new CustomEvent('open-visual-guide'));
             }}
-            title={t('visualGuide') || "Ghid Vizual (4 Pași)"}
-            className={`w-full flex items-center ${sidebarCollapsed ? 'md:justify-center md:px-0 gap-3 px-4' : 'gap-3 px-4'} py-3 rounded-full transition-all font-semibold text-sm text-[#007AFF] dark:text-blue-400 bg-blue-50/70 hover:bg-blue-100/80 dark:bg-blue-950/40 dark:hover:bg-blue-900/60 border border-blue-200/60 dark:border-blue-800/40 cursor-pointer shadow-2xs whitespace-nowrap shrink-0`}
+            title={t('visualGuide') || (language === 'nl' ? 'Visuele Gids (4 Stappen)' : language === 'en' ? 'Visual Guide (4 Steps)' : 'Guide Visuel (4 Étapes)')}
+            className={`w-full flex items-center ${sidebarCollapsed ? 'md:justify-center md:px-0 gap-3 px-4' : 'gap-3 px-4'} py-3 rounded-full transition-opacity font-semibold text-sm ui-accent-badge hover:opacity-90 cursor-pointer shadow-2xs whitespace-nowrap shrink-0`}
           >
             <div className="w-5 h-5 flex items-center justify-center shrink-0">
-              <BookOpen size={18} className="text-[#007AFF] dark:text-blue-400 shrink-0" />
+              <BookOpen size={18} className="ui-accent-text shrink-0" />
             </div>
             <span className={`${sidebarCollapsed ? 'md:hidden' : ''} flex-1 text-left truncate whitespace-nowrap`}>
-              {t('visualGuide') || "Ghid Vizual (4 Pași)"}
+              {t('visualGuide') || (language === 'nl' ? 'Visuele Gids (4 Stappen)' : language === 'en' ? 'Visual Guide (4 Steps)' : 'Guide Visuel (4 Étapes)')}
             </span>
           </button>
         </nav>
 
         {/* Sidebar Footer Toggle Controls */}
-        <div className="border-t border-slate-100 dark:border-slate-700/50 hidden md:block">
+        <div className="border-t border-[var(--ui-separator)] hidden md:block">
           {sidebarCollapsed ? (
             <div className="p-2 flex flex-col items-center">
               <button
+                type="button"
                 onClick={toggleSidebarCollapsed}
+                aria-label={t('expandMenu')}
                 className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
                 title={t('expandMenu')}
               >
@@ -748,7 +762,9 @@ export default function TenantDashboard() {
           ) : (
             <div className="p-3">
               <button
+                type="button"
                 onClick={toggleSidebarCollapsed}
+                aria-label={t('collapseMenu')}
                 className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-slate-800 dark:hover:text-white transition-colors"
                 title={t('collapseMenu')}
               >
@@ -766,30 +782,33 @@ export default function TenantDashboard() {
       <div className="flex-1 flex flex-col min-w-0">
         
         {/* Desktop Header Bar with Language Selector */}
-        <header className="hidden md:flex h-16 bg-white dark:bg-slate-800 border-b border-slate-200/80 dark:border-slate-700/80 items-center justify-between px-6 shrink-0 z-10 transition-colors">
-          <div className="flex items-center gap-3">
-          </div>
-
+        <header className="hidden md:flex h-16 sticky top-0 ui-glass-toolbar border-b border-[var(--ui-separator)] items-center justify-end px-6 shrink-0 z-20 transition-colors">
           <div className="flex items-center gap-3">
             <LanguageToggle countryCode={tenant?.country_code} />
             <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
             <button 
+              type="button"
               onClick={() => setSettingsModalOpen(true)}
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none"
+              aria-label={t('companySettings')}
+              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
               title={t('companySettings')}
             >
               <Settings size={18} />
             </button>
             <button 
+              type="button"
               onClick={() => setIsDarkMode(!isDarkMode)}
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none"
+              aria-label={t('themeToggle')}
+              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
               title={t('themeToggle')}
             >
               {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <button 
+              type="button"
               onClick={handleLogout}
-              className="p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors focus:outline-none"
+              aria-label={t('logout')}
+              className="p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors focus:outline-none cursor-pointer"
               title={t('logout')}
             >
               <LogOut size={18} />
@@ -798,32 +817,38 @@ export default function TenantDashboard() {
         </header>
 
         {/* Mobile Header */}
-        <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-4 shrink-0 md:hidden z-10 transition-colors">
+        <header className="h-16 sticky top-0 ui-glass-toolbar border-b border-[var(--ui-separator)] flex items-center justify-between px-4 shrink-0 md:hidden z-20 transition-colors">
           <div className="flex items-center gap-2 min-w-0">
-            <button className="p-2 -ml-2 text-slate-500 dark:text-slate-400 shrink-0" onClick={() => setSidebarOpen(true)}>
+            <button type="button" aria-label={t('expandMenu') || 'Menu'} className="min-w-[44px] min-h-[44px] flex items-center justify-center -ml-2 text-slate-500 dark:text-slate-400 shrink-0 cursor-pointer" onClick={() => setSidebarOpen(true)}>
               <Menu size={24} />
             </button>
             <span className="font-bold text-slate-800 dark:text-white truncate max-w-[200px] text-sm">{tenant.name}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <LanguageToggle countryCode={tenant?.country_code} variant="compact" />
             <button 
+              type="button"
               onClick={() => setSettingsModalOpen(true)}
-              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none"
+              aria-label={t('companySettings')}
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
               title={t('companySettings')}
             >
               <Settings size={18} />
             </button>
             <button 
+              type="button"
               onClick={() => setIsDarkMode(!isDarkMode)}
-              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none"
+              aria-label={t('themeToggle')}
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors focus:outline-none cursor-pointer"
               title={t('themeToggle')}
             >
               {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <button 
+              type="button"
               onClick={handleLogout}
-              className="p-1.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors focus:outline-none"
+              aria-label={t('logout')}
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors focus:outline-none cursor-pointer"
               title={t('logout')}
             >
               <LogOut size={18} />
@@ -832,7 +857,7 @@ export default function TenantDashboard() {
         </header>
 
         {/* Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50 dark:bg-slate-800/50 dark:bg-slate-900 transition-colors">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 transition-colors">
           {isOnlineTenant && tenantInfo?.is_demo_expired && (
             <div className="mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-3">
@@ -840,9 +865,19 @@ export default function TenantDashboard() {
                   <AlertCircle size={20} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm">Perioada de testare gratuită (15 Zile) a expirat</div>
+                  <div className="font-bold text-sm">
+                    {language === 'nl'
+                      ? 'De gratis proefperiode (15 dagen) is verlopen'
+                      : language === 'en'
+                      ? 'The free 15-day trial period has expired'
+                      : 'La période d’essai gratuite (15 jours) a expiré'}
+                  </div>
                   <div className="text-xs text-amber-700 dark:text-amber-300">
-                    Pontajele angajaților au fost oprite temporar. Activează un abonament pentru a continua utilizarea completă a platformei.
+                    {language === 'nl'
+                      ? 'Werknemersregistraties zijn tijdelijk gepauzeerd. Activeer een abonnement om het platform volledig te blijven gebruiken.'
+                      : language === 'en'
+                      ? 'Employee clock-ins are temporarily paused. Activate a subscription to continue full platform access.'
+                      : 'Les pointages des employés sont temporairement suspendus. Activez un abonnement pour continuer à utiliser la plateforme.'}
                   </div>
                 </div>
               </div>
@@ -850,7 +885,11 @@ export default function TenantDashboard() {
                 to="/admin/billing"
                 className="px-5 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-all whitespace-nowrap shrink-0 text-center"
               >
-                Activează Abonamentul Acum &rarr;
+                {language === 'nl'
+                  ? 'Activeer abonnement nu'
+                  : language === 'en'
+                  ? 'Activate Subscription Now'
+                  : 'Activer l’abonnement'} &rarr;
               </Link>
             </div>
           )}
@@ -933,7 +972,7 @@ export default function TenantDashboard() {
                   <LeavesModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Zile Libere (CO/CM)" description="Gestionează concediile de odihnă și medicale ale angajaților direct din platformă." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Verlof (CO/CM)' : language === 'en' ? 'Leaves (CO/CM)' : 'Congés (CO/CM)'} description={language === 'nl' ? 'Beheer vakantie- en ziekteverlof van werknemers rechtstreeks vanaf het platform.' : language === 'en' ? 'Manage employee annual and medical leaves directly from the platform.' : 'Gérez les congés annuels et médicaux des employés directement depuis la plateforme.'} themeColor={themeColor} />
               )
             } />
 
@@ -943,7 +982,7 @@ export default function TenantDashboard() {
                   <GeofenceModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Hartă Geofence" description="Trasează limitele perimetrului de pontaj direct pe hartă cu precizie maximă." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Geofence-kaart' : language === 'en' ? 'Geofence Map' : 'Carte Geofence'} description={language === 'nl' ? 'Teken de grenzen van de prikklokzone nauwkeurig rechtstreeks op de kaart.' : language === 'en' ? 'Define exact clock-in perimeter zones directly on the map.' : 'Définissez précisément les périmètres de pointage autorisés sur la carte.'} themeColor={themeColor} />
               )
             } />
 
@@ -953,7 +992,7 @@ export default function TenantDashboard() {
                   <OfflineModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Mod Offline (Reziliență)" description="Permite tabletei să rețină scanările chiar și atunci când pică conexiunea la internet." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Offline modus (Veerkracht)' : language === 'en' ? 'Offline Mode (Resilience)' : 'Mode Hors-ligne (Résilience)'} description={language === 'nl' ? 'Stelt de tablet in staat scans te bewaren zelfs wanneer de internetverbinding uitvalt.' : language === 'en' ? 'Allows tablets to queue clock-ins safely whenever internet access drops.' : 'Permet à la tablette de mémoriser les scans même en cas de coupure internet.'} themeColor={themeColor} />
               )
             } />
 
@@ -964,7 +1003,7 @@ export default function TenantDashboard() {
                     <BillingModule tenant={tenant} themeColor={themeColor} />
                   </div>
                 ) : (
-                  <UpsellLock title="Abonament & Facturi" description="Descarcă facturile și gestionează abonamentul firmei." themeColor={themeColor} />
+                  <UpsellLock title={language === 'nl' ? 'Abonnement & Facturen' : language === 'en' ? 'Subscription & Invoices' : 'Abonnement & Factures'} description={language === 'nl' ? 'Download facturen en beheer het bedrijfsabonnement.' : language === 'en' ? 'Download invoices and manage your company subscription.' : 'Téléchargez les factures et gérez l’abonnement de l’entreprise.'} themeColor={themeColor} />
                 )
               ) : (
                 <Navigate to="/admin/dashboard" replace />
@@ -977,7 +1016,7 @@ export default function TenantDashboard() {
                   <ErpModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Modul ERP & Contracte Comerciale" description="Alocă centre de cost per proiect și înregistrează contractele clienților." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'ERP-module & Commerciële Contracten' : language === 'en' ? 'ERP Module & Commercial Contracts' : 'Module ERP & Contrats Commerciaux'} description={language === 'nl' ? 'Wijs kostenplaatsen toe per project en registreer klantcontracten.' : language === 'en' ? 'Allocate cost centers per project and manage client contracts.' : 'Allouez des centres de coûts par projet et enregistrez les contrats clients.'} themeColor={themeColor} />
               )
             } />
 
@@ -987,7 +1026,7 @@ export default function TenantDashboard() {
                   <ShiftsModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Planificator de Ture" description="Asignează angajații pe schimburi (tura de zi/noapte). Primește alerte dacă o persoană programată nu s-a pontat la timp." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Dienstenplanner' : language === 'en' ? 'Shift Planner' : 'Planificateur d’équipes'} description={language === 'nl' ? 'Wijs werknemers toe aan dag- of nachtdiensten. Ontvang meldingen wanneer een ingeplande werknemer niet op tijd inklokt.' : language === 'en' ? 'Assign employees to day/night shifts and receive alerts if a scheduled worker fails to clock in on time.' : 'Assignez vos employés par équipes (jour/nuit) et recevez des alertes si un membre planifié ne pointe pas à l’heure.'} themeColor={themeColor} />
               )
             } />
 
@@ -997,7 +1036,7 @@ export default function TenantDashboard() {
                   <FaceRecognitionModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Recunoaștere Facială" description="Folosește AI pentru a scana fața angajatului la pontaj și elimină complet frauda ('pontatul pentru colegi')." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Gezichtsherkenning' : language === 'en' ? 'Face Recognition' : 'Reconnaissance Faciale'} description={language === 'nl' ? 'Gebruik AI om het gezicht bij het inklokken te scannen en voorkom buddy punching volledig.' : language === 'en' ? 'Use AI to verify the employee face at clock-in and eliminate buddy punching fraud.' : 'Utilisez l’IA pour vérifier le visage lors du pointage et éliminer toute fraude entre collègues.'} themeColor={themeColor} />
               )
             } />
 
@@ -1007,7 +1046,7 @@ export default function TenantDashboard() {
                   <WhatsappModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Alerte WhatsApp & SMS" description="Fii notificat instant pe telefon dacă un angajat întârzie sau părăsește locația mai repede." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'WhatsApp & SMS-meldingen' : language === 'en' ? 'WhatsApp & SMS Alerts' : 'Alertes WhatsApp & SMS'} description={language === 'nl' ? 'Ontvang direct meldingen op uw telefoon wanneer een werknemer te laat komt of de locatie vroegtijdig verlaat.' : language === 'en' ? 'Get instant mobile notifications whenever an employee is late or leaves the site early.' : 'Soyez notifié instantanément sur votre téléphone si un employé est en retard ou quitte le chantier plus tôt.'} themeColor={themeColor} />
               )
             } />
 
@@ -1017,7 +1056,7 @@ export default function TenantDashboard() {
                   <AssetsModule tenant={tenant} themeColor={themeColor} />
                 </div>
               ) : (
-                <UpsellLock title="Gestiune Echipamente & Chei" description="Asociază uneltele și cheile de la mașini cu angajatul curent scanând simplu un cod QR." themeColor={themeColor} />
+                <UpsellLock title={language === 'nl' ? 'Materiaal- & Sleutelbeheer' : language === 'en' ? 'Equipment & Key Tracking' : 'Gestion d’équipements & Clés'} description={language === 'nl' ? 'Koppel gereedschap en voertuigsleutels rechtstreeks aan de werknemer door eenvoudig een QR-code te scannen.' : language === 'en' ? 'Assign tools and vehicle keys to workers simply by scanning a QR code.' : 'Associez les outils et clés de véhicules à l’employé en scannant simplement un code QR.'} themeColor={themeColor} />
               )
             } />
 
@@ -1045,8 +1084,8 @@ export default function TenantDashboard() {
             badgeBg = 'bg-amber-500';
           } else if (scan.type === 'LOGIN') {
             actionLabel = t('userLoggedInApp');
-            actionColor = 'text-blue-600 dark:text-blue-400';
-            badgeBg = 'bg-blue-500';
+            actionColor = 'ui-accent-text';
+            badgeBg = 'bg-[var(--tenant-accent)]';
           } else if (scan.type === 'LOGOUT') {
             actionLabel = t('userLoggedOutApp');
             actionColor = 'text-slate-500 dark:text-slate-400';
@@ -1054,8 +1093,8 @@ export default function TenantDashboard() {
           }
 
           const avatarSrc = getAvatarUrl(emp.avatar_path, emp.first_name, emp.last_name);
-          const locale = language === 'nl' ? 'nl-BE' : language === 'fr' ? 'fr-BE' : language === 'en' ? 'en-US' : 'ro-RO';
-          const timeStr = new Date(scan.timestamp || Date.now()).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const scanLocale = language === 'nl' ? 'nl-BE' : language === 'en' ? 'en-GB' : 'fr-BE';
+          const timeStr = new Date(scan.timestamp || Date.now()).toLocaleTimeString(scanLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
           return (
             <div 
@@ -1086,16 +1125,16 @@ export default function TenantDashboard() {
                 </span>
               </div>
 
-              {/* Informații Angajat & Rol & Status */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">
-                    {emp.first_name || 'Angajat'} {emp.last_name || ''}
+                    {emp.first_name || (language === 'nl' ? 'Werknemer' : language === 'en' ? 'Employee' : 'Employé')} {emp.last_name || ''}
                   </h4>
                   <button 
                     onClick={() => setLiveScans(prev => prev.filter(s => s.id !== scan.id))} 
                     className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 -mr-1 transition-colors"
                     title={t('close')}
+                    aria-label={t('close')}
                   >
                     <X size={15} />
                   </button>
@@ -1124,8 +1163,8 @@ export default function TenantDashboard() {
       {/* Notificari Popup */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {pendingNotifs && pendingNotifs.filter(n => !dismissedNotifs.has(n.id)).map(notif => (
-          <div key={notif.id} className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-700 p-4 max-w-sm w-[350px] pointer-events-auto flex gap-3 animate-in slide-in-from-right-8 fade-in">
-            <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 flex-shrink-0">
+          <div key={notif.id} className="ui-card rounded-2xl p-4 max-w-sm w-[350px] pointer-events-auto flex gap-3 animate-in slide-in-from-right-8 fade-in">
+            <div className="ui-accent-badge w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
               <Bell size={18} />
             </div>
             <div className="flex-1 min-w-0">
@@ -1133,7 +1172,7 @@ export default function TenantDashboard() {
                 <h4 className="font-bold text-slate-800 dark:text-white text-sm">
                   {notif.leave_type === 'SHIFT_CHANGE' ? t('shiftChangeRequest') : t('leaveRequestNotif')}
                 </h4>
-                <button onClick={() => dismissNotif(notif.id)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <button type="button" aria-label={t('close') || 'Close'} onClick={() => dismissNotif(notif.id)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
                   <X size={14} />
                 </button>
               </div>
@@ -1141,8 +1180,9 @@ export default function TenantDashboard() {
                 <span className="font-bold">{notif.first_name} {notif.last_name}</span>: {notif.reason || t('noReasonSpecified')}
               </p>
               <button 
+                type="button"
                 onClick={() => { dismissNotif(notif.id); navigate('/admin/leaves'); }}
-                className="mt-3 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 px-3 py-1.5 rounded-lg w-full transition-colors"
+                className="ui-btn-secondary mt-3 text-xs font-bold px-3 py-1.5 w-full cursor-pointer"
               >
                 {t('viewRequest')}
               </button>

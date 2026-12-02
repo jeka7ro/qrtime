@@ -5,7 +5,36 @@ import Autocomplete from 'react-google-autocomplete';
 import { useTranslation } from '../utils/i18n.jsx';
 
 export default function LocationsList({ tenant, themeColor }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const L_LOC = {
+    fr: {
+      errFetch: 'Erreur lors du chargement des sites.',
+      errNameReq: 'Le nom du site est obligatoire.',
+      errGeneric: 'Une erreur est survenue.',
+      errDelete: 'Impossible de supprimer ce site.',
+      errorTitle: 'Erreur'
+    },
+    nl: {
+      errFetch: 'Fout bij het ophalen van locaties.',
+      errNameReq: 'De locatienaam is verplicht.',
+      errGeneric: 'Er is een fout opgetreden.',
+      errDelete: 'De locatie kon niet worden verwijderd.',
+      errorTitle: 'Fout'
+    },
+    en: {
+      errFetch: 'Error loading locations.',
+      errNameReq: 'Location name is required.',
+      errGeneric: 'An error occurred.',
+      errDelete: 'Could not delete the location.',
+      errorTitle: 'Error'
+    }
+  }[language] || {
+    errFetch: 'Erreur lors du chargement des sites.',
+    errNameReq: 'Le nom du site est obligatoire.',
+    errGeneric: 'Une erreur est survenue.',
+    errDelete: 'Impossible de supprimer ce site.',
+    errorTitle: 'Erreur'
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const [locations, setLocations] = useState([]);
@@ -31,6 +60,19 @@ export default function LocationsList({ tenant, themeColor }) {
   }, [tenant.id]);
 
   useEffect(() => {
+    if (!showAddForm) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setShowAddForm(false);
+        setEditingId(null);
+        setFormError(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAddForm]);
+
+  useEffect(() => {
     if (searchParams.get('action') === 'new' || searchParams.get('new') === 'true') {
       setShowAddForm(true);
       setEditingId(null);
@@ -45,7 +87,7 @@ export default function LocationsList({ tenant, themeColor }) {
   const fetchLocations = async () => {
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations`);
-      if (!res.ok) throw new Error('Eroare la preluarea locațiilor');
+      if (!res.ok) throw new Error(L_LOC.errFetch);
       const data = await res.json();
       setLocations(data);
     } catch (err) {
@@ -76,7 +118,7 @@ export default function LocationsList({ tenant, themeColor }) {
     setFormError(null);
     
     if (!formData.name) {
-      setFormError('Numele locației este obligatoriu.');
+      setFormError(L_LOC.errNameReq);
       return;
     }
 
@@ -95,7 +137,7 @@ export default function LocationsList({ tenant, themeColor }) {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || 'A apărut o eroare.');
+        throw new Error(data.error || L_LOC.errGeneric);
       }
 
       await fetchLocations();
@@ -112,11 +154,12 @@ export default function LocationsList({ tenant, themeColor }) {
       const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations/${id}`, {
         method: 'DELETE'
       });
-      if (!res.ok) throw new Error('Nu s-a putut șterge locația.');
+      if (!res.ok) throw new Error(L_LOC.errDelete);
       await fetchLocations();
       setDeleteConfirmId(null);
     } catch (err) {
-      alert(err.message);
+      setError(err.message);
+      setDeleteConfirmId(null);
     }
   };
 
@@ -127,32 +170,24 @@ export default function LocationsList({ tenant, themeColor }) {
   return (
     <div className="w-full space-y-6">
       
-      {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
-            <MapPin className="text-primary-500" size={24} /> {t('locationsTitle')}
-          </h1>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">{t('locationsSubtitle')}</p>
-        </div>
-        
-        {!showAddForm && (
+      {!showAddForm && (
+        <div className="flex justify-end">
           <button 
+            type="button"
             onClick={() => { setShowAddForm(true); setFormData({ name: '', address: '', qr_mode: 'DYNAMIC' }); }}
-            className="px-4 py-2.5 text-sm rounded-full text-white font-bold shadow-sm transition-all flex items-center gap-2"
-            style={{ backgroundColor: themeColor }}
+            className="ui-btn-primary px-4 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus size={18} />
+            <Plus size={18} className="shrink-0" />
             {t('addLocationBtn')}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg flex items-start gap-3">
           <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={20} />
           <div>
-            <h3 className="text-sm font-bold text-red-800">Eroare</h3>
+            <h3 className="text-sm font-bold text-red-800">{L_LOC.errorTitle}</h3>
             <p className="text-sm text-red-700">{error}</p>
           </div>
         </div>
@@ -160,13 +195,18 @@ export default function LocationsList({ tenant, themeColor }) {
 
       {/* Formular Adăugare/Editare (Modal) */}
       {showAddForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl my-auto animate-in fade-in zoom-in-95 duration-200">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowAddForm(false); setEditingId(null); setFormError(null); } }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-2xl my-auto animate-in fade-in zoom-in-95 duration-200 overscroll-contain overflow-hidden">
             <div className="bg-slate-50 dark:bg-slate-800/80 px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between rounded-t-2xl">
               <h2 className="text-lg font-bold text-slate-800 dark:text-white">{editingId ? t('editLocationModalTitle') : t('newLocationModalTitle')}</h2>
               <button 
+                type="button"
+                aria-label={t('close')}
                 onClick={() => { setShowAddForm(false); setEditingId(null); setFormError(null); }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 title={t('close')}
               >
                 <X size={20} />
@@ -181,7 +221,7 @@ export default function LocationsList({ tenant, themeColor }) {
                     type="text"
                     required
                     placeholder={t('locationNamePlaceholder')}
-                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all font-medium text-slate-700 dark:text-slate-200"
+                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-all font-medium text-base sm:text-sm text-slate-700 dark:text-slate-200"
                     value={formData.name}
                     onChange={e => setFormData({...formData, name: e.target.value})}
                   />
@@ -199,18 +239,18 @@ export default function LocationsList({ tenant, themeColor }) {
                     }}
                     options={{
                       types: ['address'],
-                      componentRestrictions: { country: "ro" },
+                      componentRestrictions: { country: "be" },
                     }}
                     value={formData.address || ''}
                     onChange={(e) => setFormData({...formData, address: e.target.value})}
                     placeholder={t('addressPlaceholder')}
-                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all font-medium text-slate-700 dark:text-slate-200"
+                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-all font-medium text-base sm:text-sm text-slate-700 dark:text-slate-200"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">{t('qrModeLabel')}</label>
                   <select
-                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all font-medium text-slate-700 dark:text-slate-300 appearance-none"
+                    className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-all font-medium text-base sm:text-sm text-slate-700 dark:text-slate-300 appearance-none"
                     value={formData.qr_mode || 'DYNAMIC'}
                     onChange={e => setFormData({ ...formData, qr_mode: e.target.value })}
                   >
@@ -231,8 +271,7 @@ export default function LocationsList({ tenant, themeColor }) {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 h-10 text-sm flex items-center justify-center rounded-full font-bold text-white shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0"
-                    style={{ backgroundColor: themeColor }}
+                    className="ui-btn-primary px-5 h-10 text-sm flex items-center justify-center font-bold"
                   >
                     {editingId ? t('saveLocationChanges') : t('addLocationBtn')}
                   </button>
@@ -248,14 +287,14 @@ export default function LocationsList({ tenant, themeColor }) {
         <div style={{ position: 'relative' }} className="w-full max-w-sm">
           <Search className="w-4 h-4 text-slate-400" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }} />
           <input
-            className="w-full h-10 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium"
+            className="w-full h-10 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-[var(--tenant-accent-border)] transition-colors text-base sm:text-sm font-medium"
             style={{ paddingLeft: 36, paddingRight: search ? 80 : 16, borderRadius: 9999 }}
             placeholder={t('search')}
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
           />
           {search && (
-            <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'var(--primary-600, #dc2626)', color: 'white', borderRadius: 9999, padding: '2px 10px', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+            <div className="ui-accent-solid rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap shrink-0" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>
               {filteredLocations.length} / {total}
             </div>
           )}
@@ -290,7 +329,7 @@ export default function LocationsList({ tenant, themeColor }) {
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                        <MapPin size={16} className="text-primary-500" />
+                        <MapPin size={16} className="ui-accent-text shrink-0" />
                         {loc.name}
                       </div>
                     </td>
@@ -316,7 +355,8 @@ export default function LocationsList({ tenant, themeColor }) {
                               }); 
                               setShowAddForm(true); 
                             }}
-                            className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-primary-600 hover:bg-primary-50 hover:border-primary-200 rounded-full transition-all"
+                            aria-label={t('editTooltip')}
+                            className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-[var(--tenant-accent-text)] hover:bg-[var(--tenant-accent-soft)] hover:border-[var(--tenant-accent-border)] rounded-full transition-all cursor-pointer"
                             title={t('editTooltip')}
                           >
                             <Edit2 size={16} />
@@ -350,7 +390,7 @@ export default function LocationsList({ tenant, themeColor }) {
           <div className="flex flex-wrap items-center justify-between sm:justify-start w-full sm:w-auto gap-3 sm:gap-4">
             <span className="whitespace-nowrap text-[13px] text-slate-500 dark:text-slate-400 font-bold">
               {t('showRows')}&nbsp;
-              <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-full px-2 py-0.5 outline-none dark:text-white">
+              <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-full px-2 py-0.5 text-base sm:text-[13px] outline-none dark:text-white">
                 <option value={10}>10</option>
                 <option value={15}>15</option>
                 <option value={25}>25</option>

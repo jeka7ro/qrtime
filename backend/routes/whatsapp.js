@@ -14,7 +14,7 @@ router.get('/', async (req, res) => {
       res.json({ phone_number: '', alerts_enabled: false, notify_late: true, notify_overtime: false });
     }
   } catch (error) {
-    res.status(500).json({ error: 'Eroare la preluarea setarilor whatsapp' });
+    res.status(500).json({ error: 'Erreur lors du chargement des paramètres WhatsApp' });
   }
 });
 
@@ -36,7 +36,7 @@ router.post('/', async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    res.status(500).json({ error: 'Eroare la salvarea setarilor whatsapp' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement des paramètres WhatsApp' });
   }
 });
 
@@ -48,7 +48,7 @@ router.get('/status', (req, res) => {
     res.json(status);
   } catch (error) {
     console.error('Error getting WhatsApp status:', error);
-    res.status(500).json({ error: 'Eroare la preluarea statusului WhatsApp' });
+    res.status(500).json({ error: 'Erreur lors de la récupération du statut WhatsApp' });
   }
 });
 
@@ -60,7 +60,7 @@ router.post('/logout', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error logging out WhatsApp:', error);
-    res.status(500).json({ error: 'Eroare la deconectarea WhatsApp' });
+    res.status(500).json({ error: 'Erreur lors de la déconnexion WhatsApp' });
   }
 });
 

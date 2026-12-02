@@ -52,12 +52,12 @@ router.post('/create-checkout-session', async (req, res) => {
     res.json(sessionData);
   } catch (error) {
     console.error('Eroare create-checkout-session:', error);
-    res.status(500).json({ error: error.message || 'Eroare la crearea sesiunii Stripe Checkout' });
+    res.status(500).json({ error: error.message || 'Erreur lors de la création de la session Stripe Checkout' });
   }
 });
 
 // POST /api/stripe/create-portal-session
-// Redirectioneaza clientul catre Stripe Customer Portal pentru administrare card/facturi
+// Redirige le client vers le Stripe Customer Portal pour gérer carte et factures
 router.post('/create-portal-session', async (req, res) => {
   try {
     const { tenantId, customerId, returnUrl } = req.body;
@@ -74,19 +74,19 @@ router.post('/create-portal-session', async (req, res) => {
     }
 
     if (!targetCustomerId) {
-      return res.status(400).json({ error: 'Compania nu are un cont Stripe Customer asociat' });
+      return res.status(400).json({ error: 'L’entreprise ne dispose pas d’un compte client Stripe associé' });
     }
 
     const portal = await stripeService.createPortalSession(targetCustomerId, returnUrl);
     res.json(portal);
   } catch (error) {
     console.error('Eroare create-portal-session:', error);
-    res.status(500).json({ error: error.message || 'Eroare la crearea sesiunii portal' });
+    res.status(500).json({ error: error.message || 'Erreur lors de la création de la session portail' });
   }
 });
 
 // POST /api/stripe/update-seats
-// Mareste sau micsoreaza numarul de angajati inclusi in abonament (cu calcul prorata automat)
+// Ajuste le nombre de collaborateurs inclus dans l'abonnement (prorata automatique)
 router.post('/update-seats', async (req, res) => {
   try {
     const { tenantId, subscriptionId, newSeats } = req.body;
@@ -103,19 +103,19 @@ router.post('/update-seats', async (req, res) => {
     }
 
     if (!targetSubId) {
-      return res.status(400).json({ error: 'Abonamentul Stripe nu a fost gasit' });
+      return res.status(400).json({ error: 'Abonnement Stripe introuvable' });
     }
 
     const result = await stripeService.updateSubscriptionSeats(targetSubId, newSeats);
     res.json(result);
   } catch (error) {
     console.error('Eroare update-seats:', error);
-    res.status(500).json({ error: error.message || 'Eroare la actualizarea numarului de angajati' });
+    res.status(500).json({ error: error.message || 'Erreur lors de la mise à jour du nombre de collaborateurs' });
   }
 });
 
 // GET /api/stripe/subscription/:tenantId
-// Returneaza statusul abonamentului Stripe pentru tenant
+// Retourne le statut de l'abonnement Stripe pour l'entreprise
 router.get('/subscription/:tenantId', async (req, res) => {
   try {
     const { tenantId } = req.params;
@@ -130,7 +130,7 @@ router.get('/subscription/:tenantId', async (req, res) => {
     `, [tenantId]);
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant inexistent' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
 
     const tenant = result.rows[0];
@@ -168,7 +168,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
 
     if (webhookSecret && sig) {
       if (!process.env.STRIPE_SECRET_KEY) {
-        return res.status(500).send('STRIPE_SECRET_KEY lipsește din mediu');
+        return res.status(500).send('STRIPE_SECRET_KEY est manquant dans l’environnement');
       }
       const payload = req.rawBody || req.body;
       event = stripe.webhooks.constructEvent(payload, sig, webhookSecret);

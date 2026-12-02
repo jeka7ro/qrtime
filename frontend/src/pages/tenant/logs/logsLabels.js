@@ -1,103 +1,5 @@
 // Traduceri pentru pagina "Jurnal Activitate & Scanări" (RO / EN / FR / NL)
 const LABELS = {
-  ro: {
-    title: 'Jurnal Activitate & Scanări',
-    liveFeed: 'Live Feed',
-    subtitle: 'Monitorizează în timp real fiecare scanare, tentativele eșuate de la tablete și adaugă pontaje manuale de corecție.',
-    refresh: 'Actualizează',
-    manualBtn: 'Intervenție Manuală / Pontaj de Urgență',
-    totalEvents: 'Total Evenimente',
-    inLabel: 'Intrări (IN)',
-    inSub: 'Pontaje de venire',
-    outLabel: 'Ieșiri (OUT)',
-    outSub: 'Pontaje de plecare',
-    errLabel: 'Erori / Respinse',
-    errSub: 'PIN greșit / QR expirat',
-    manualLabel: 'Manuale',
-    manualSub: 'Intervenții admin',
-    filterTitle: 'Filtrează Jurnalul de Activitate',
-    today: 'Astăzi',
-    yesterday: 'Ieri',
-    selectDay: 'Selectează Ziua',
-    timeRange: 'Interval Orar',
-    allDay: 'Toată Ziua (00:00 - 24:00)',
-    morning: 'Dimineață (06:00 - 14:00)',
-    afternoon: 'După-amiază (14:00 - 22:00)',
-    night: 'Noapte (22:00 - 24:00)',
-    employee: 'Angajat',
-    allEmployees: 'Toți Angajații',
-    eventStatus: 'Status Eveniment',
-    allStatuses: 'Toate Statusurile',
-    sSuccess: 'Succes',
-    sFailed: 'Eșuate (PIN incorect)',
-    sRejected: 'Respinse (QR expirat)',
-    sManual: 'Pontaje Manuale',
-    searchText: 'Căutare Text',
-    searchPh: 'Nume, cod, motiv...',
-    loading: 'Se încarcă jurnalul de activitate...',
-    thTime: 'Ora & Timestamp',
-    thType: 'Tip Pontaj',
-    thSite: 'Punct de Lucru / Kiosk',
-    thDetails: 'Detalii Scanare & Motiv',
-    thDevice: 'Dispozitiv / IP',
-    thAction: 'Intervenție',
-    empty: 'Niciun eveniment sau pontaj înregistrat pentru filtrele selectate.',
-    unknownEmp: 'Necunoscut / Neidentificat',
-    code: 'Cod',
-    defaultLocation: 'Locație principală',
-    kioskTablet: 'Tabletă Kiosk',
-    typeIn: 'INTRARE',
-    typeOut: 'IEȘIRE',
-    typeBreak: 'PAUZĂ',
-    typeResume: 'RELUARE',
-    typeLogin: 'AUTENTIFICARE',
-    typeStatusCheck: 'VERIFICARE STATUS',
-    stSuccess: 'Succes',
-    stFailed: 'Eșuat',
-    stRejected: 'Respins',
-    stManual: 'Manual',
-    detailScanOk: 'Scanare QR validată cu succes',
-    detailLoginOk: 'S-a autentificat în aplicație. Nu este pontaj de intrare.',
-    punchManual: 'Pontează Manual',
-    paginationText: (page, totalPages, total) => `Afișare înregistrări (Pagina ${page} din ${totalPages}, Total: ${total})`,
-    prev: 'Anterior',
-    next: 'Următor',
-    modalTitle: 'Adaugă Pontaj Manual de Urgență',
-    modalSub: 'Înregistrează o oră de venire sau plecare cu motiv auditabil.',
-    chooseEmp: 'Alegeți angajatul...',
-    defaultJob: 'Angajat',
-    punchTypeLbl: 'Tip Pontaj',
-    optIn: 'Intrare în Tură (IN)',
-    optOut: 'Ieșire din Tură (OUT)',
-    optBreakStart: 'Început Pauză (BREAK_START)',
-    optBreakEnd: 'Sfârșit Pauză (BREAK_END)',
-    workSite: 'Punct de Lucru',
-    defaultSite: 'Locație implicită a companiei',
-    dateTimeLbl: 'Data și Ora Pontajului',
-    reasonLbl: 'Motiv Intervenție (Obligatoriu pentru Audit)',
-    r1: 'Problemă scanare cod QR / tabletă',
-    r2: 'Solicitare telefonică angajat',
-    r3: 'Lipsă conexiune internet la punctul de lucru',
-    r4: 'Corecție uitare pontaj la intrare/ieșire',
-    r5: 'Alt motiv (specifică mai jos)',
-    detailsPh: 'Detalii suplimentare referitoare la intervenție...',
-    cancel: 'Anulează',
-    saving: 'Se salvează...',
-    saveBtn: 'Înregistrează Pontaj',
-    errLoad: 'Eroare la preluarea jurnalului de activitate.',
-    errChooseEmp: 'Alegeți un angajat.',
-    errReason: 'Motivul intervenției este obligatoriu.',
-    errManual: 'Eroare la înregistrarea pontajului manual',
-    okManual: 'Pontajul a fost salvat și sincronizat cu succes.',
-    reasonPinPunch: 'PIN incorect la pontaj',
-    reasonPinStatus: 'PIN incorect la verificare status',
-    reasonCodePunch: 'Cod angajat inexistent la pontaj',
-    reasonCodeStatus: 'Cod angajat inexistent la verificare status',
-    reasonBothPunch: 'Cod angajat sau PIN incorect la pontaj',
-    reasonBothStatus: 'Cod angajat sau PIN incorect la verificare status',
-    reasonQrExpired: 'Cod QR expirat (decalaj timestamp tabletă/telefon)',
-    reasonArchived: 'Contul acestui angajat a fost arhivat'
-  },
   en: {
     title: 'Activity & Scan Log',
     liveFeed: 'Live Feed',
@@ -394,37 +296,53 @@ const LABELS = {
   }
 };
 
-const LOCALES = { ro: 'ro-RO', en: 'en-GB', fr: 'fr-FR', nl: 'nl-NL' };
+const LEGACY_RO_REASONS = {
+  reasonPinPunch: 'PIN incorect la pontaj',
+  reasonPinStatus: 'PIN incorect la verificare status',
+  reasonCodePunch: 'Cod angajat inexistent la pontaj',
+  reasonCodeStatus: 'Cod angajat inexistent la verificare status',
+  reasonBothPunch: 'Cod angajat sau PIN incorect la pontaj',
+  reasonBothStatus: 'Cod angajat sau PIN incorect la verificare status',
+  reasonQrExpired: 'Cod QR expirat (decalaj timestamp tabletă/telefon)',
+  reasonArchived: 'Contul acestui angajat a fost arhivat'
+};
+
+const LOCALES = { en: 'en-GB', fr: 'fr-BE', nl: 'nl-BE' };
 
 export function getLogsLabels(language) {
-  const lang = LABELS[language] ? language : 'ro';
+  const lang = LABELS[language] ? language : 'fr';
   const L = LABELS[lang];
   return {
     L,
     locale: LOCALES[lang],
-    // Traduce motivele salvate de server (in romana) in limba curenta; motivele introduse manual raman neschimbate
+    // Mappe les motifs historiques ou serveur vers la langue active
     translateReason: (reason) => {
       if (!reason) return reason;
       const map = {
-        [LABELS.ro.reasonPinPunch]: L.reasonPinPunch,
-        [LABELS.ro.reasonPinStatus]: L.reasonPinStatus,
-        [LABELS.ro.reasonCodePunch]: L.reasonCodePunch,
-        [LABELS.ro.reasonCodeStatus]: L.reasonCodeStatus,
-        [LABELS.ro.reasonBothPunch]: L.reasonBothPunch,
-        [LABELS.ro.reasonBothStatus]: L.reasonBothStatus,
-        [LABELS.ro.reasonQrExpired]: L.reasonQrExpired,
-        [LABELS.ro.reasonArchived]: L.reasonArchived
+        [LEGACY_RO_REASONS.reasonPinPunch]: L.reasonPinPunch,
+        [LEGACY_RO_REASONS.reasonPinStatus]: L.reasonPinStatus,
+        [LEGACY_RO_REASONS.reasonCodePunch]: L.reasonCodePunch,
+        [LEGACY_RO_REASONS.reasonCodeStatus]: L.reasonCodeStatus,
+        [LEGACY_RO_REASONS.reasonBothPunch]: L.reasonBothPunch,
+        [LEGACY_RO_REASONS.reasonBothStatus]: L.reasonBothStatus,
+        [LEGACY_RO_REASONS.reasonQrExpired]: L.reasonQrExpired,
+        [LEGACY_RO_REASONS.reasonArchived]: L.reasonArchived,
+        'Problemă scanare cod QR / tabletă': L.r1,
+        'Solicitare telefonică angajat': L.r2,
+        'Lipsă conexiune internet la punctul de lucru': L.r3,
+        'Corecție uitare pontaj la intrare/ieșire': L.r4,
+        'Alt motiv': L.r5
       };
       return map[reason] || reason;
     }
   };
 }
 
-// Valorile salvate in baza de date pentru motivele presetate raman in romana (audit consecvent); doar eticheta se traduce
+// Identifiants canoniques de motifs (valeurs stockées/résolues dynamiquement via L[key])
 export const REASON_PRESETS = [
-  { value: 'Problemă scanare cod QR / tabletă', key: 'r1' },
-  { value: 'Solicitare telefonică angajat', key: 'r2' },
-  { value: 'Lipsă conexiune internet la punctul de lucru', key: 'r3' },
-  { value: 'Corecție uitare pontaj la intrare/ieșire', key: 'r4' },
-  { value: 'Alt motiv', key: 'r5' }
+  { value: 'r1', key: 'r1' },
+  { value: 'r2', key: 'r2' },
+  { value: 'r3', key: 'r3' },
+  { value: 'r4', key: 'r4' },
+  { value: 'r5', key: 'r5' }
 ];

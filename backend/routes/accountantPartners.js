@@ -8,7 +8,7 @@ router.post('/register', async (req, res) => {
     const { name, email, phone, cui, city } = req.body;
 
     if (!name || !email || !email.includes('@')) {
-      return res.status(400).json({ success: false, message: 'Numele și adresa de email sunt obligatorii.' });
+      return res.status(400).json({ success: false, message: 'Le nom et l’adresse e-mail sont obligatoires.' });
     }
 
     const cleanEmail = email.trim().toLowerCase();
@@ -43,7 +43,7 @@ router.get('/:id', async (req, res) => {
     const { id } = req.params;
     const partnerRes = await db.query('SELECT * FROM qrp_accountant_partners WHERE id = $1', [id]);
     if (partnerRes.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Partener inexistent' });
+      return res.status(404).json({ success: false, message: 'Partenaire introuvable' });
     }
     res.json({ success: true, partner: partnerRes.rows[0] });
   } catch (err) {
@@ -157,7 +157,7 @@ router.post('/:id/link-client', async (req, res) => {
       ON CONFLICT (accountant_id, tenant_id) DO NOTHING;
     `, [id, tenant.id]);
 
-    res.json({ success: true, message: `Compania ${tenant.name} a fost asociată cu succes în contul tău de contabil!`, tenant });
+    res.json({ success: true, message: `L’entreprise ${tenant.name} a été associée avec succès à votre compte comptable !`, tenant });
   } catch (err) {
     console.error('Eroare asociere client contabil:', err);
     res.status(500).json({ success: false, message: err.message });

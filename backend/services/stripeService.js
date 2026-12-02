@@ -29,13 +29,13 @@ async function createCheckoutSession({
     try {
       const tRes = await db.query('SELECT price_per_employee, is_online_registration FROM qrp_tenants WHERE id = $1', [tenantId]);
       if (tRes.rows[0]?.is_online_registration === false) {
-        throw new Error('Acest cont a fost creat manual și este exclus de la abonamentele online Stripe.');
+        throw new Error('Ce compte a été créé manuellement et est exclu des abonnements Stripe en ligne.');
       }
       if (tRes.rows[0]?.price_per_employee) {
         effectiveRate = parseFloat(tRes.rows[0].price_per_employee);
       }
     } catch(e) {
-      if (e.message.includes('creat manual')) throw e;
+      if (e.message.includes('créé manuellement')) throw e;
     }
   }
 
@@ -324,7 +324,7 @@ async function handleWebhookEvent(event) {
             employeesCount: seats,
             mode: 'subscribe',
             subdomain,
-            notes: 'Abonament Stripe plătit cu succes'
+            notes: 'Abonnement Stripe payé avec succès'
           }).catch(err => console.error('[StripeWebhook] Eroare notificare admin:', err?.message || err));
         }
       }

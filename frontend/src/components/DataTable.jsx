@@ -223,7 +223,7 @@ export default function DataTable({
               setSearch(e.target.value);
               setCurrentPage(1);
             }}
-            className="block w-full h-10 text-[16px] md:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-all shadow-sm"
+            className="block w-full h-10 text-[16px] md:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 dark:text-white outline-none transition-colors shadow-sm"
             style={{ paddingLeft: 36, paddingRight: search ? 88 : 16 }}
           />
           {/* Contor Rezultate conform Design System */}
@@ -402,7 +402,7 @@ export default function DataTable({
                   return (
                     <React.Fragment key={row[rowKey] || rowIndex}>
                       <tr
-                        className={`transition-colors group ${isSelected ? "bg-primary-50/50 dark:bg-primary-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/50 dark:bg-slate-800/50 dark:hover:bg-slate-700/50"} ${expandable ? "cursor-pointer" : ""}`}
+                        className={`transition-colors group ${isSelected ? "bg-[var(--tenant-accent-soft)]" : "hover:bg-[var(--ui-row-hover)]"} ${expandable ? "cursor-pointer" : ""}`}
                         onClick={() =>
                           expandable && toggleRowExpanded(row[rowKey])
                         }
@@ -508,7 +508,7 @@ export default function DataTable({
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2 py-0.5 outline-none focus:ring-1 focus:ring-primary-500"
+                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2.5 py-1 text-base sm:text-sm outline-none focus:ring-1 focus:ring-primary-500 tabular-nums"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -534,6 +534,7 @@ export default function DataTable({
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               title={t('prevPage')}
+              aria-label={t('prevPage') || 'Previous page'}
               className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -543,6 +544,7 @@ export default function DataTable({
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages || totalPages === 0}
               title={t('nextPage')}
+              aria-label={t('nextPage') || 'Next page'}
               className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />

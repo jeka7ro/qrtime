@@ -3,7 +3,9 @@ import { Plus, Edit2, Trash2, Search, ChevronLeft, ChevronRight, X, AlertCircle,
 import { useTranslation } from '../../utils/i18n.jsx';
 
 export default function RolesList({ tenant, themeColor }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const errGeneric = language === 'nl' ? 'Er is een fout opgetreden.' : language === 'en' ? 'An error occurred.' : 'Une erreur est survenue.';
+  const errDelete = language === 'nl' ? 'Kan de rol niet verwijderen.' : language === 'en' ? 'Could not delete the role.' : 'Impossible de supprimer ce rôle.';
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,7 +32,7 @@ export default function RolesList({ tenant, themeColor }) {
     setLoading(true);
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles`);
-      if (!res.ok) throw new Error('Eroare la preluarea rolurilor');
+      if (!res.ok) throw new Error(errGeneric);
       const data = await res.json();
       setRoles(data);
     } catch (err) {
@@ -79,7 +81,7 @@ export default function RolesList({ tenant, themeColor }) {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || 'A apărut o eroare.');
+        throw new Error(data.error || errGeneric);
       }
 
       await fetchRoles();
@@ -96,11 +98,12 @@ export default function RolesList({ tenant, themeColor }) {
       const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles/${id}`, {
         method: 'DELETE'
       });
-      if (!res.ok) throw new Error('Nu s-a putut șterge rolul.');
+      if (!res.ok) throw new Error(errDelete);
       await fetchRoles();
       setDeleteConfirmId(null);
     } catch (err) {
-      alert(err.message);
+      setError(err.message);
+      setDeleteConfirmId(null);
     }
   };
 
@@ -111,32 +114,24 @@ export default function RolesList({ tenant, themeColor }) {
   return (
     <div className="w-full space-y-6">
       
-      {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
-            <Briefcase className="text-primary-500" size={24} /> {t('rolesTitle')}
-          </h1>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">{t('rolesSubtitle')}</p>
-        </div>
-        
-        {!showAddForm && (
+      {!showAddForm && (
+        <div className="flex justify-end">
           <button 
+            type="button"
             onClick={() => { setShowAddForm(true); setFormData({ name: '' }); }}
-            className="px-4 py-2.5 text-sm rounded-full text-white font-bold shadow-sm transition-all flex items-center gap-2"
-            style={{ backgroundColor: themeColor }}
+            className="ui-btn-primary px-4 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus size={18} />
+            <Plus size={18} className="shrink-0" />
             {t('addRoleBtn')}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg flex items-start gap-3">
           <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={20} />
           <div>
-            <h3 className="text-sm font-bold text-red-800">Eroare</h3>
+            <h3 className="text-sm font-bold text-red-800">{language === 'nl' ? 'Fout' : language === 'en' ? 'Error' : 'Erreur'}</h3>
             <p className="text-sm text-red-700">{error}</p>
           </div>
         </div>
@@ -144,12 +139,14 @@ export default function RolesList({ tenant, themeColor }) {
 
       {/* Formular Adăugare/Editare */}
       {showAddForm && (
-        <div className="bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-6">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-6">
           <div className="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800 dark:text-white">{editingId ? t('editRoleModalTitle') : t('newRoleModalTitle')}</h2>
             <button 
+              type="button"
+              aria-label={t('close')}
               onClick={() => { setShowAddForm(false); setEditingId(null); setFormError(null); }}
-              className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               title={t('close')}
             >
               <X size={20} />
@@ -164,7 +161,7 @@ export default function RolesList({ tenant, themeColor }) {
                   type="text"
                   required
                   placeholder={t('roleNamePlaceholder')}
-                  className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all font-medium text-slate-700 dark:text-slate-200"
+                  className="w-full px-4 py-3 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none transition-all font-medium text-base sm:text-sm text-slate-700 dark:text-slate-200"
                   value={formData.name}
                   onChange={e => setFormData({...formData, name: e.target.value})}
                 />
@@ -174,14 +171,13 @@ export default function RolesList({ tenant, themeColor }) {
                 <button
                   type="button"
                   onClick={() => { setShowAddForm(false); setEditingId(null); setFormError(null); }}
-                  className="px-5 h-10 text-sm flex items-center justify-center rounded-full font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                  className="px-5 h-10 text-sm flex items-center justify-center rounded-full font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 h-10 text-sm flex items-center justify-center rounded-full font-bold text-white shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary px-5 h-10 text-sm flex items-center justify-center font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {editingId ? t('save') : t('addRoleBtn')}
                 </button>
@@ -198,14 +194,14 @@ export default function RolesList({ tenant, themeColor }) {
             <div style={{ position: 'relative' }} className="w-full max-w-sm">
               <Search className="w-4 h-4 text-slate-400" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }} />
               <input
-                className="w-full h-10 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium"
+                className="w-full h-10 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-[var(--tenant-accent-border)] transition-all text-base sm:text-sm font-medium"
                 style={{ paddingLeft: 36, paddingRight: search ? 80 : 16, borderRadius: 9999 }}
                 placeholder={t('searchRolePlaceholder')}
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
               />
               {search && (
-                <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'var(--primary-600, #dc2626)', color: 'white', borderRadius: 9999, padding: '2px 10px', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <div className="ui-accent-solid" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', borderRadius: 9999, padding: '2px 10px', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
                   {filteredRoles.length} / {total}
                 </div>
               )}

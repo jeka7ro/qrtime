@@ -56,6 +56,7 @@ import {
   Printer
 } from 'lucide-react';
 import SelfServiceSubscribeModal from '../components/SelfServiceSubscribeModal';
+import { useLanguage } from '../utils/i18n.jsx';
 
 // Vector Flags
 const FlagBE = () => (
@@ -1209,7 +1210,9 @@ const SECTORS_DATA = {
 };
 
 export default function LandingBelgium() {
-  const [lang, setLang] = useState('fr'); // 'fr', 'nl', 'en'
+  const { language: ctxLang, setLanguage } = useLanguage();
+  const lang = ['fr', 'nl', 'en'].includes(ctxLang) ? ctxLang : 'fr';
+  const setLang = (nextLang) => setLanguage(nextLang, true);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [showGdprModal, setShowGdprModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
@@ -1331,7 +1334,7 @@ export default function LandingBelgium() {
   const areaPlot = renderAreaPath(currentSector.hourlyCurve || []);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
       {/* Top Compliance Bar */}
       <div className="bg-slate-900 text-slate-200 text-xs py-2 px-4 border-b border-slate-800">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -1342,7 +1345,13 @@ export default function LandingBelgium() {
           <div className="hidden md:flex items-center gap-4 text-slate-400">
             <span className="flex items-center gap-1.5 text-emerald-400">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>SaaS 100% Cloud Belge & UE</span>
+              <span>
+                {lang === 'nl'
+                  ? '100% Cloud SaaS België & EU'
+                  : lang === 'en'
+                  ? '100% Cloud SaaS Belgium & EU'
+                  : 'SaaS 100% Cloud Belge & UE'}
+              </span>
             </span>
           </div>
         </div>
@@ -1350,17 +1359,17 @@ export default function LandingBelgium() {
 
       {/* Main Clean White Navbar with [QR Icon] QR Time */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Brand: [QR Icon] QR Time */}
-          <Link to="/" className="flex items-center gap-2.5 group cursor-pointer focus:outline-none">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-              <QrCode size={22} strokeWidth={2.4} />
+          <Link to="/" className="flex items-center gap-1.5 sm:gap-2.5 group cursor-pointer focus:outline-none shrink-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
+              <QrCode size={20} strokeWidth={2.4} />
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-black tracking-tight text-slate-900 group-hover:text-blue-900 transition-colors">
+              <span className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-blue-900 transition-colors">
                 QR
               </span>
-              <span className="text-2xl font-black tracking-tight text-blue-600">
+              <span className="text-lg sm:text-2xl font-black tracking-tight text-blue-600">
                 Time
               </span>
             </div>
@@ -1383,51 +1392,51 @@ export default function LandingBelgium() {
           </nav>
 
           {/* Language Switcher & Buttons */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Language Selector */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200">
+            <div className="flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-full border border-slate-200 shrink-0">
               <button
                 type="button"
                 onClick={() => setLang('fr')}
-                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   lang === 'fr' 
                     ? 'bg-white text-blue-600 shadow-xs' 
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <FlagFR />
+                <span className="hidden min-[380px]:inline-flex shrink-0"><FlagFR /></span>
                 <span>FR</span>
               </button>
               <button
                 type="button"
                 onClick={() => setLang('nl')}
-                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   lang === 'nl' 
                     ? 'bg-white text-blue-600 shadow-xs' 
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <FlagNL />
+                <span className="hidden min-[380px]:inline-flex shrink-0"><FlagNL /></span>
                 <span>NL</span>
               </button>
               <button
                 type="button"
                 onClick={() => setLang('en')}
-                className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   lang === 'en' 
                     ? 'bg-white text-blue-600 shadow-xs' 
                     : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <FlagEN />
-                <span>EN</span>
+                <span className="hidden min-[380px]:inline-flex shrink-0"><FlagEN /></span>
+                <span>ENG</span>
               </button>
             </div>
 
             {/* Login Link */}
             <Link
               to="/admin/login"
-              className="px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-blue-600 rounded-full transition-colors hidden sm:block whitespace-nowrap"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-slate-700 hover:text-blue-600 bg-slate-100 sm:bg-transparent rounded-full transition-colors whitespace-nowrap shrink-0"
             >
               {t.navLogin}
             </Link>
@@ -1436,7 +1445,7 @@ export default function LandingBelgium() {
             <button
               type="button"
               onClick={() => setShowSubscribeModal(true)}
-              className="px-5 sm:px-6 h-11 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-md shadow-blue-500/25 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95"
+              className="hidden sm:flex px-5 sm:px-6 h-11 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-md shadow-blue-500/25 transition-all items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
             >
               <Sparkles size={16} />
               <span className="whitespace-nowrap">{t.navCta}</span>
@@ -1522,9 +1531,9 @@ export default function LandingBelgium() {
                     SD
                   </div>
                   <div>
-                    <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                    <div className="font-bold text-slate-900 text-sm flex flex-wrap items-center gap-1.5">
                       <span>Sophie Dubois</span>
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                         {t.heroFloatingStatus}
                       </span>
                     </div>
@@ -1602,8 +1611,8 @@ export default function LandingBelgium() {
                   {t.secHorecaDesc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>{t.secHorecaFootLeft}</span>
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                <span className="min-w-0">{t.secHorecaFootLeft}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1611,7 +1620,7 @@ export default function LandingBelgium() {
                     setDashTab('overview');
                     document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{t.btnViewSectorDemo}</span>
                   <ArrowRight size={13} />
@@ -1640,8 +1649,8 @@ export default function LandingBelgium() {
                   {t.secOfficeDesc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>{t.secOfficeFootLeft}</span>
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                <span className="min-w-0">{t.secOfficeFootLeft}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1649,7 +1658,7 @@ export default function LandingBelgium() {
                     setDashTab('overview');
                     document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{t.btnViewSectorDemo}</span>
                   <ArrowRight size={13} />
@@ -1678,8 +1687,8 @@ export default function LandingBelgium() {
                   {t.secRetailDesc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>{t.secRetailFootLeft}</span>
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                <span className="min-w-0">{t.secRetailFootLeft}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1687,7 +1696,7 @@ export default function LandingBelgium() {
                     setDashTab('overview');
                     document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{t.btnViewSectorDemo}</span>
                   <ArrowRight size={13} />
@@ -1716,8 +1725,8 @@ export default function LandingBelgium() {
                   {t.secAirportDesc}
                 </p>
               </div>
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>{t.secAirportFootLeft}</span>
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                <span className="min-w-0">{t.secAirportFootLeft}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1725,7 +1734,7 @@ export default function LandingBelgium() {
                     setDashTab('overview');
                     document.getElementById('dashboard')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{t.btnViewSectorDemo}</span>
                   <ArrowRight size={13} />
@@ -1940,17 +1949,17 @@ export default function LandingBelgium() {
                     <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-50/70 border border-slate-200 flex flex-col justify-between">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <h4 className="font-bold text-slate-900 text-sm">{t.chartAffluenceTitle}</h4>
-                            <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
-                              Temps réel
+                            <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                              {lang === 'nl' ? 'Realtime' : lang === 'en' ? 'Real-time' : 'Temps réel'}
                             </span>
                           </div>
                           <p className="text-xs text-slate-500 mt-0.5">{t.chartAffluenceSub}</p>
                         </div>
                         <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
                           <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                          <span>Collaborateurs présents</span>
+                          <span>{lang === 'nl' ? 'Aanwezige medewerkers' : lang === 'en' ? 'Present staff' : 'Collaborateurs présents'}</span>
                         </div>
                       </div>
 
@@ -2503,12 +2512,12 @@ export default function LandingBelgium() {
                               <th className="py-3 px-4">{t.thMatricule}</th>
                               <th className="py-3 px-4">{t.thEmployee}</th>
                               <th className="py-3 px-4">{t.thCP}</th>
-                              <th className="py-3 px-4">Heures Normales</th>
-                              <th className="py-3 px-4">Heures Nuit (Maj.)</th>
-                              <th className="py-3 px-4">Supp. 150%</th>
-                              <th className="py-3 px-4">Dimanche 200%</th>
-                              <th className="py-3 px-4">Banque Récup.</th>
-                              <th className="py-3 px-4 text-right">Statut RH</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Normale uren' : lang === 'en' ? 'Regular Hours' : 'Heures Normales'}</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Nachturen (Toeslag)' : lang === 'en' ? 'Night Hours (Prem.)' : 'Heures Nuit (Maj.)'}</th>
+                              <th className="py-3 px-4">{t.thOver150}</th>
+                              <th className="py-3 px-4">{t.thDim200}</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Inhaalrustsaldo' : lang === 'en' ? 'TOIL Balance' : 'Banque Récup.'}</th>
+                              <th className="py-3 px-4 text-right">{lang === 'nl' ? 'HR-status' : lang === 'en' ? 'HR Status' : 'Statut RH'}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-[11px]">
@@ -2537,13 +2546,13 @@ export default function LandingBelgium() {
                         <table className="w-full text-left text-xs">
                           <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
                             <tr>
-                              <th className="py-3 px-4">ID Événement</th>
-                              <th className="py-3 px-4">Horodatage Légal</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Gebeurtenis-ID' : lang === 'en' ? 'Event ID' : 'ID Événement'}</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Wettelijk tijdstip' : lang === 'en' ? 'Legal Timestamp' : 'Horodatage Légal'}</th>
                               <th className="py-3 px-4">{t.thEmployee}</th>
-                              <th className="py-3 px-4">Événement & Justificatif</th>
-                              <th className="py-3 px-4">Borne Kiosk</th>
-                              <th className="py-3 px-4">Adresse IP</th>
-                              <th className="py-3 px-4 text-right">Signature SHA-256</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Actie & Verantwoording' : lang === 'en' ? 'Event & Justification' : 'Événement & Justificatif'}</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'Kioskterminal' : lang === 'en' ? 'Kiosk Terminal' : 'Borne Kiosk'}</th>
+                              <th className="py-3 px-4">{lang === 'nl' ? 'IP-adres' : lang === 'en' ? 'IP Address' : 'Adresse IP'}</th>
+                              <th className="py-3 px-4 text-right">{t.thSignature}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-[11px]">
@@ -2592,17 +2601,17 @@ export default function LandingBelgium() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left: Benefits & Features */}
             <div className="lg:col-span-7">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
                   {t.pricingPlanName}
                 </span>
-                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                   {t.pricingNoCommit}
                 </span>
               </div>
 
               <div className="flex items-baseline gap-2 mb-6">
-                <span className="text-5xl font-black text-slate-900 tracking-tight">
+                <span className="text-5xl font-black text-slate-900 tracking-tight tabular-nums">
                   9,90 €
                 </span>
                 <span className="text-sm font-semibold text-slate-500">
@@ -2620,11 +2629,11 @@ export default function LandingBelgium() {
               </div>
 
               {/* Payment Methods */}
-              <div className="pt-4 border-t border-slate-200 flex items-center gap-3">
-                <span className="text-xs text-slate-500 font-semibold">{t.securePayment}</span>
+              <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2 sm:gap-3">
+                <span className="text-xs text-slate-500 font-semibold whitespace-nowrap">{t.securePayment}</span>
                 <BancontactBadge />
-                <span className="text-xs font-bold text-slate-700 px-2.5 py-1 rounded bg-slate-100 border border-slate-200">VISA</span>
-                <span className="text-xs font-bold text-slate-700 px-2.5 py-1 rounded bg-slate-100 border border-slate-200">Mastercard</span>
+                <span className="text-xs font-bold text-slate-700 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 whitespace-nowrap">VISA</span>
+                <span className="text-xs font-bold text-slate-700 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 whitespace-nowrap">Mastercard</span>
               </div>
             </div>
 
@@ -2905,9 +2914,9 @@ export default function LandingBelgium() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleContactSubmit} className="p-6 overflow-y-auto space-y-4 text-xs">
+              <form onSubmit={handleContactSubmit} className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
+                  <div className="min-w-0">
                     <label className="h-5 flex items-center text-slate-700 font-semibold mb-1.5 truncate">
                       {lang === 'nl' ? 'Uw Naam & Voornaam *' : lang === 'en' ? 'Full Name *' : 'Nom & Prénom *'}
                     </label>
@@ -2917,10 +2926,10 @@ export default function LandingBelgium() {
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                       placeholder="ex: Jean Dupont"
-                      className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
+                      className="w-full h-11 px-3.5 text-base sm:text-xs bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="h-5 flex items-center text-slate-700 font-semibold mb-1.5 truncate">
                       {lang === 'nl' ? 'Bedrijfsnaam (BV / SRL) *' : lang === 'en' ? 'Company Name (BV / SRL) *' : 'Nom de l’Entreprise (SRL / BV) *'}
                     </label>
@@ -2930,13 +2939,13 @@ export default function LandingBelgium() {
                       value={contactForm.company}
                       onChange={(e) => setContactForm({ ...contactForm, company: e.target.value })}
                       placeholder="ex: Brasserie Grand-Place SRL"
-                      className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
+                      className="w-full h-11 px-3.5 text-base sm:text-xs bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
+                  <div className="min-w-0">
                     <label className="h-5 flex items-center text-slate-700 font-semibold mb-1.5 truncate">
                       {lang === 'nl' ? 'Telefoonnummer (+32) *' : lang === 'en' ? 'Phone (+32) *' : 'Téléphone (+32) *'}
                     </label>
@@ -2946,10 +2955,10 @@ export default function LandingBelgium() {
                       value={contactForm.phone}
                       onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
                       placeholder="+32 470 12 34 56"
-                      className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
+                      className="w-full h-11 px-3.5 text-base sm:text-xs bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="h-5 flex items-center text-slate-700 font-semibold mb-1.5 truncate">
                       {lang === 'nl' ? 'Professioneel E-mail *' : lang === 'en' ? 'Work Email *' : 'Email Professionnel *'}
                     </label>
@@ -2959,7 +2968,7 @@ export default function LandingBelgium() {
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                       placeholder="direction@entreprise.be"
-                      className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
+                      className="w-full h-11 px-3.5 text-base sm:text-xs bg-white border border-slate-300 rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs"
                     />
                   </div>
                 </div>
@@ -2971,13 +2980,13 @@ export default function LandingBelgium() {
                   <select
                     value={contactForm.employees}
                     onChange={(e) => setContactForm({ ...contactForm, employees: e.target.value })}
-                    className="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-2xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs cursor-pointer"
+                    className="w-full h-11 px-3.5 text-base sm:text-xs bg-white border border-slate-300 rounded-2xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 shadow-2xs cursor-pointer"
                   >
-                    <option value="1-9">1 - 9 salariés</option>
-                    <option value="10-25">10 - 25 salariés</option>
-                    <option value="26-50">26 - 50 salariés</option>
-                    <option value="51-100">51 - 100 salariés</option>
-                    <option value="100+">Plus de 100 salariés</option>
+                    <option value="1-9">{lang === 'nl' ? '1 - 9 medewerkers' : lang === 'en' ? '1 - 9 employees' : '1 - 9 salariés'}</option>
+                    <option value="10-25">{lang === 'nl' ? '10 - 25 medewerkers' : lang === 'en' ? '10 - 25 employees' : '10 - 25 salariés'}</option>
+                    <option value="26-50">{lang === 'nl' ? '26 - 50 medewerkers' : lang === 'en' ? '26 - 50 employees' : '26 - 50 salariés'}</option>
+                    <option value="51-100">{lang === 'nl' ? '51 - 100 medewerkers' : lang === 'en' ? '51 - 100 employees' : '51 - 100 salariés'}</option>
+                    <option value="100+">{lang === 'nl' ? 'Meer dan 100 medewerkers' : lang === 'en' ? '100+ employees' : 'Plus de 100 salariés'}</option>
                   </select>
                 </div>
 
@@ -3006,57 +3015,85 @@ export default function LandingBelgium() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                   <ShieldCheck size={18} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-bold text-sm text-slate-900">
                     {lang === 'nl' ? 'Wettelijke Conformiteit & AVG (België)' : lang === 'en' ? 'Legal Compliance & GDPR (Belgium)' : 'Conformité Légale & RGPD (Belgique)'}
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Arrêt CJUE C-55/18 • SPF / FOD Emploi • Règlement (UE) 2016/679
+                    {lang === 'nl'
+                      ? 'Arrest HvJ-EU C-55/18 • FOD Werkgelegenheid • Verordening (EU) 2016/679'
+                      : lang === 'en'
+                      ? 'CJEU Ruling C-55/18 • SPF/FOD Employment • Regulation (EU) 2016/679'
+                      : 'Arrêt CJUE C-55/18 • SPF / FOD Emploi • Règlement (UE) 2016/679'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGdprModal(false)}
-                className="w-9 h-9 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors shadow-2xs"
+                className="w-9 h-9 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-colors shadow-2xs shrink-0"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed">
+            <div className="p-6 overflow-y-auto overscroll-contain space-y-4 text-xs text-slate-600 leading-relaxed">
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-2xl text-blue-900 font-medium">
-                <strong>Base Légale Européenne :</strong> L'arrêt de la Cour de Justice de l'UE (14 mai 2019, C-55/18) impose aux employeurs un système objectif, fiable et accessible de mesure du temps de travail journalier.
+                {lang === 'nl' ? (
+                  <><strong>Europese wettelijke basis :</strong> Het arrest van het Hof van Justitie van de EU (14 mei 2019, C-55/18) verplicht werkgevers een objectief, betrouwbaar en toegankelijk systeem voor dagelijkse werktijdregistratie te gebruiken.</>
+                ) : lang === 'en' ? (
+                  <><strong>European Legal Basis:</strong> The Court of Justice of the EU ruling (14 May 2019, C-55/18) requires employers to establish an objective, reliable and accessible system for measuring daily working time.</>
+                ) : (
+                  <><strong>Base Légale Européenne :</strong> L'arrêt de la Cour de Justice de l'UE (14 mai 2019, C-55/18) impose aux employeurs un système objectif, fiable et accessible de mesure du temps de travail journalier.</>
+                )}
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] mb-1">
-                  1. Rôle du système QR Time
+                  {lang === 'nl' ? '1. Rol van het QR Time-systeem' : lang === 'en' ? '1. Role of the QR Time system' : '1. Rôle du système QR Time'}
                 </h4>
                 <p>
-                  L'employeur agit en qualité de <strong>Responsable du Traitement</strong>, et QR Time (qrtime.be) agit en tant que <strong>Sous-traitant</strong> (Art. 28 RGPD). Les données d'horodatage sont conservées en Europe et ne sont jamais revendues ni partagées à des tiers.
+                  {lang === 'nl' ? (
+                    <>De werkgever treedt op als <strong>Verwerkingsverantwoordelijke</strong> en QR Time (qrtime.be) treedt op als <strong>Verwerker</strong> (Art. 28 AVG). Tijdregistratiegegevens worden in Europa bewaard en nooit verkocht of gedeeld met derden.</>
+                  ) : lang === 'en' ? (
+                    <>The employer acts as the <strong>Data Controller</strong>, and QR Time (qrtime.be) acts as the <strong>Data Processor</strong> (Art. 28 GDPR). Timestamp records are stored strictly within the EU and are never sold or shared with third parties.</>
+                  ) : (
+                    <>L'employeur agit en qualité de <strong>Responsable du Traitement</strong>, et QR Time (qrtime.be) agit en tant que <strong>Sous-traitant</strong> (Art. 28 RGPD). Les données d'horodatage sont conservées en Europe et ne sont jamais revendues ni partagées à des tiers.</>
+                  )}
                 </p>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] mb-1">
-                  2. Données traitées & NISS / INSZ
+                  {lang === 'nl' ? '2. Verwerkte gegevens & INSZ / NISS' : lang === 'en' ? '2. Processed data & NISS / INSZ' : '2. Données traitées & NISS / INSZ'}
                 </h4>
                 <p>
-                  Nom, prénom, matricule interne ou Numéro de Registre National (NISS / INSZ), horodatage à la seconde (entrée, pause, sortie), localisation du point de travail. Aucune empreinte biométrique sensible n'est enregistrée.
+                  {lang === 'nl' ? (
+                    <>Naam, voornaam, personeelsnummer of Rijksregisternummer (INSZ / NISS), exacte tijdstempels tot op de seconde (inklokken, pauze, uitklokken) en werklocatie. Er worden geen gevoelige biometrische vingerafdrukken opgeslagen.</>
+                  ) : lang === 'en' ? (
+                    <>First name, last name, internal badge ID or National Register Number (NISS / INSZ), second-accurate timestamps (check-in, break, check-out) and worksite location. No sensitive biometric fingerprints are stored.</>
+                  ) : (
+                    <>Nom, prénom, matricule interne ou Numéro de Registre National (NISS / INSZ), horodatage à la seconde (entrée, pause, sortie), localisation du point de travail. Aucune empreinte biométrique sensible n'est enregistrée.</>
+                  )}
                 </p>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] mb-1">
-                  3. Audit Trail Immuable
+                  {lang === 'nl' ? '3. Onvervalsbaar auditregister' : lang === 'en' ? '3. Immutable Audit Trail' : '3. Audit Trail Immuable'}
                 </h4>
                 <p>
-                  Toutes les interventions manuelles éventuelles sont journalisées avec motif obligatoire, garantissant une intégrité absolue pour les contrôles de l'Inspection sociale belge.
+                  {lang === 'nl' ? (
+                    <>Alle eventuele handmatige correcties worden gelogd met verplichte reden, wat volledige integriteit garandeert bij controles door de Belgische Sociale Inspectie.</>
+                  ) : lang === 'en' ? (
+                    <>Every manual adjustment is logged with a mandatory reason, guaranteeing full integrity during Belgian Social Inspection audits.</>
+                  ) : (
+                    <>Toutes les interventions manuelles éventuelles sont journalisées avec motif obligatoire, garantissant une intégrité absolue pour les contrôles de l'Inspection sociale belge.</>
+                  )}
                 </p>
               </div>
             </div>
@@ -3111,8 +3148,8 @@ export default function LandingBelgium() {
                 <div className="w-10 h-10 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-sm shrink-0">
                   {inspectedEmp.initials}
                 </div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900">{inspectedEmp.name}</div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 truncate">{inspectedEmp.name}</div>
                   <div className="text-xs text-slate-500 font-semibold">
                     {inspectedEmp.role[lang] || inspectedEmp.role.fr} • {inspectedEmp.badgeId}
                   </div>
@@ -3121,11 +3158,11 @@ export default function LandingBelgium() {
 
               <div className="space-y-2 text-[11px]">
                 <div className="p-3 bg-slate-100 rounded-xl space-y-1 text-slate-700">
-                  <div><strong>Site :</strong> {inspectedEmp.location}</div>
-                  <div><strong>Borne Kiosk :</strong> {inspectedEmp.kiosk}</div>
-                  <div><strong>Horodatage In :</strong> {inspectedEmp.time} (Précision atomique NTP)</div>
-                  <div><strong>Géolocalisation :</strong> 50.8467° N, 4.3524° E (Bruxelles)</div>
-                  <div><strong>Empreinte SHA-256 :</strong> e9a174c8b2100df3...88c9</div>
+                  <div><strong>{lang === 'nl' ? 'Locatie :' : lang === 'en' ? 'Site:' : 'Site :'}</strong> {inspectedEmp.location}</div>
+                  <div><strong>{lang === 'nl' ? 'Kioskterminal :' : lang === 'en' ? 'Kiosk Terminal:' : 'Borne Kiosk :'}</strong> {inspectedEmp.kiosk}</div>
+                  <div><strong>{lang === 'nl' ? 'Inkloktijdstip :' : lang === 'en' ? 'Check-in Time:' : 'Horodatage In :'}</strong> {inspectedEmp.time} ({lang === 'nl' ? 'Atoomklok-precisie NTP' : lang === 'en' ? 'Atomic NTP precision' : 'Précision atomique NTP'})</div>
+                  <div><strong>{lang === 'nl' ? 'Geolocatie :' : lang === 'en' ? 'Geolocation:' : 'Géolocalisation :'}</strong> 50.8467° N, 4.3524° E ({lang === 'nl' ? 'Brussel' : lang === 'en' ? 'Brussels' : 'Bruxelles'})</div>
+                  <div><strong>{lang === 'nl' ? 'SHA-256-handtekening :' : lang === 'en' ? 'SHA-256 Hash:' : 'Empreinte SHA-256 :'}</strong> e9a174c8b2100df3...88c9</div>
                 </div>
               </div>
 

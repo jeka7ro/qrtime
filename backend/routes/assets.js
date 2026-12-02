@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching assets:', error);
-    res.status(500).json({ error: 'Eroare la preluarea echipamentelor' });
+    res.status(500).json({ error: 'Erreur lors de la récupération des équipements' });
   }
 });
 
@@ -27,7 +27,7 @@ router.post('/', async (req, res) => {
     const { id } = req.params;
     const { name, serial_number, assigned_to } = req.body;
     
-    if (!name) return res.status(400).json({ error: 'Numele echipamentului este obligatoriu' });
+    if (!name) return res.status(400).json({ error: 'Le nom de l’équipement est obligatoire' });
 
     const result = await db.query(
       `INSERT INTO qrp_assets (tenant_id, name, serial_number, assigned_to, status)
@@ -39,7 +39,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating asset:', error);
-    res.status(500).json({ error: 'Eroare la crearea echipamentului' });
+    res.status(500).json({ error: 'Erreur lors de la création de l’équipement' });
   }
 });
 
@@ -62,7 +62,7 @@ router.put('/:assetId/assign', async (req, res) => {
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error assigning asset:', error);
-    res.status(500).json({ error: 'Eroare la asignare' });
+    res.status(500).json({ error: 'Erreur lors de l’attribution de l’équipement' });
   }
 });
 
@@ -74,7 +74,7 @@ router.delete('/:assetId', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting asset:', error);
-    res.status(500).json({ error: 'Eroare la stergere' });
+    res.status(500).json({ error: 'Erreur lors de la suppression' });
   }
 });
 

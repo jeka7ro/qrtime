@@ -50,6 +50,11 @@ const AdminRouter = () => {
   }
 
   if (user && !isSuper) {
+    const hostname = window.location.hostname;
+    const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+    if (isLocalHost) {
+      return <TenantDashboard />;
+    }
     const targetSub = user.tenant_subdomain || user.subdomain;
     if (targetSub) {
       window.location.href = `https://${targetSub}.qrtime.be${window.location.pathname}`;

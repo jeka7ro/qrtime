@@ -1,8 +1,97 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { KeyRound, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { useTranslation } from '../../utils/i18n.jsx';
+import LanguageToggle from '../../components/LanguageToggle';
+import { applyTenantTheme } from '../../utils/theme';
+
+const RESET_COPY = {
+  fr: {
+    errInvalidLink: 'Le lien de réinitialisation est invalide ou manquant.',
+    errExpiredLink: 'Le lien de réinitialisation a expiré ou n’est pas valide.',
+    errVerifyConn: 'Erreur de connexion lors de la vérification du lien.',
+    errMinLen: 'Le mot de passe doit contenir au moins 6 caractères.',
+    errMismatch: 'Les mots de passe saisis ne correspondent pas.',
+    errReset: 'Erreur lors de la réinitialisation du mot de passe.',
+    errNetwork: 'Erreur réseau. Veuillez réessayer.',
+    subtitle: 'Sécurité du compte & Réinitialisation du mot de passe',
+    verifying: 'Vérification du lien de réinitialisation…',
+    invalidTitle: 'Lien expiré ou invalide',
+    backLogin: 'Retour à la connexion',
+    successTitle: 'Mot de passe mis à jour !',
+    successDesc: 'Votre nouveau mot de passe a été enregistré avec succès. Redirection automatique vers la page de connexion…',
+    goLoginNow: 'Aller à la connexion maintenant',
+    chooseNewTitle: 'Choisir un nouveau mot de passe',
+    forAccount: 'Pour le compte :',
+    newPasswordLabel: 'Nouveau mot de passe',
+    minCharsPh: 'Minimum 6 caractères',
+    confirmLabel: 'Confirmer le nouveau mot de passe',
+    retypePh: 'Saisissez à nouveau le mot de passe',
+    hidePass: 'Masquer le mot de passe',
+    showPass: 'Afficher le mot de passe',
+    updating: 'Mise à jour…',
+    updateBtn: 'Mettre à jour le mot de passe',
+    cancelBackLogin: 'Annuler et revenir à la connexion'
+  },
+  nl: {
+    errInvalidLink: 'De resetlink is ongeldig of ontbreekt.',
+    errExpiredLink: 'De resetlink is verlopen of ongeldig.',
+    errVerifyConn: 'Verbindingsfout bij het controleren van de link.',
+    errMinLen: 'Het wachtwoord moet minstens 6 tekens bevatten.',
+    errMismatch: 'De ingevoerde wachtwoorden komen niet overeen.',
+    errReset: 'Fout bij het resetten van het wachtwoord.',
+    errNetwork: 'Netwerkfout. Probeer het opnieuw.',
+    subtitle: 'Accountbeveiliging & Wachtwoord resetten',
+    verifying: 'Resetlink controleren…',
+    invalidTitle: 'Link verlopen of ongeldig',
+    backLogin: 'Terug naar aanmelden',
+    successTitle: 'Wachtwoord bijgewerkt!',
+    successDesc: 'Uw nieuwe wachtwoord is succesvol opgeslagen. U wordt automatisch doorgestuurd naar de aanmeldpagina…',
+    goLoginNow: 'Nu naar aanmelden gaan',
+    chooseNewTitle: 'Kies een nieuw wachtwoord',
+    forAccount: 'Voor account:',
+    newPasswordLabel: 'Nieuw wachtwoord',
+    minCharsPh: 'Minimaal 6 tekens',
+    confirmLabel: 'Bevestig nieuw wachtwoord',
+    retypePh: 'Voer het wachtwoord opnieuw in',
+    hidePass: 'Wachtwoord verbergen',
+    showPass: 'Wachtwoord tonen',
+    updating: 'Bijwerken…',
+    updateBtn: 'Wachtwoord bijwerken',
+    cancelBackLogin: 'Annuleren en terug naar aanmelden'
+  },
+  en: {
+    errInvalidLink: 'The password reset link is invalid or missing.',
+    errExpiredLink: 'The password reset link has expired or is invalid.',
+    errVerifyConn: 'Connection error while verifying the reset link.',
+    errMinLen: 'Password must be at least 6 characters long.',
+    errMismatch: 'Entered passwords do not match.',
+    errReset: 'Error resetting password.',
+    errNetwork: 'Network error. Please try again.',
+    subtitle: 'Account Security & Password Reset',
+    verifying: 'Verifying reset link…',
+    invalidTitle: 'Expired or Invalid Link',
+    backLogin: 'Back to Sign In',
+    successTitle: 'Password Updated!',
+    successDesc: 'Your new password has been saved successfully. Redirecting you automatically to the login page…',
+    goLoginNow: 'Go to Login now',
+    chooseNewTitle: 'Choose a New Password',
+    forAccount: 'For account:',
+    newPasswordLabel: 'New Password',
+    minCharsPh: 'Minimum 6 characters',
+    confirmLabel: 'Confirm New Password',
+    retypePh: 'Re-enter password',
+    hidePass: 'Hide password',
+    showPass: 'Show password',
+    updating: 'Updating…',
+    updateBtn: 'Update Password',
+    cancelBackLogin: 'Cancel and return to Login'
+  }
+};
 
 export default function ResetPassword() {
+  const { language } = useTranslation();
+  const R = RESET_COPY[language] || RESET_COPY.fr;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
@@ -23,10 +112,13 @@ export default function ResetPassword() {
 
   const apiUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
 
-  // Verificare token la încărcarea paginii
+  useEffect(() => {
+    applyTenantTheme('#18181B');
+  }, []);
+
   useEffect(() => {
     if (!token) {
-      setTokenError('Linkul de resetare este invalid sau lipsește.');
+      setTokenError(R.errInvalidLink);
       setVerifying(false);
       return;
     }
@@ -40,10 +132,10 @@ export default function ResetPassword() {
           setTokenValid(true);
           setUserEmail(data.email || '');
         } else {
-          setTokenError(data.error || 'Linkul de resetare a expirat sau nu este valid.');
+          setTokenError(data.error || R.errExpiredLink);
         }
       } catch (err) {
-        setTokenError('Eroare de conexiune la verificarea linkului.');
+        setTokenError(R.errVerifyConn);
       } finally {
         setVerifying(false);
       }
@@ -57,12 +149,12 @@ export default function ResetPassword() {
     setError('');
 
     if (password.length < 6) {
-      setError('Parola trebuie să aibă cel puțin 6 caractere.');
+      setError(R.errMinLen);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Parolele introduse nu coincid.');
+      setError(R.errMismatch);
       return;
     }
 
@@ -78,7 +170,7 @@ export default function ResetPassword() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Eroare la resetarea parolei.');
+        setError(data.error || R.errReset);
         return;
       }
 
@@ -88,45 +180,49 @@ export default function ResetPassword() {
       }, 3500);
 
     } catch (err) {
-      setError('Eroare de rețea. Te rugăm să încerci din nou.');
+      setError(R.errNetwork);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative" style={{ background: 'var(--ui-canvas-mesh)' }}>
+      <div className="fixed top-4 right-4 z-20">
+        <LanguageToggle />
+      </div>
+
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-          QR Pontaj
+          QR <span className="ui-accent-text">Time</span>
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 font-medium">
-          Securitate Cont & Resetare Parolă
+          {R.subtitle}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-white dark:bg-slate-900 py-8 px-6 sm:px-10 shadow-2xl rounded-3xl border border-slate-100 dark:border-slate-800">
+        <div className="ui-card py-8 px-6 sm:px-10">
           
           {verifying ? (
             <div className="text-center py-12">
               <Loader2 className="w-10 h-10 animate-spin text-primary-600 mx-auto mb-4" />
-              <p className="text-slate-600 dark:text-slate-300 font-medium">Se verifică linkul de resetare...</p>
+              <p className="text-slate-600 dark:text-slate-300 font-medium">{R.verifying}</p>
             </div>
           ) : tokenError ? (
             <div className="text-center py-6">
               <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
                 <AlertCircle size={32} />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Link Expirat sau Invalid</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{R.invalidTitle}</h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
                 {tokenError}
               </p>
               <Link
                 to="/admin/login"
-                className="inline-flex items-center justify-center gap-2 w-full px-5 h-11 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-all"
+                className="ui-btn-primary inline-flex items-center justify-center gap-2 w-full px-5 h-11 text-sm font-bold whitespace-nowrap shrink-0"
               >
-                <ArrowLeft size={16} /> Înapoi la Autentificare
+                <ArrowLeft size={16} className="shrink-0" /> <span>{R.backLogin}</span>
               </Link>
             </div>
           ) : success ? (
@@ -134,28 +230,28 @@ export default function ResetPassword() {
               <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <CheckCircle2 size={36} />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Parolă Actualizată!</h3>
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">{R.successTitle}</h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-                Noua ta parolă a fost salvată cu succes. Te redirecționăm automat la pagina de autentificare...
+                {R.successDesc}
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/admin/login', { replace: true })}
-                className="w-full flex items-center justify-center px-5 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer"
+                className="w-full flex items-center justify-center px-5 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Mergi la Login acum
+                {R.goLoginNow}
               </button>
             </div>
           ) : (
             <form className="space-y-5" onSubmit={handleSubmit}>
               <div className="text-center mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 border border-primary-200 dark:border-primary-900 text-primary-600 dark:text-primary-400 flex items-center justify-center mx-auto mb-3">
+                <div className="ui-accent-badge w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3">
                   <KeyRound size={22} />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Alege o Parolă Nouă</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">{R.chooseNewTitle}</h3>
                 {userEmail && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                    Pentru contul: <span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
+                    {R.forAccount} <span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
                   </p>
                 )}
               </div>
@@ -169,21 +265,22 @@ export default function ResetPassword() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                  Noua Parolă
+                  {R.newPasswordLabel}
                 </label>
-                <div className="relative rounded-lg">
+                <div className="relative rounded-full">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minim 6 caractere"
-                    className="block w-full pl-4 pr-11 h-11 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-sm transition-all shadow-sm"
+                    placeholder={R.minCharsPh}
+                    className="block w-full pl-4 pr-11 h-11 border border-slate-200 dark:border-slate-700 rounded-full focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-base sm:text-sm transition-shadow shadow-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+                    aria-label={showPassword ? R.hidePass : R.showPass}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -192,21 +289,22 @@ export default function ResetPassword() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                  Confirmă Noua Parolă
+                  {R.confirmLabel}
                 </label>
-                <div className="relative rounded-lg">
+                <div className="relative rounded-full">
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Reintrodu parola"
-                    className="block w-full pl-4 pr-11 h-11 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-sm transition-all shadow-sm"
+                    placeholder={R.retypePh}
+                    className="block w-full pl-4 pr-11 h-11 border border-slate-200 dark:border-slate-700 rounded-full focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-base sm:text-sm transition-shadow shadow-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+                    aria-label={showConfirmPassword ? R.hidePass : R.showPass}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer"
                   >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -217,15 +315,15 @@ export default function ResetPassword() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full flex items-center justify-center gap-2 px-5 h-11 rounded-full bg-primary-600 hover:bg-primary-700 active:scale-95 text-white text-sm font-bold shadow-md shadow-primary-500/20 transition-all disabled:opacity-60 cursor-pointer"
+                  className="ui-btn-primary w-full flex items-center justify-center gap-2 px-5 h-11 active:scale-95 text-sm font-bold disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
-                      <span>Se actualizează...</span>
+                      <Loader2 size={16} className="animate-spin shrink-0" />
+                      <span>{R.updating}</span>
                     </>
                   ) : (
-                    <span>Actualizează Parola</span>
+                    <span>{R.updateBtn}</span>
                   )}
                 </button>
               </div>
@@ -233,9 +331,9 @@ export default function ResetPassword() {
               <div className="text-center pt-2">
                 <Link
                   to="/admin/login"
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
-                  <ArrowLeft size={14} /> Anulează și mergi la Login
+                  <ArrowLeft size={14} className="shrink-0" /> <span>{R.cancelBackLogin}</span>
                 </Link>
               </div>
             </form>

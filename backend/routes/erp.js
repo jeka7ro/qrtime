@@ -19,7 +19,7 @@ router.get('/projects', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching projects:', error);
-    res.status(500).json({ error: 'Eroare la preluarea proiectelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des projets' });
   }
 });
 
@@ -39,7 +39,7 @@ router.post('/projects', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating project:', error);
-    res.status(500).json({ error: 'Eroare la crearea proiectului' });
+    res.status(500).json({ error: 'Erreur lors de la création du projet' });
   }
 });
 
@@ -50,7 +50,7 @@ router.delete('/projects/:projectId', async (req, res) => {
     await db.query(`DELETE FROM qrp_projects WHERE id = $1 AND tenant_id = $2`, [projectId, id]);
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'Eroare la stergere' });
+    res.status(500).json({ error: 'Erreur lors de la suppression' });
   }
 });
 

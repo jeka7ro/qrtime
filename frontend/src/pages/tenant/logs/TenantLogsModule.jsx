@@ -26,7 +26,7 @@ import {
 import { useLanguage } from '../../../utils/i18n.jsx';
 import { getLogsLabels, REASON_PRESETS } from './logsLabels.js';
 
-export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
+export default function TenantLogsModule({ tenant, themeColor = '#18181B' }) {
   const { t, language } = useLanguage();
   const { L, locale, translateReason } = getLogsLabels(language);
 
@@ -77,10 +77,19 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
     action_type: 'IN',
     site_id: '',
     timestamp: '',
-    reason_preset: 'Problemă scanare cod QR / tabletă',
+    reason_preset: 'r1',
     reason_custom: ''
   });
   const [submittingManual, setSubmittingManual] = useState(false);
+
+  useEffect(() => {
+    if (!isManualModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsManualModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isManualModalOpen]);
 
   const getApiUrl = () => {
     return import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
@@ -195,7 +204,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
       action_type: presetAction,
       site_id: meta.locations[0]?.id ? String(meta.locations[0].id) : '',
       timestamp: initialTime,
-      reason_preset: 'Problemă scanare cod QR / tabletă',
+      reason_preset: 'r1',
       reason_custom: ''
     });
     setIsManualModalOpen(true);
@@ -207,11 +216,12 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
     setSubmittingManual(true);
     setError(null);
     try {
-      const finalReason = manualForm.reason_preset === 'Alt motiv'
+      const presetLabel = L[manualForm.reason_preset] || manualForm.reason_preset;
+      const finalReason = manualForm.reason_preset === 'r5'
         ? manualForm.reason_custom.trim()
         : (manualForm.reason_custom.trim()
-            ? `${manualForm.reason_preset} - ${manualForm.reason_custom.trim()}`
-            : manualForm.reason_preset);
+            ? `${presetLabel} - ${manualForm.reason_custom.trim()}`
+            : presetLabel);
 
       if (!manualForm.employee_id) throw new Error(L.errChooseEmp);
       if (!finalReason) throw new Error(L.errReason);
@@ -257,41 +267,29 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header modul */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {L.title}
-            </h1>
-            <span 
-              className="px-2.5 py-0.5 rounded-full text-xs font-bold text-white shadow-xs"
-              style={{ backgroundColor: themeColor }}
-            >
-              {L.liveFeed}
-            </span>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {L.subtitle}
-          </p>
-        </div>
+      {/* Toolbar acțiuni modul */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <span className="ui-accent-solid px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0">
+          {L.liveFeed}
+        </span>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0 ml-auto">
           <button
+            type="button"
             onClick={() => fetchLogs(page)}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-bold transition-all shadow-xs"
+            className="ui-btn-secondary inline-flex items-center gap-2 px-4 h-10 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <RotateCcw size={14} className={loading ? 'animate-spin' : ''} />
+            <RotateCcw size={14} className={loading ? 'animate-spin shrink-0' : 'shrink-0'} />
             <span>{L.refresh}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => handleOpenManualModal()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
-            style={{ backgroundColor: themeColor }}
+            className="ui-btn-primary inline-flex items-center gap-2 px-5 h-10 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <PlusCircle size={15} />
+            <PlusCircle size={15} className="shrink-0" />
             <span>{L.manualBtn}</span>
           </button>
         </div>
@@ -328,7 +326,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
         <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{L.totalEvents}</span>
-            <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600">
+            <div className="ui-accent-badge p-1.5 rounded-lg">
               <Activity size={16} />
             </div>
           </div>
@@ -383,7 +381,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
 
       {/* Bară de Filtrare Precisă: Dată + Interval Orar + Angajat + Tip */}
       <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-750 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Filter size={16} className="text-slate-400" />
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
@@ -427,7 +425,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
             />
           </div>
 
@@ -439,7 +437,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
             <select
               value={selectedHourPreset}
               onChange={(e) => setSelectedHourPreset(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
             >
               <option value="all">{L.allDay}</option>
               <option value="morning">{L.morning}</option>
@@ -456,7 +454,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
             <select
               value={selectedEmployee}
               onChange={(e) => setSelectedEmployee(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
             >
               <option value="all">{L.allEmployees}</option>
               {meta.employees.map(emp => (
@@ -475,7 +473,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500"
             >
               <option value="all">{L.allStatuses}</option>
               <option value="SUCCESS">{L.sSuccess}</option>
@@ -498,7 +496,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') fetchLogs(1); }}
                 placeholder={L.searchPh}
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-primary-500"
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-primary-500"
               />
             </div>
           </div>
@@ -528,7 +526,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                     <th className="py-3 px-4 text-right">{L.thAction}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-750">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {logs.length === 0 ? (
                     <tr>
                       <td colSpan="8" className="py-12 text-center text-slate-400">
@@ -542,7 +540,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                       const isManual = log.status === 'MANUAL';
 
                       return (
-                        <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-750/50 transition-colors">
+                        <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                           {/* Ora exactă */}
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-1.5 font-black text-slate-900 dark:text-white text-xs">
@@ -582,12 +580,12 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                               </span>
                             )}
                             {log.action_type === 'BREAK_END' && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200">
+                              <span className="ui-accent-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0">
                                 {L.typeResume}
                               </span>
                             )}
                             {log.action_type === 'LOGIN' && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-blue-600 text-white border border-blue-600">
+                              <span className="ui-accent-solid inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0">
                                 {L.typeLogin}
                               </span>
                             )}
@@ -631,7 +629,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                           <td className="py-3 px-4 whitespace-nowrap text-slate-600 dark:text-slate-300">
                             <div className="flex items-center gap-1.5 font-semibold">
                               <MapPin size={12} className="text-slate-400 shrink-0" />
-                              <span>{(log.location_name && log.location_name !== '1') ? log.location_name : (L.defaultLocation || 'Sediu Principal')}</span>
+                              <span>{(log.location_name && log.location_name !== '1') ? log.location_name : (L.defaultLocation || 'Siège principal')}</span>
                             </div>
                             {log.kiosk_name && !/^\d+$/.test(log.kiosk_name.trim()) ? (
                               <div className="text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
@@ -641,7 +639,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                             ) : (log.kiosk_id ? (
                               <div className="text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
                                 <TabletSmartphone size={10} className="text-slate-400 shrink-0" />
-                                <span>{L.kioskTablet || 'Tabletă Kiosk'}</span>
+                                <span>{L.kioskTablet || 'Tablette Kiosk'}</span>
                               </div>
                             ) : null)}
                           </td>
@@ -662,8 +660,9 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             {isFailed && (
                               <button
+                                type="button"
                                 onClick={() => handleOpenManualModal(log.employee_id, log.action_type || 'IN', log.created_at)}
-                                className="px-2.5 py-1 rounded-full bg-primary-50 hover:bg-primary-100 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300 font-bold text-[11px] border border-primary-200 inline-flex items-center gap-1"
+                                className="ui-btn-secondary px-2.5 py-1 font-bold text-[11px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <span>{L.punchManual}</span>
                                 <ArrowRight size={11} />
@@ -710,14 +709,14 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
 
       {/* MODAL INTERVENȚIE MANUALĂ DE URGENȚĂ */}
       {isManualModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-in zoom-in-95">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-750 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 animate-in fade-in overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsManualModalOpen(false); }}
+        >
+          <div className="ui-sheet rounded-2xl max-w-lg w-full overflow-hidden animate-in zoom-in-95 overscroll-contain">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-center gap-3">
-                <div 
-                  className="w-10 h-10 rounded-2xl flex items-center justify-center text-white"
-                  style={{ backgroundColor: themeColor }}
-                >
+                <div className="ui-accent-solid w-10 h-10 rounded-2xl flex items-center justify-center shrink-0">
                   <PlusCircle size={20} />
                 </div>
                 <div>
@@ -730,8 +729,10 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label={t('close') || 'Close'}
                 onClick={() => setIsManualModalOpen(false)}
-                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -818,7 +819,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                 <select
                   value={manualForm.reason_preset}
                   onChange={(e) => setManualForm({ ...manualForm, reason_preset: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 mb-2"
+                  className="w-full px-3.5 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 mb-2"
                 >
                   {REASON_PRESETS.map(p => (
                     <option key={p.key} value={p.value}>{L[p.key]}</option>
@@ -830,7 +831,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                   onChange={(e) => setManualForm({ ...manualForm, reason_custom: e.target.value })}
                   placeholder={L.detailsPh}
                   rows="2"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 placeholder-slate-400"
+                  className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 placeholder-slate-400"
                 />
               </div>
 
@@ -838,7 +839,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(false)}
-                  className="px-4 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-50"
+                  className="px-4 py-2.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {L.cancel}
                 </button>
@@ -846,8 +847,7 @@ export default function TenantLogsModule({ tenant, themeColor = '#2563EB' }) {
                 <button
                   type="submit"
                   disabled={submittingManual}
-                  className="px-5 py-2.5 rounded-full text-white font-bold text-xs shadow-sm transition-all disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary px-5 py-2.5 font-bold text-xs disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {submittingManual ? L.saving : L.saveBtn}
                 </button>

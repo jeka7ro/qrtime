@@ -219,39 +219,36 @@ async function describeLoginFailureInner(employee_code, tenant_id) {
       [candidates, tenant_id]
     );
     if (found.rows.length > 0) {
-      hint = ` Poate ai vrut ${found.rows[0].employee_code}?`;
+      hint = ` Vouliez-vous dire ${found.rows[0].employee_code} ?`;
     }
   }
   return {
-    error: `Codul ${code} nu există.${hint || ' Verifică codul introdus.'}`,
-    reason: 'Cod angajat inexistent'
+    error: `Le code ${code} n’existe pas.${hint || ' Vérifiez le code saisi.'}`,
+    reason: 'Code employé inexistant'
   };
 }
 
-// Verificare status (Intrat/Ieșit) inainte de a ponta
+// Vérification du statut avant le pointage
 router.post('/status', async (req, res) => {
   const { employee_code, pin_code, tenant_id, kiosk_id, ts, otp } = req.body;
 
-  // 1. Validare expirare cod QR dinamic dacă este furnizat timestamp
   if (ts) {
     const nowSec = Math.floor(Date.now() / 1000);
     const parsedTs = parseInt(ts, 10);
     if (!isNaN(parsedTs) && (nowSec - parsedTs > 75 || parsedTs - nowSec > 45)) {
-      return res.status(400).json({ error: 'Codul QR a expirat. Te rugăm să scanezi din nou codul curent afișat pe ecran.' });
+      return res.status(400).json({ error: 'Le QR code a expiré. Veuillez scanner le code affiché actuellement sur l’écran.' });
     }
   }
 
-  // 2. Validare One-Time Token (Single-Use Nonce / OTP)
   const tokenKey = (otp && typeof otp === 'string' && otp.trim()) ? `${tenant_id}_${kiosk_id || 'loc'}_${otp.trim()}` : null;
   if (tokenKey) {
     const alreadyUsed = await isQrTokenConsumed(tokenKey);
     if (alreadyUsed) {
-      return res.status(400).json({ error: 'Acest cod QR a fost deja utilizat pentru un pontaj. Te rugăm să scanezi noul cod afișat pe ecranul din locație.' });
+      return res.status(400).json({ error: 'Ce QR code a déjà été utilisé. Veuillez scanner le nouveau code affiché sur l’écran.' });
     }
   }
 
   try {
-    // 0. Verificare status companie (Suspendat manual sau Demo expirat)
     if (tenant_id) {
       const tenantCheck = await pool.query(
         'SELECT id, name, subscription_status, demo_expires_at FROM qrp_tenants WHERE id = $1',
@@ -261,12 +258,12 @@ router.post('/status', async (req, res) => {
         const t = tenantCheck.rows[0];
         if (t.subscription_status === 'SUSPENDED') {
           return res.status(403).json({ 
-            error: 'Accesul pentru această companie este temporar suspendat. Pontajul a fost oprit.' 
+            error: 'L’accès pour cette entreprise est temporairement suspendu. Le pointage est désactivé.' 
           });
         }
         if (t.subscription_status === 'DEMO' && t.demo_expires_at && new Date(t.demo_expires_at) < new Date()) {
           return res.status(403).json({ 
-            error: 'Perioada de testare gratuită (demo) a expirat pentru această companie. Te rugăm să contactezi conducerea.' 
+            error: 'La période d’essai gratuit (démo) a expiré pour cette entreprise. Veuillez contacter la direction.' 
           });
         }
       }
@@ -285,7 +282,7 @@ router.post('/status', async (req, res) => {
         employee_code,
         action_type: 'STATUS_CHECK',
         status: 'FAILED',
-        failure_reason: `${failure.reason} la verificare status`,
+        failure_reason: `${failure.reason} lors de la vérification`,
         req
       });
       return res.status(404).json({ error: failure.error });
@@ -302,10 +299,10 @@ router.post('/status', async (req, res) => {
         employee_name: `${employee.first_name} ${employee.last_name}`,
         action_type: 'STATUS_CHECK',
         status: 'REJECTED',
-        failure_reason: 'Contul acestui angajat a fost arhivat',
+        failure_reason: 'Le compte de cet employé a été archivé',
         req
       });
-      return res.status(403).json({ error: 'Contul acestui angajat a fost arhivat și nu poate efectua pontajul.' });
+      return res.status(403).json({ error: 'Le compte de cet employé a été archivé et ne peut pas effectuer de pointage.' });
     }
 
     // Autentificare reusita: se jurnalizeaza ca sa se vada ca angajatul a intrat in aplicatie
@@ -369,19 +366,19 @@ router.post('/status', async (req, res) => {
       showPhoto,
       location_name,
       allowBreaks: !!allowBreaks,
-      country_code: tenantRes.rows[0]?.country_code || 'RO'
+      country_code: tenantRes.rows[0]?.country_code || 'BE'
     });
   } catch (error) {
     console.error('Error checking status:', error);
-    res.status(500).json({ error: 'Eroare la verificarea statusului' });
+    res.status(500).json({ error: 'Erreur lors de la vérification du statut' });
   }
 });
 
-// Inregistrare pontaj
+// Enregistrement du pointage
 router.post('/', async (req, res) => {
   const { employee_code, pin_code, tenant_id, kiosk_id, type, ts, otp } = req.body;
 
-  // 1. Validare expirare cod QR dacă a fost trimis timestamp-ul (tolerant la decalaje de ceas de până la 75s)
+  // 1. Validation expiration du QR code dynamique
   if (ts) {
     const nowSec = Math.floor(Date.now() / 1000);
     const parsedTs = parseInt(ts, 10);
@@ -392,14 +389,14 @@ router.post('/', async (req, res) => {
         employee_code,
         action_type: type,
         status: 'REJECTED',
-        failure_reason: 'Cod QR expirat (depășit 75 secunde)',
+        failure_reason: 'QR code expiré (> 75 secondes)',
         req
       });
-      return res.status(400).json({ error: 'Codul QR a expirat. Te rugăm să scanezi din nou codul curent afișat pe ecranul din locație.' });
+      return res.status(400).json({ error: 'Le QR code a expiré. Veuillez scanner le code affiché actuellement sur l’écran.' });
     }
   }
 
-  // 2. Validare One-Time Token (Single-Use Nonce / OTP) împotriva trimiterii link-ului pe WhatsApp
+  // 2. Validation jeton à usage unique (OTP)
   const tokenKey = (otp && typeof otp === 'string' && otp.trim()) ? `${tenant_id}_${kiosk_id || 'loc'}_${otp.trim()}` : null;
   if (tokenKey) {
     const alreadyUsed = await isQrTokenConsumed(tokenKey);
@@ -410,17 +407,17 @@ router.post('/', async (req, res) => {
         employee_code,
         action_type: type,
         status: 'REJECTED',
-        failure_reason: 'Cod QR deja utilizat (link trimis mai departe / refolosit)',
+        failure_reason: 'QR code déjà utilisé',
         req
       });
       return res.status(400).json({ 
-        error: 'Acest cod QR a fost deja utilizat pentru un pontaj. Te rugăm să scanezi noul cod afișat pe ecranul din locație.' 
+        error: 'Ce QR code a déjà été utilisé. Veuillez scanner le nouveau code affiché sur l’écran.' 
       });
     }
   }
 
   try {
-    // 0. Verificare status companie (Suspendat manual sau Demo expirat)
+    // 0. Statut de l'entreprise
     if (tenant_id) {
       const tenantCheck = await pool.query(
         'SELECT id, name, subscription_status, demo_expires_at FROM qrp_tenants WHERE id = $1',
@@ -435,11 +432,11 @@ router.post('/', async (req, res) => {
             employee_code,
             action_type: type,
             status: 'BLOCKED',
-            failure_reason: 'Acces companie suspendat de către administrator',
+            failure_reason: 'Accès entreprise suspendu par l’administrateur',
             req
           });
           return res.status(403).json({ 
-            error: 'Accesul pentru această companie este temporar suspendat. Pontajul a fost oprit.' 
+            error: 'L’accès pour cette entreprise est temporairement suspendu. Le pointage est désactivé.' 
           });
         }
         if (t.subscription_status === 'DEMO' && t.demo_expires_at && new Date(t.demo_expires_at) < new Date()) {
@@ -449,17 +446,17 @@ router.post('/', async (req, res) => {
             employee_code,
             action_type: type,
             status: 'BLOCKED',
-            failure_reason: 'Perioadă demo expirată',
+            failure_reason: 'Période d’essai expirée',
             req
           });
           return res.status(403).json({ 
-            error: 'Perioada de testare gratuită (demo) a expirat pentru această companie. Te rugăm să contactezi conducerea.' 
+            error: 'La période d’essai gratuit (démo) a expiré pour cette entreprise. Veuillez contacter la direction.' 
           });
         }
       }
     }
 
-    // 1. Gaseste angajatul
+    // 1. Recherche de l'employé
     const empResult = await pool.query(
       'SELECT id, first_name, last_name, avatar_path, job_title, birth_date, is_archived FROM qrp_employees WHERE employee_code = $1 AND pin_code = $2 AND tenant_id = $3',
       [employee_code, pin_code, tenant_id]
@@ -473,7 +470,7 @@ router.post('/', async (req, res) => {
         employee_code,
         action_type: type,
         status: 'FAILED',
-        failure_reason: `${failure.reason} la pontaj`,
+        failure_reason: `${failure.reason} lors du pointage`,
         req
       });
       return res.status(404).json({ error: failure.error });
@@ -490,13 +487,13 @@ router.post('/', async (req, res) => {
         employee_name: `${employee.first_name} ${employee.last_name}`,
         action_type: type,
         status: 'REJECTED',
-        failure_reason: 'Contul acestui angajat a fost arhivat',
+        failure_reason: 'Le compte de cet employé a été archivé',
         req
       });
-      return res.status(403).json({ error: 'Contul acestui angajat a fost arhivat și nu poate efectua pontajul.' });
+      return res.status(403).json({ error: 'Le compte de cet employé a été archivé et ne peut pas effectuer de pointage.' });
     }
 
-    // Verificăm dacă este ziua de naștere a angajatului
+    // Anniversaire de l'employé
     let isBirthday = false;
     if (employee.birth_date) {
       const bDate = new Date(employee.birth_date);
@@ -507,7 +504,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // 2. Prevent consecutive duplicate actions + cooldown 60s
+    // 2. Prévention des doublons + délai anti-rebond
     const lastEntryRes = await pool.query(
       'SELECT action_type, created_at FROM qrp_timesheets WHERE employee_id = $1 ORDER BY created_at DESC LIMIT 1',
       [employee.id]
@@ -517,10 +514,9 @@ router.post('/', async (req, res) => {
       const lastTime = new Date(lastEntryRes.rows[0].created_at);
       const secondsSince = (Date.now() - lastTime.getTime()) / 1000;
       
-      // Cooldown 60 secunde (redus la 15 secunde pentru pauze rapide)
       const minCooldown = (type === 'BREAK_START' || type === 'BREAK_END') ? 15 : 60;
       if (secondsSince < minCooldown) {
-        const errMsg = `Ai scanat prea repede. Așteaptă ${Math.ceil(minCooldown - secondsSince)} secunde.`;
+        const errMsg = `Vous avez scanné trop rapidement. Patientez ${Math.ceil(minCooldown - secondsSince)} secondes.`;
         await logScanEvent({
           tenant_id,
           kiosk_id,
@@ -538,7 +534,7 @@ router.post('/', async (req, res) => {
       const isStaleIn = lastAction === 'IN' && (secondsSince > 14 * 3600);
 
       if (type === 'IN' && lastAction === 'IN' && !isStaleIn) {
-        const errMsg = 'Sunteți deja pontat la intrare!';
+        const errMsg = 'Vous êtes déjà pointé à l’entrée !';
         await logScanEvent({
           tenant_id,
           kiosk_id,
@@ -553,7 +549,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: errMsg });
       }
       if (type === 'OUT' && lastAction === 'OUT') {
-        const errMsg = 'Sunteți deja pontat la ieșire!';
+        const errMsg = 'Vous êtes déjà pointé à la sortie !';
         await logScanEvent({
           tenant_id,
           kiosk_id,
@@ -568,7 +564,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: errMsg });
       }
       if (type === 'BREAK_START' && lastAction !== 'IN' && lastAction !== 'BREAK_END') {
-        const errMsg = 'Nu puteți intra în pauză dacă nu sunteți pontat la intrare!';
+        const errMsg = 'Vous devez d’abord pointer votre entrée avant de prendre une pause !';
         await logScanEvent({
           tenant_id,
           kiosk_id,
@@ -583,7 +579,7 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ error: errMsg });
       }
       if (type === 'BREAK_END' && lastAction !== 'BREAK_START') {
-        const errMsg = 'Nu sunteți în pauză pentru a putea relua lucrul!';
+        const errMsg = 'Vous n’êtes pas en pause pour reprendre le travail !';
         await logScanEvent({
           tenant_id,
           kiosk_id,
@@ -599,7 +595,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // 2.5 Resolve location_id and show_photo from kiosk_id
+    // 2.5 Résolution location_id et show_photo depuis kiosk_id
     let location_id = null;
     let location_name = null;
     let showPhoto = true;
@@ -619,7 +615,7 @@ router.post('/', async (req, res) => {
     }
 
     if (!location_id) {
-      const errMsg = 'Acest Kiosk nu este alocat niciunui Punct de Lucru valid.';
+      const errMsg = 'Cette borne Kiosk n’est rattachée à aucun site de travail valide.';
       await logScanEvent({
         tenant_id,
         kiosk_id,
@@ -669,7 +665,7 @@ router.post('/', async (req, res) => {
     // 4. Salvare in istoric detalii
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [employee.id, 'pontaj', `Pontaj ${type === 'IN' ? 'INTRARE' : 'IEȘIRE'} înregistrat via QR. Kiosk ID: ${kiosk_id}`]
+      [employee.id, 'pontaj', `Pointage ${type === 'IN' ? 'ENTRÉE' : 'SORTIE'} enregistré via QR. Kiosk ID : ${kiosk_id}`]
     );
 
     const eventPayload = {
@@ -722,14 +718,12 @@ router.post('/', async (req, res) => {
         first_name: employee.first_name,
         last_name: employee.last_name,
         avatar_path: employee.avatar_path,
-        job_title: employee.job_title || 'Angajat'
+        job_title: employee.job_title || 'Employé'
       }
     };
 
-    // Emite eveniment catre Admin Dashboard (Live Updates)
     router.notifyAdmin(tenant_id, adminEventPayload);
 
-    // Emite eveniment catre Kiosk-ul din acea locatie
     if (kiosk_id && sseClients[kiosk_id]) {
       sseClients[kiosk_id].forEach(client => {
         try {
@@ -738,7 +732,6 @@ router.post('/', async (req, res) => {
       });
     }
 
-    // Logheaza scanarea reusita in jurnalul complet
     await logScanEvent({
       tenant_id,
       kiosk_id,
@@ -754,10 +747,10 @@ router.post('/', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Pontaj înregistrat cu succes',
+      message: 'Pointage enregistré avec succès',
       timesheet_id: newTimesheet.id,
       timestamp: newTimesheet.created_at || new Date().toISOString(),
-      location_name: location_name || 'Punct de lucru alocat',
+      location_name: location_name || 'Site attribué',
       action_type: type,
       employee: {
         first_name: employee.first_name,
@@ -768,16 +761,16 @@ router.post('/', async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Eroare pontaj:', err);
-    res.status(500).json({ error: 'Eroare la înregistrarea pontajului.' });
+    console.error('Erreur pointage:', err);
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement du pointage.' });
   }
 });
 
-// Solicitare resetare PIN de catre angajat
+// Demande de réinitialisation du code PIN par l'employé
 router.post('/reset-pin-request', async (req, res) => {
   const { employee_code, tenant_id } = req.body;
   if (!employee_code || !tenant_id) {
-    return res.status(400).json({ error: 'Cod angajat și ID companie obligatorii.' });
+    return res.status(400).json({ error: 'Le code employé et l’identifiant entreprise sont obligatoires.' });
   }
 
   try {
@@ -787,7 +780,7 @@ router.post('/reset-pin-request', async (req, res) => {
     );
 
     if (empResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Cod angajat invalid sau contul a fost arhivat.' });
+      return res.status(404).json({ error: 'Code employé invalide ou compte archivé.' });
     }
 
     await pool.query(
@@ -795,10 +788,10 @@ router.post('/reset-pin-request', async (req, res) => {
       [empResult.rows[0].id]
     );
 
-    res.json({ success: true, message: 'Cererea de resetare a fost trimisă cu succes către administrator.' });
+    res.json({ success: true, message: 'La demande de réinitialisation a été envoyée à l’administrateur.' });
   } catch (err) {
-    console.error('Eroare la cererea de resetare PIN:', err);
-    res.status(500).json({ error: 'Eroare internă de server.' });
+    console.error('Erreur demande réinitialisation PIN:', err);
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 

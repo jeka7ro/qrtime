@@ -1,7 +1,122 @@
 import React, { useState, useEffect } from 'react';
 import { X, Clock, Calendar as CalendarIcon, User, Check } from 'lucide-react';
+import { useTranslation } from '../utils/i18n.jsx';
+import ConfirmModal from './ConfirmModal';
+
+const SHIFT_MODAL_LABELS = {
+  fr: {
+    errSave: 'Erreur lors de l’enregistrement du service',
+    editTitle: 'Modifier le service',
+    duplicateTitle: 'Dupliquer le service',
+    addTitle: 'Ajouter un nouveau service',
+    close: 'Fermer',
+    changeReqTitle: 'Demande de modification de service de l’employé :',
+    changeReqMoveTo: 'L’employé souhaite déplacer vers le :',
+    approveAndMove: 'Approuver et déplacer le service',
+    approveAndMoveOn: 'Approuver et déplacer au {date}',
+    rejectTitle: 'Rejeter la demande',
+    rejectMsg: 'Êtes-vous sûr de vouloir rejeter cette demande de modification ?',
+    rejectBtn: 'Rejeter la demande',
+    employeeLabel: 'Employé',
+    selectEmployee: '— Sélectionner un employé —',
+    searchEmployee: 'Rechercher un employé…',
+    noEmployeeFound: 'Aucun employé trouvé',
+    shiftDate: 'Date du service',
+    startTime: 'Heure de début',
+    endTime: 'Heure de fin',
+    shiftType: 'Type de service',
+    day: 'Jour',
+    night: 'Nuit',
+    autoCloseTitle: 'Clôture automatique en fin de service',
+    autoCloseDesc: 'Enregistre automatiquement le pointage de sortie à l’heure de fin ({time}) si l’employé n’a pas scanné au départ.',
+    yes: 'Oui',
+    no: 'Non',
+    notesLabel: 'Remarques (optionnel)',
+    notesPlaceholder: 'Ex : Service de week-end',
+    cancel: 'Annuler',
+    saving: 'Enregistrement…',
+    saveShift: 'Enregistrer le service'
+  },
+  nl: {
+    errSave: 'Fout bij het opslaan van de dienst',
+    editTitle: 'Dienst bewerken',
+    duplicateTitle: 'Dienst dupliceren',
+    addTitle: 'Nieuwe dienst toevoegen',
+    close: 'Sluiten',
+    changeReqTitle: 'Aanvraag dienstwiziging van medewerker:',
+    changeReqMoveTo: 'De medewerker wil verplaatsen naar:',
+    approveAndMove: 'Goedkeuren en dienst verplaatsen',
+    approveAndMoveOn: 'Goedkeuren en verplaatsen op {date}',
+    rejectTitle: 'Aanvraag afwijzen',
+    rejectMsg: 'Weet u zeker dat u deze wijzigingsaanvraag wilt afwijzen?',
+    rejectBtn: 'Aanvraag afwijzen',
+    employeeLabel: 'Medewerker',
+    selectEmployee: '— Selecteer medewerker —',
+    searchEmployee: 'Zoek medewerker…',
+    noEmployeeFound: 'Geen medewerker gevonden',
+    shiftDate: 'Datum van dienst',
+    startTime: 'Begintijd',
+    endTime: 'Eindtijd',
+    shiftType: 'Type dienst',
+    day: 'Dag',
+    night: 'Nacht',
+    autoCloseTitle: 'Automatisch sluiten op einde dienst',
+    autoCloseDesc: 'Registreert automatisch een uitklokking om ({time}) als de medewerker bij vertrek niet heeft gescand.',
+    yes: 'Ja',
+    no: 'Nee',
+    notesLabel: 'Opmerkingen (optioneel)',
+    notesPlaceholder: 'Bijv.: Weekenddienst',
+    cancel: 'Annuleren',
+    saving: 'Opslaan…',
+    saveShift: 'Dienst opslaan'
+  },
+  en: {
+    errSave: 'Error saving shift',
+    editTitle: 'Edit Shift',
+    duplicateTitle: 'Duplicate Shift',
+    addTitle: 'Add New Shift',
+    close: 'Close',
+    changeReqTitle: 'Employee Shift Change Request:',
+    changeReqMoveTo: 'Employee requested moving to:',
+    approveAndMove: 'Approve & Move Shift',
+    approveAndMoveOn: 'Approve & Move to {date}',
+    rejectTitle: 'Reject Request',
+    rejectMsg: 'Are you sure you want to reject this change request?',
+    rejectBtn: 'Reject Request',
+    employeeLabel: 'Employee',
+    selectEmployee: '— Select Employee —',
+    searchEmployee: 'Search employee…',
+    noEmployeeFound: 'No employee found',
+    shiftDate: 'Shift Date',
+    startTime: 'Start Time',
+    endTime: 'End Time',
+    shiftType: 'Shift Type',
+    day: 'Day',
+    night: 'Night',
+    autoCloseTitle: 'Auto-close at end of shift',
+    autoCloseDesc: 'Automatically records clock-out at end time ({time}) if the employee forgot to scan when leaving.',
+    yes: 'Yes',
+    no: 'No',
+    notesLabel: 'Notes (Optional)',
+    notesPlaceholder: 'e.g. Weekend shift',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    saveShift: 'Save Shift'
+  }
+};
 
 export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, employees, selectedDate, themeColor, initialData, isEdit, pendingChangeRequest }) {
+  const { language, locale } = useTranslation();
+  const L = SHIFT_MODAL_LABELS[language] || SHIFT_MODAL_LABELS.fr;
+  const [confirmRejectOpen, setConfirmRejectOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !confirmRejectOpen) onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, confirmRejectOpen]);
   const [formData, setFormData] = useState({
     employee_id: initialData?.employee_id || '',
     date: selectedDate ? new Date(selectedDate.getTime() - selectedDate.getTimezoneOffset() * 60000).toISOString().split('T')[0] : new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0],
@@ -74,7 +189,7 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Eroare la salvarea turei');
+        throw new Error(data.error || L.errSave);
       }
 
       // Approve pending change request if present
@@ -85,7 +200,7 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ status: 'APPROVED' })
-        }).catch(err => console.error("Eroare la aprobarea cererii de modificare:", err));
+        }).catch(err => console.error('Error approving shift change request:', err));
       }
 
       onShiftCreated();
@@ -101,36 +216,63 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
     await saveShiftWithDate(formData.date);
   };
 
+  const handleRejectConfirm = async () => {
+    try {
+      setLoading(true);
+      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const token = localStorage.getItem('token');
+      await fetch(`${baseUrl}/api/tenants/${tenantId}/leaves/${pendingChangeRequest.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ status: 'REJECTED' })
+      });
+      onShiftCreated();
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200 dark:border-slate-800 my-auto">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <Clock size={20} style={{ color: themeColor }} />
-            {isEdit ? 'Editează Tura' : initialData ? 'Duplică Tura' : 'Adaugă Tură Nouă'}
+    <div
+      className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden my-auto overscroll-contain">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center gap-3 bg-slate-50/50 dark:bg-slate-800/50">
+          <h2 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2 min-w-0">
+            <Clock size={20} className="ui-accent-text shrink-0" />
+            <span className="truncate">{isEdit ? L.editTitle : initialData ? L.duplicateTitle : L.addTitle}</span>
           </h2>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={L.close}
+            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+          >
             <X size={20} />
           </button>
         </div>
 
-        <div className="p-4 sm:p-6 max-h-[85vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 max-h-[85vh] overflow-y-auto overscroll-contain">
           {pendingChangeRequest && (
-            <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-xl flex flex-col gap-3 shadow-sm">
+            <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-2xl flex flex-col gap-3 shadow-sm">
               <div className="text-amber-900 dark:text-amber-200 text-sm">
                 <div className="flex items-center gap-2 font-bold mb-1">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                  <span>Solicitare Modificare Tură de la Angajat:</span>
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                  <span>{L.changeReqTitle}</span>
                 </div>
                 {targetDate && (
-                  <div className="mt-1 font-semibold text-amber-800 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-800/40 px-3 py-1.5 rounded-lg border border-amber-300/60 flex items-center gap-1.5 flex-wrap">
+                  <div className="mt-1 font-semibold text-amber-800 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-800/40 px-3 py-1.5 rounded-xl border border-amber-300/60 flex items-center gap-1.5 flex-wrap">
                     <CalendarIcon size={14} className="shrink-0" />
-                    <span>Angajatul dorește mutarea pe data de:</span>
-                    <span className="font-black underline text-amber-950 dark:text-white">{new Date(targetDate + 'T00:00:00').toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    <span>{L.changeReqMoveTo}</span>
+                    <span className="font-black underline text-amber-950 dark:text-white">{new Date(targetDate + 'T00:00:00').toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
                   </div>
                 )}
                 {pendingChangeRequest.reason && (
-                  <p className="text-xs italic text-slate-600 dark:text-slate-300 mt-1.5 bg-white/70 dark:bg-slate-800/70 p-2 rounded-lg border border-amber-200/50">
+                  <p className="text-xs italic text-slate-600 dark:text-slate-300 mt-1.5 bg-white/70 dark:bg-slate-800/70 p-2 rounded-xl border border-amber-200/50">
                     "{pendingChangeRequest.reason}"
                   </p>
                 )}
@@ -144,42 +286,28 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
                     const finalDate = targetDate || formData.date;
                     await saveShiftWithDate(finalDate);
                   }}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold rounded-xl transition-all shadow flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="px-4 h-10 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold rounded-full transition-colors shadow flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={14} className="shrink-0" />
-                  <span>Aprobă și mută tura {targetDate ? `pe ${new Date(targetDate + 'T00:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}` : ''}</span>
+                  <span>{targetDate ? L.approveAndMoveOn.replace('{date}', new Date(targetDate + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'short' })) : L.approveAndMove}</span>
                 </button>
                 <button 
                   type="button"
                   disabled={loading}
-                  onClick={async (e) => {
+                  onClick={(e) => {
                     e.preventDefault();
-                    if (!window.confirm("Ești sigur că vrei să respingi această cerere?")) return;
-                    try {
-                      setLoading(true);
-                      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-                      const token = localStorage.getItem('token');
-                      await fetch(`${baseUrl}/api/tenants/${tenantId}/leaves/${pendingChangeRequest.id}/status`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                        body: JSON.stringify({ status: 'REJECTED' })
-                      });
-                      onShiftCreated();
-                    } catch(err) {
-                      setError(err.message);
-                      setLoading(false);
-                    }
+                    setConfirmRejectOpen(true);
                   }}
-                  className="px-4 py-2 bg-red-100 hover:bg-red-200 active:scale-95 text-red-700 text-xs font-bold rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="px-4 h-10 bg-red-100 hover:bg-red-200 active:scale-95 text-red-700 text-xs font-bold rounded-full transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <X size={14} className="shrink-0" />
-                  <span>Respinge Cererea</span>
+                  <span>{L.rejectBtn}</span>
                 </button>
               </div>
             </div>
           )}
           {error && (
-            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg border border-red-100 dark:border-red-900/30">
+            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-2xl border border-red-100 dark:border-red-900/30">
               {error}
             </div>
           )}
@@ -188,38 +316,37 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
                 <User size={14} className="text-slate-400" />
-                Angajat
+                {L.employeeLabel}
               </label>
               <div className="relative">
-                <div 
+                <button
+                  type="button"
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm cursor-pointer flex justify-between items-center dark:text-white transition-colors"
-                  style={{ borderColor: isDropdownOpen ? themeColor : undefined, outline: isDropdownOpen ? `2px solid ${themeColor}40` : 'none' }}
+                  className={`w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-full text-sm cursor-pointer flex justify-between items-center dark:text-white transition-colors text-left ${isDropdownOpen ? 'border-[var(--tenant-accent)] ring-2 ring-[var(--tenant-accent-border)]' : 'border-slate-200 dark:border-slate-700'}`}
                 >
-                  <span className={formData.employee_id ? "text-slate-800 dark:text-white" : "text-slate-400"}>
+                  <span className={formData.employee_id ? "text-slate-800 dark:text-white truncate" : "text-slate-400 truncate"}>
                     {formData.employee_id 
                       ? employees.find(e => e.id == formData.employee_id)?.first_name + ' ' + employees.find(e => e.id == formData.employee_id)?.last_name 
-                      : '-- Selectează Angajat --'}
+                      : L.selectEmployee}
                   </span>
-                  <span className="text-slate-400 text-[10px]">▼</span>
-                </div>
+                  <span className="text-slate-400 text-[10px] shrink-0 ml-2">▼</span>
+                </button>
 
                 {isDropdownOpen && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setIsDropdownOpen(false)}></div>
-                    <div className="absolute z-20 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden">
+                    <div className="absolute z-20 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden">
                       <div className="p-2 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
                         <input 
                           type="text" 
                           autoFocus
-                          placeholder="Caută angajat..." 
+                          placeholder={L.searchEmployee}
                           value={searchEmp}
                           onChange={(e) => setSearchEmp(e.target.value)}
-                          className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none dark:text-white"
-                          style={{ focusRing: themeColor }}
+                          className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--tenant-accent)] dark:text-white"
                         />
                       </div>
-                      <div className="max-h-48 overflow-y-auto">
+                      <div className="max-h-48 overflow-y-auto overscroll-contain">
                         {employees.filter(emp => (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(searchEmp.toLowerCase())).map(emp => (
                           <div 
                             key={emp.id} 
@@ -232,16 +359,16 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
                           >
                             <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">
                               {emp.avatar_path ? (
-                                <img src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}` )} className="w-full h-full object-cover" />
+                                <img src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}` )} className="w-full h-full object-cover" alt="" />
                               ) : (
                                 (emp.first_name + ' ' + emp.last_name).substring(0, 2).toUpperCase()
                               )}
                             </div>
-                            {emp.first_name} {emp.last_name}
+                            <span className="truncate">{emp.first_name} {emp.last_name}</span>
                           </div>
                         ))}
                         {employees.filter(emp => (emp.first_name + ' ' + emp.last_name).toLowerCase().includes(searchEmp.toLowerCase())).length === 0 && (
-                          <div className="px-3 py-4 text-center text-sm text-slate-400">Niciun angajat găsit</div>
+                          <div className="px-3 py-4 text-center text-sm text-slate-400">{L.noEmployeeFound}</div>
                         )}
                       </div>
                     </div>
@@ -253,74 +380,73 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
                 <CalendarIcon size={14} className="text-slate-400" />
-                Data Turei
+                {L.shiftDate}
               </label>
               <input
                 type="date"
                 required
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm focus:ring-2 focus:outline-none dark:text-white"
+                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:ring-2 focus:outline-none dark:text-white"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ora Început</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{L.startTime}</label>
                 <input
                   type="time"
                   required
                   value={formData.start_time}
                   onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm focus:ring-2 focus:outline-none dark:text-white"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:ring-2 focus:outline-none dark:text-white"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ora Sfârșit</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{L.endTime}</label>
                 <input
                   type="time"
                   required
                   value={formData.end_time}
                   onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm focus:ring-2 focus:outline-none dark:text-white"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:ring-2 focus:outline-none dark:text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Tipul Turei</label>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{L.shiftType}</label>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, shift_type: 'DAY' })}
-                  className={`flex-1 py-2 px-3 rounded-full text-sm font-medium border transition-colors ${formData.shift_type === 'DAY' ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}`}
+                  className={`flex-1 py-2 px-3 rounded-full text-sm font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${formData.shift_type === 'DAY' ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}`}
                 >
-                  Zi
+                  {L.day}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, shift_type: 'NIGHT' })}
-                  className={`flex-1 py-2 px-3 rounded-full text-sm font-medium border transition-colors ${formData.shift_type === 'NIGHT' ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-400' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}`}
+                  className={`flex-1 py-2 px-3 rounded-full text-sm font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${formData.shift_type === 'NIGHT' ? 'bg-slate-800 dark:bg-slate-100 border-slate-800 dark:border-slate-100 text-white dark:text-slate-900' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}`}
                 >
-                  Noapte
+                  {L.night}
                 </button>
               </div>
             </div>
 
-            {/* Închidere automată la final de tură */}
             <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
               <div className="flex items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="text-xs font-bold text-slate-800 dark:text-white block">
-                    Închidere automată la final de tură
+                    {L.autoCloseTitle}
                   </label>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Înregistrează automat pontajul de ieșire la ora de sfârșit ({formData.end_time || '--:--'}) dacă angajatul nu a scanat la plecare.
+                    {L.autoCloseDesc.replace('{time}', formData.end_time || '--:--')}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    {formData.auto_close ? 'Da' : 'Nu'}
+                    {formData.auto_close ? L.yes : L.no}
                   </span>
                   <button
                     type="button"
@@ -328,9 +454,9 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
                     aria-checked={formData.auto_close}
                     onClick={() => setFormData(prev => ({ ...prev, auto_close: !prev.auto_close }))}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      formData.auto_close ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'
+                      formData.auto_close ? '' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
-                    style={formData.auto_close ? { backgroundColor: themeColor || '#2563eb' } : {}}
+                    style={formData.auto_close ? { backgroundColor: 'var(--tenant-accent)' } : undefined}
                   >
                     <span
                       aria-hidden="true"
@@ -344,13 +470,13 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Observații (Opțional)</label>
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{L.notesLabel}</label>
               <input
                 type="text"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Ex: Tura de weekend"
-                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm focus:ring-2 focus:outline-none dark:text-white"
+                placeholder={L.notesPlaceholder}
+                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:ring-2 focus:outline-none dark:text-white"
               />
             </div>
 
@@ -358,22 +484,32 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 h-10 px-5 text-sm flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-full font-bold transition-colors"
+                className="flex-1 h-10 px-5 text-sm flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-full font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Anulează
+                {L.cancel}
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 h-10 px-5 text-sm flex items-center justify-center text-white rounded-full font-bold transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ backgroundColor: themeColor }}
+                className="ui-btn-primary flex-1 h-10 px-5 text-sm flex items-center justify-center font-bold disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {loading ? 'Se salvează...' : 'Salvează Tura'}
+                {loading ? L.saving : L.saveShift}
               </button>
             </div>
           </form>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmRejectOpen}
+        onClose={() => setConfirmRejectOpen(false)}
+        onConfirm={handleRejectConfirm}
+        title={L.rejectTitle}
+        message={L.rejectMsg}
+        confirmText={L.rejectBtn}
+        cancelText={L.cancel}
+        isDanger
+      />
     </div>
   );
 }

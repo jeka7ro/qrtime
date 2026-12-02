@@ -53,7 +53,7 @@ const fuzzyMatch = (str, pattern, threshold = 2) => {
 };
 
 export default function DashboardCharts({ tenant, themeColor }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [stats, setStats] = useState({
     totalEmployees: 0,
     presentNow: 0,
@@ -159,7 +159,10 @@ export default function DashboardCharts({ tenant, themeColor }) {
 
       setShiftModal({ isOpen: false, type: 'CLOSE', rowData: null, date: '', time: '17:00' });
       fetchLive(); // reload live data
-      showToast(shiftModal.type === 'START' ? 'Tura a fost pornită cu succes' : 'Tura a fost închisă cu succes', 'success');
+      const shiftToastMsg = shiftModal.type === 'START'
+        ? (language === 'nl' ? 'Dienst succesvol gestart' : language === 'en' ? 'Shift started successfully' : 'Service démarré avec succès')
+        : (language === 'nl' ? 'Dienst succesvol gesloten' : language === 'en' ? 'Shift closed successfully' : 'Service clôturé avec succès');
+      showToast(shiftToastMsg, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -212,7 +215,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
           donutDataDetails: data.donutDataDetails || {},
           weeklyData: data.weeklyData || []
         }));
-        setActiveDonutData(data.donutDataRoot.map(d => ({ name: d.name, value: d.value, itemStyle: { color: d.name === 'Prezenți' ? '#3b82f6' : '#f59e0b' } })));
+        setActiveDonutData(data.donutDataRoot.map(d => ({ name: d.name, value: d.value, itemStyle: { color: d.name === 'Prezenți' ? (themeColor || '#18181B') : '#f59e0b' } })));
         setLoading(false);
       }
     } catch (err) {
@@ -243,7 +246,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
     if (!closeAllModal.date || !closeAllModal.time) return;
     const localDateTime = new Date(`${closeAllModal.date}T${closeAllModal.time}:00`);
     if (localDateTime.getTime() > Date.now() + 5 * 60 * 1000) {
-      alert(t('futureTimeError'));
+      showToast(t('futureTimeError'), 'error');
       return;
     }
     setClosingAllLoading(true);
@@ -287,6 +290,18 @@ export default function DashboardCharts({ tenant, themeColor }) {
     return () => clearInterval(interval);
   }, [tenant.id]);
 
+  useEffect(() => {
+    if (!shiftModal.isOpen && !closeAllModal.isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (shiftModal.isOpen) setShiftModal(prev => ({ ...prev, isOpen: false }));
+        if (closeAllModal.isOpen) setCloseAllModal(prev => ({ ...prev, isOpen: false }));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shiftModal.isOpen, closeAllModal.isOpen]);
+
   if (loading) {
     return <div className="py-20 text-center text-slate-500 font-medium">{t('loadingLive')}</div>;
   }
@@ -296,7 +311,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
       const isPresent = item.name === 'Prezenți' || item.name === t('present');
       const isAbsent = item.name === 'Absenți' || item.name === t('absent');
       const displayName = isPresent ? t('present') : isAbsent ? t('absent') : item.name;
-      const baseColor = isPresent ? '#3b82f6' : isAbsent ? '#f59e0b' : (item.itemStyle?.color || '#64748b');
+      const baseColor = isPresent ? (themeColor || '#18181B') : isAbsent ? '#f59e0b' : (item.itemStyle?.color || '#64748b');
 
       let isSelected = false;
       let opacity = 1;
@@ -308,7 +323,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
           isSelected = true;
           opacity = 1;
           borderWidth = 4;
-          borderColor = '#2563eb';
+          borderColor = themeColor || '#18181B';
         } else {
           opacity = 0.25;
         }
@@ -677,12 +692,12 @@ export default function DashboardCharts({ tenant, themeColor }) {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: '#334155',
+        backgroundColor: 'rgba(28, 28, 30, 0.94)',
+        borderColor: 'rgba(255, 255, 255, 0.14)',
         borderWidth: 1,
         borderRadius: 12,
         padding: [10, 14],
-        textStyle: { color: '#f8fafc', fontSize: 12 },
+        textStyle: { color: '#f5f5f7', fontSize: 12 },
         formatter: (params) => {
           if (!params || !params.length) return '';
           const idx = params[0].dataIndex;
@@ -697,7 +712,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
           const dayDisplayName = day.name === 'Azi' ? t('todayLabel') : day.name;
 
           return `
-            <div style="font-weight: 700; font-size: 13px; margin-bottom: 6px; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 4px;">
+            <div style="font-weight: 700; font-size: 13px; margin-bottom: 6px; color: #f5f5f7; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 4px;">
               ${dayDisplayName} (${day.formattedDate || day.date})
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 3px 0;">
@@ -712,8 +727,8 @@ export default function DashboardCharts({ tenant, themeColor }) {
               <span style="color: #fbbf24; font-weight: 600;">● ${t('workedHours')}:</span>
               <strong style="color: #ffffff;">${hours} ${t('hoursUnit')}</strong>
             </div>
-            <div style="margin-top: 6px; padding-top: 4px; border-top: 1px dashed #334155; font-size: 11px; color: #94a3b8; text-align: right;">
-              ${t('attendanceRateLabel')}: <strong style="color: #38bdf8;">${rate}%</strong>
+            <div style="margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.18); font-size: 11px; color: #a1a1aa; text-align: right;">
+              ${t('attendanceRateLabel')}: <strong style="color: #ffffff;">${rate}%</strong>
             </div>
           `;
         }
@@ -795,7 +810,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
   const onBackClick = () => {
     if (drillLevel === 'details') {
       setDrillLevel('root');
-      setActiveDonutData(stats.donutDataRoot.map(d => ({ name: d.name, value: d.value, itemStyle: { color: d.name === 'Prezenți' ? '#3b82f6' : '#f59e0b' } })));
+      setActiveDonutData(stats.donutDataRoot.map(d => ({ name: d.name, value: d.value, itemStyle: { color: d.name === 'Prezenți' ? (themeColor || '#18181B') : '#f59e0b' } })));
     }
   };
 
@@ -807,53 +822,53 @@ export default function DashboardCharts({ tenant, themeColor }) {
         <button
           type="button"
           onClick={() => handleToggleFilter('ALL', true)}
-          className={`bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border flex items-center gap-4 text-left transition-all cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
+          className={`ui-card p-6 rounded-3xl flex items-center gap-4 text-left transition-all cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
             liveFilter === 'ALL'
-              ? 'border-slate-300 dark:border-slate-600'
-              : 'border-slate-100 dark:border-slate-700 hover:border-slate-300'
+              ? 'ring-1 ring-[var(--ui-separator-strong)]'
+              : 'hover:ring-1 hover:ring-[var(--ui-separator-strong)]'
           }`}
         >
-          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-slate-50 text-slate-400 shrink-0">
+          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-slate-50 dark:bg-slate-800 text-slate-400 shrink-0">
             <Users size={24} />
           </div>
-          <div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">{t('totalEmployees')}</div>
-            <div className="text-3xl font-black text-slate-800 dark:text-white">{stats.totalEmployees}</div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">{t('totalEmployees')}</div>
+            <div className="text-3xl font-black text-slate-800 dark:text-white tabular-nums">{stats.totalEmployees}</div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => handleToggleFilter('IN', true)}
-          className={`bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border flex items-center gap-4 text-left transition-all cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
+          className={`ui-card p-6 rounded-3xl flex items-center gap-4 text-left transition-all cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
             liveFilter === 'IN'
               ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
-              : 'border-slate-100 dark:border-slate-700 hover:border-emerald-300'
+              : 'hover:border-emerald-300'
           }`}
         >
-          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-green-50 text-green-500 shrink-0">
+          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 shrink-0">
             <Clock size={24} />
           </div>
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t('presentNow')}</span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">{t('presentNow')}</span>
               {liveFilter === 'IN' && (
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   {t('filterActive')}
                 </span>
               )}
             </div>
-            <div className="text-3xl font-black text-slate-800 dark:text-white">{stats.presentNow}</div>
+            <div className="text-3xl font-black text-slate-800 dark:text-white tabular-nums">{stats.presentNow}</div>
           </div>
         </button>
 
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-blue-50 text-blue-500 shrink-0">
+        <div className="ui-card p-6 rounded-3xl flex items-center gap-4">
+          <div className="w-14 h-14 rounded-full flex items-center justify-center ui-accent-badge shrink-0">
             <LogIn size={24} />
           </div>
-          <div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">{t('todayEntries')}</div>
-            <div className="text-3xl font-black text-slate-800 dark:text-white">{stats.todayCheckins}</div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">{t('todayEntries')}</div>
+            <div className="text-3xl font-black text-slate-800 dark:text-white tabular-nums">{stats.todayCheckins}</div>
           </div>
         </div>
       </div>
@@ -861,12 +876,12 @@ export default function DashboardCharts({ tenant, themeColor }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         {/* ZoomCharts Style Donut (ECharts) - Slim Modern Card */}
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 lg:col-span-1 flex flex-col justify-between relative">
+        <div className="ui-card p-5 rounded-2xl lg:col-span-1 flex flex-col justify-between relative">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-slate-800 dark:text-white">{t('attendanceStatus')}</h3>
               {liveFilter !== 'ALL' && (
-                <span className="text-[10px] font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/50 px-2 py-0.5 rounded-full border border-primary-200/50 dark:border-primary-800/50">
+                <span className="text-[10px] font-bold ui-accent-badge px-2 py-0.5 rounded-full">
                   {t('filterActive')}
                 </span>
               )}
@@ -898,8 +913,8 @@ export default function DashboardCharts({ tenant, themeColor }) {
                 title={liveFilter !== 'ALL' ? t('resetFilterAllTooltip') : (stats.totalEmployees === 1 ? t('employeeBadgeSingle') : t('employeeBadgePlural'))}
                 className={`rounded-full flex flex-col items-center justify-center shadow-inner border transition-all select-none ${
                   liveFilter !== 'ALL' 
-                    ? 'pointer-events-auto cursor-pointer hover:scale-105 active:scale-95 ring-2 ring-primary-500/50 hover:ring-primary-500 bg-slate-900 border-primary-500' 
-                    : 'border-slate-700/50 bg-[#1e293b]'
+                    ? 'pointer-events-auto cursor-pointer hover:scale-105 active:scale-95 ring-2 ring-[var(--tenant-accent-border)] bg-slate-900 border-[var(--tenant-accent)]' 
+                    : 'border-slate-700/50 bg-[#1C1C1E]'
                 }`}
                 style={{ width: '88px', height: '88px' }}
               >
@@ -907,8 +922,8 @@ export default function DashboardCharts({ tenant, themeColor }) {
                   <div className="text-center px-1">
                     {liveFilter === 'IN' ? (
                       <>
-                        <div className="text-2xl font-black text-blue-400 leading-none">{stats.presentNow}</div>
-                        <div className="text-[8px] font-black text-blue-300 tracking-wider mt-0.5">{t('present').toUpperCase()}</div>
+                        <div className="text-2xl font-black ui-accent-text leading-none">{stats.presentNow}</div>
+                        <div className="text-[8px] font-black ui-accent-text tracking-wider mt-0.5 opacity-85">{t('present').toUpperCase()}</div>
                         <div className="text-[7.5px] font-medium text-slate-400 mt-0.5">{t('reset')}</div>
                       </>
                     ) : liveFilter === 'ABSENT' ? (
@@ -949,7 +964,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
               const isPresent = item.name === 'Prezenți' || item.name === t('present');
               const isAbsent = item.name === 'Absenți' || item.name === t('absent');
               const displayLabel = isPresent ? t('present') : isAbsent ? t('absent') : item.name;
-              const dotColor = item.itemStyle?.color || (isPresent ? '#3b82f6' : '#f59e0b');
+              const dotColor = item.itemStyle?.color || (isPresent ? (themeColor || '#18181B') : '#f59e0b');
               const filterTarget = isPresent ? 'IN' : (isAbsent ? 'ABSENT' : null);
               const isActive = filterTarget && liveFilter === filterTarget;
 
@@ -962,16 +977,16 @@ export default function DashboardCharts({ tenant, themeColor }) {
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-all cursor-pointer text-left ${
                     isActive
                       ? isPresent
-                        ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 ring-2 ring-blue-500/40 shadow-xs'
-                        : 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/40 shadow-xs'
+                        ? 'ui-accent-badge ring-1 ring-[var(--tenant-accent-border)] shadow-xs'
+                        : 'bg-amber-50 dark:bg-amber-950/30 border-amber-500 ring-1 ring-amber-500/40 shadow-xs'
                       : 'bg-slate-50 dark:bg-slate-700/40 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isActive ? 'animate-pulse' : ''}`} style={{ backgroundColor: dotColor }}></span>
-                  <span className={`text-[11px] font-semibold ${isActive ? (isPresent ? 'text-blue-700 dark:text-blue-300 font-bold' : 'text-amber-700 dark:text-amber-300 font-bold') : 'text-slate-600 dark:text-slate-300'}`}>
+                  <span className={`text-[11px] font-semibold ${isActive ? (isPresent ? 'ui-accent-text font-bold' : 'text-amber-700 dark:text-amber-300 font-bold') : 'text-slate-600 dark:text-slate-300'}`}>
                     {displayLabel}:
                   </span>
-                  <strong className={`text-[11px] font-black ${isActive ? (isPresent ? 'text-blue-900 dark:text-blue-100' : 'text-amber-900 dark:text-amber-100') : 'text-slate-900 dark:text-white'}`}>
+                  <strong className={`text-[11px] font-black ${isActive ? (isPresent ? 'ui-accent-text' : 'text-amber-900 dark:text-amber-100') : 'text-slate-900 dark:text-white'}`}>
                     {item.value}
                   </strong>
                   <span className="text-[10px] text-slate-400 font-bold">({pct}%)</span>
@@ -1113,12 +1128,13 @@ export default function DashboardCharts({ tenant, themeColor }) {
           return true;
         });
 
+        const sortLocale = language === 'nl' ? 'nl-BE' : language === 'en' ? 'en-GB' : 'fr-BE';
         const sortedLiveShifts = [...filteredLiveShifts].sort((a, b) => {
           let comp = 0;
           if (liveSortField === 'name') {
             const nameA = `${a.first_name || ''} ${a.last_name || ''}`.trim().toLowerCase();
             const nameB = `${b.first_name || ''} ${b.last_name || ''}`.trim().toLowerCase();
-            comp = nameA.localeCompare(nameB, 'ro');
+            comp = nameA.localeCompare(nameB, sortLocale);
           } else if (liveSortField === 'presence') {
             const timeA = new Date(a.last_in_time || a.absolute_last_scan || 0).getTime();
             const timeB = new Date(b.last_in_time || b.absolute_last_scan || 0).getTime();
@@ -1148,7 +1164,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
             } else {
               const nameA = `${a.first_name || ''} ${a.last_name || ''}`.trim().toLowerCase();
               const nameB = `${b.first_name || ''} ${b.last_name || ''}`.trim().toLowerCase();
-              comp = nameA.localeCompare(nameB, 'ro');
+              comp = nameA.localeCompare(nameB, sortLocale);
             }
           }
           return liveSortDirection === 'asc' ? comp : -comp;
@@ -1185,12 +1201,13 @@ export default function DashboardCharts({ tenant, themeColor }) {
                   {liveFilter !== 'ALL' && (
                     <>
                       <span className="text-slate-300 dark:text-slate-600 font-light select-none">•</span>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 border border-primary-200/60 dark:border-primary-800/50">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full ui-accent-badge">
                         {t('filterLabel')}: {liveFilter === 'IN' ? t('present') : liveFilter === 'ABSENT' ? t('absent') : t('clockedOut')} ({filteredLiveShifts.length})
                         <button
                           type="button"
                           onClick={() => handleToggleFilter('ALL', false)}
-                          className="hover:text-primary-800 dark:hover:text-primary-200 ml-0.5 cursor-pointer"
+                          aria-label={t('filterResetTooltip')}
+                          className="hover:opacity-75 ml-0.5 cursor-pointer"
                           title={t('filterResetTooltip')}
                         >
                           <X size={12} />
@@ -1211,13 +1228,13 @@ export default function DashboardCharts({ tenant, themeColor }) {
                     placeholder={t('searchLivePlaceholder')}
                     value={liveSearch}
                     onChange={(e) => { setLiveSearch(e.target.value); setLivePage(1); }}
-                    className={`w-full pl-9.5 ${liveSearch ? 'pr-24' : 'pr-4'} h-[34px] rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all shadow-2xs`}
+                    className={`w-full pl-9.5 ${liveSearch ? 'pr-24' : 'pr-4'} h-[34px] rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors shadow-2xs`}
                   />
                   {liveSearch && (
                     <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-10">
                       <div 
-                        className="text-white rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap shadow-xs"
-                        style={{ backgroundColor: themeColor || '#2563eb' }}
+                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap shadow-xs"
+                        style={{ backgroundColor: 'var(--tenant-accent)', color: 'var(--tenant-accent-fg)' }}
                       >
                         {filteredLiveShifts.length} / {liveShifts.length}
                       </div>
@@ -1244,9 +1261,9 @@ export default function DashboardCharts({ tenant, themeColor }) {
                       {t('allFilterLabel')} ({liveShifts.length})
                     </button>
                     <button
+                      type="button"
                       onClick={() => { setLiveFilter('IN'); setLivePage(1); }}
-                      className={`h-6 px-3 rounded-full shrink-0 whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${liveFilter === 'IN' ? 'bg-white dark:bg-slate-800 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400'}`}
-                      style={liveFilter === 'IN' ? { color: themeColor } : {}}
+                      className={`h-6 px-3 rounded-full shrink-0 whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${liveFilter === 'IN' ? 'bg-white dark:bg-slate-800 shadow-sm font-bold ui-accent-text' : 'text-slate-500 dark:text-slate-400'}`}
                     >
                       <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                       {t('present')} ({inCount})
@@ -1443,8 +1460,11 @@ export default function DashboardCharts({ tenant, themeColor }) {
       })()}
 
       {shiftModal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div
+          className="ui-sheet-backdrop z-[100] flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setShiftModal({ isOpen: false, type: 'CLOSE', rowData: null, date: '', time: '17:00' }); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in duration-200 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center ${shiftModal.type === 'START' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'}`}>
@@ -1476,7 +1496,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
                       {shiftModal.rowData?.first_name} {shiftModal.rowData?.last_name}
                     </span>
                     {shiftModal.rowData?.employee_code && (
-                      <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded border border-blue-200/60 dark:border-blue-800/60 leading-none">
+                      <span className="text-[10px] font-black ui-accent-badge px-1.5 py-0.5 rounded leading-none">
                         #{shiftModal.rowData.employee_code}
                       </span>
                     )}
@@ -1543,8 +1563,11 @@ export default function DashboardCharts({ tenant, themeColor }) {
 
       {/* Modal Închidere Tură Colectivă (Toți Angajații Prezenți) */}
       {closeAllModal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+        <div
+          className="ui-sheet-backdrop z-[100] flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setCloseAllModal({ isOpen: false, date: '', time: '' }); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh] overscroll-contain">
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-rose-50/40 dark:bg-rose-950/20">
               <div className="flex items-center gap-3">
@@ -1687,7 +1710,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
 }
 
 function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenStartShift, onOpenCloseShift, themeColor }) {
-  const { t, language } = useTranslation();
+  const { t, locale } = useTranslation();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -1810,7 +1833,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
     }
   }
 
-  const locale = language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US';
+  const rowLocale = locale || 'fr-BE';
   const hhStr = String(diffHrs).padStart(2, '0');
   const mmStr = String(diffMins).padStart(2, '0');
   const ssStr = String(diffSecs).padStart(2, '0');
@@ -1833,7 +1856,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
       lastSeenNode = (
         <div className="leading-tight whitespace-nowrap">
           <div className="text-slate-800 dark:text-slate-200 font-bold text-xs whitespace-nowrap">
-            {t('todayAt')}, {presenceDate.toLocaleTimeString(locale, {hour: '2-digit', minute:'2-digit'})}
+            {t('todayAt')}, {presenceDate.toLocaleTimeString(rowLocale, {hour: '2-digit', minute:'2-digit'})}
           </div>
           {siteDisplayName && (
             <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5 max-w-[130px] flex items-center gap-1.5" title={`${siteDisplayName} (${emp.current_is_manual ? t('manualScan') : t('qrScan')})`}>
@@ -1847,7 +1870,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
       lastSeenNode = (
         <div className="leading-tight whitespace-nowrap">
           <div className="text-slate-600 dark:text-slate-300 font-medium text-xs whitespace-nowrap">
-            {presenceDate.toLocaleDateString(locale)} {presenceDate.toLocaleTimeString(locale, {hour: '2-digit', minute:'2-digit'})}
+            {presenceDate.toLocaleDateString(rowLocale)} {presenceDate.toLocaleTimeString(rowLocale, {hour: '2-digit', minute:'2-digit'})}
           </div>
           {siteDisplayName && (
             <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5 max-w-[130px] flex items-center gap-1.5" title={`${siteDisplayName} (${emp.current_is_manual ? t('manualScan') : t('qrScan')})`}>
@@ -1965,7 +1988,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
     <div className="flex items-center gap-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 mt-0.5 leading-tight whitespace-nowrap">
       {isNightShift ? (
         <>
-          <Moon size={11} className="shrink-0 text-indigo-500" />
+          <Moon size={11} className="shrink-0 text-slate-500 dark:text-slate-300" />
           <span className="whitespace-nowrap">{t('nightShiftBadge')}</span>
         </>
       ) : (
@@ -1993,7 +2016,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
               <img 
                 src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`} 
                 alt="" 
-                className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 group-hover:border-primary-500 transition-colors shadow-2xs" 
+                className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 group-hover:border-[var(--tenant-accent)] transition-colors shadow-2xs" 
                 onError={(e) => {
                   e.target.style.display = 'none';
                   if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'flex';
@@ -2001,19 +2024,19 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
               />
             ) : null}
             <div 
-              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] text-slate-700 dark:text-slate-200 font-bold group-hover:ring-2 group-hover:ring-primary-500 transition-all shrink-0"
+              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] text-slate-700 dark:text-slate-200 font-bold group-hover:ring-2 group-hover:ring-[var(--tenant-accent-border)] transition-all shrink-0"
               style={emp.avatar_path && !emp.avatar_path.includes('default-avatar') ? { display: 'none' } : {}}
             >
               {emp.first_name?.[0] || '?'}{emp.last_name?.[0] || ''}
             </div>
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-slate-900 dark:text-white text-xs leading-tight group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:underline transition-colors truncate max-w-[180px]">
+            <div className="font-bold text-slate-900 dark:text-white text-xs leading-tight group-hover:text-[var(--tenant-accent-text)] group-hover:underline transition-colors truncate max-w-[180px]">
               {emp.first_name} {emp.last_name}
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
               {emp.employee_code && (
-                <span className="inline-flex items-center px-1 py-0.2 rounded text-[10px] font-black bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60 leading-none shrink-0">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-black ui-accent-badge leading-none shrink-0">
                   #{emp.employee_code}
                 </span>
               )}
@@ -2049,9 +2072,9 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => onOpenStartShift(emp)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors shadow-2xs whitespace-nowrap cursor-pointer"
-            style={{ color: themeColor, backgroundColor: themeColor + '1A', borderColor: themeColor + '40' }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ui-accent-badge transition-colors shadow-2xs whitespace-nowrap cursor-pointer hover:opacity-90"
             title={t('startShiftTooltip')}
           >
             <LogIn size={12} className="shrink-0" />

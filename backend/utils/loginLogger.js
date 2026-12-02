@@ -24,7 +24,7 @@ async function logLoginEvent({
         resolvedTenantName = tRes.rows[0].name;
       }
     } else if (!resolvedTenantName && !tenant_id && role === 'SUPERADMIN') {
-      resolvedTenantName = 'Platformă Centrală';
+      resolvedTenantName = 'Plateforme Centrale';
     }
 
     await pool.query(

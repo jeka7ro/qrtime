@@ -32,6 +32,7 @@ app.use('/api/tenant/dashboard', tenantDashboardRoutes);
 app.use('/api/scan', scanRoutes);
 app.use('/api/employee', require('./routes/employee'));
 app.use('/api/admin/harvey', require('./routes/harveyRoutes'));
+app.use('/api/harvey', require('./routes/harveyPublicRoutes'));
 app.use('/api/admin', require('./routes/adminLogs'));
 app.use('/api/stripe', require('./routes/stripeBilling'));
 app.use('/api/accountants', require('./routes/accountantPartners'));

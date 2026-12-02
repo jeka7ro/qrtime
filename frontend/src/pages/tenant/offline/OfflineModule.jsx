@@ -1,7 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, WifiOff } from 'lucide-react';
+import { useTranslation } from '../../../utils/i18n.jsx';
 
-export default function OfflineModule({ tenant, themeColor }) {
+const OFFLINE_COPY = {
+  fr: {
+    title: 'État de la connexion',
+    subtitle: 'Statut de la connexion internet de cet appareil.',
+    cardTitle: 'Connexion',
+    onlineStatus: 'Connecté (En ligne)',
+    offlineStatus: 'Hors ligne (Sans internet)',
+    onlineDesc: 'Cet appareil est connecté à internet.',
+    offlineDesc: 'Cet appareil n’a pas accès à internet. Les pointages seront envoyés dès le retour de la connexion.'
+  },
+  nl: {
+    title: 'Verbindingsstatus',
+    subtitle: 'Internetstatus van dit apparaat.',
+    cardTitle: 'Verbinding',
+    onlineStatus: 'Verbonden (Online)',
+    offlineStatus: 'Geen internet (Offline)',
+    onlineDesc: 'Dit apparaat is verbonden met het internet.',
+    offlineDesc: 'Dit apparaat heeft geen internetverbinding. Registraties kunnen pas worden verstuurd zodra de verbinding terug is.'
+  },
+  en: {
+    title: 'Connection Status',
+    subtitle: 'Current internet connection status of this device.',
+    cardTitle: 'Connection',
+    onlineStatus: 'Connected (Online)',
+    offlineStatus: 'No Internet (Offline)',
+    onlineDesc: 'This device is connected to the internet.',
+    offlineDesc: 'This device is offline. Clock-ins cannot be transmitted until connection is restored.'
+  }
+};
+
+export default function OfflineModule({ tenant }) {
+  const { language } = useTranslation();
+  const c = OFFLINE_COPY[language] || OFFLINE_COPY.fr;
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -19,31 +52,19 @@ export default function OfflineModule({ tenant, themeColor }) {
 
   return (
     <div className="space-y-6 w-full">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-6 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Globe className="text-slate-400" size={24} />
-            Stare Conexiune
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Starea conexiunii la internet a acestui dispozitiv.</p>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 p-6">
+      <div className="ui-card rounded-2xl p-6">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="font-bold text-slate-800 dark:text-white">Conexiune</h3>
-          <div className={`p-2 rounded-lg ${isOnline ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'bg-red-100 text-red-600 dark:bg-red-900/30'}`}>
+          <h3 className="font-bold text-slate-800 dark:text-white">{c.cardTitle}</h3>
+          <div className={`p-2 rounded-full ${isOnline ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'bg-red-100 text-red-600 dark:bg-red-900/30'}`}>
             {isOnline ? <Globe size={24} /> : <WifiOff size={24} />}
           </div>
         </div>
 
         <div className="text-3xl font-black mb-2 dark:text-white">
-          {isOnline ? 'Conectat (Online)' : 'Fără Internet (Offline)'}
+          {isOnline ? c.onlineStatus : c.offlineStatus}
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {isOnline
-            ? 'Acest dispozitiv este conectat la internet.'
-            : 'Acest dispozitiv nu are internet. Pontajele nu pot fi trimise până revine conexiunea.'}
+          {isOnline ? c.onlineDesc : c.offlineDesc}
         </p>
       </div>
     </div>

@@ -20,7 +20,7 @@ const requireSuperAdmin = (req, res, next) => {
       } else {
         // Administrator de tenant sau alt rol -> Strict INTERZIS
         return res.status(403).json({ 
-          error: 'Acces interzis. Această secțiune este rezervată exclusiv conturilor SuperAdmin.',
+          error: 'Accès interdit. Cette section est réservée aux comptes SuperAdmin.',
           code: 'FORBIDDEN_TENANT'
         });
       }
@@ -30,7 +30,7 @@ const requireSuperAdmin = (req, res, next) => {
         req.user = { role: 'SUPERADMIN', email: process.env.SEED_ADMIN_EMAIL || 'admin@qrtime.be' };
         return next();
       }
-      return res.status(401).json({ error: 'Sesiune expirată. Te rugăm să te autentifici din nou.', code: 'UNAUTHORIZED' });
+      return res.status(401).json({ error: 'Session expirée. Veuillez vous reconnecter.', code: 'UNAUTHORIZED' });
     }
   }
 
@@ -41,7 +41,7 @@ const requireSuperAdmin = (req, res, next) => {
     return next();
   }
 
-  return res.status(401).json({ error: 'Autentificare necesară ca SuperAdmin.', code: 'UNAUTHORIZED' });
+  return res.status(401).json({ error: 'Authentification SuperAdmin requise.', code: 'UNAUTHORIZED' });
 };
 
 router.use(requireSuperAdmin);
@@ -151,7 +151,7 @@ router.get('/login-logs', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching login logs:', error);
-    res.status(500).json({ error: 'Eroare la preluarea jurnalului de autentificări' });
+    res.status(500).json({ error: 'Erreur lors du chargement du journal des connexions' });
   }
 });
 
@@ -269,7 +269,7 @@ router.get('/scan-logs', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching scan logs:', error);
-    res.status(500).json({ error: 'Eroare la preluarea jurnalului de scanări' });
+    res.status(500).json({ error: 'Erreur lors du chargement du journal des scans' });
   }
 });
 
@@ -346,12 +346,12 @@ router.get('/timesheets', async (req, res) => {
         t.name as tenant_name,
         t.subdomain as tenant_subdomain,
         ts.employee_id,
-        COALESCE(e.first_name || ' ' || e.last_name, 'Angajat Necunoscut') as employee_name,
+        COALESCE(e.first_name || ' ' || e.last_name, 'Employé inconnu') as employee_name,
         e.employee_code,
         e.avatar_path,
         ts.action_type,
         ts.site_id,
-        COALESCE(l.name, 'Locație Nespecificată') as location_name,
+        COALESCE(l.name, 'Site non spécifié') as location_name,
         ts.created_at,
         ts.is_manual,
         ts.auto_closed,
@@ -391,13 +391,12 @@ router.get('/timesheets', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching admin timesheets:', error);
-    res.status(500).json({ error: 'Eroare la preluarea pontajelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des pointages' });
   }
 });
 
 /**
  * GET /api/admin/tenants-context
- * Oferă lista tenanților, angajaților și locațiilor pentru formularele de intervenție manuală
  */
 router.get('/tenants-context', async (req, res) => {
   try {
@@ -433,26 +432,26 @@ router.get('/tenants-context', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching tenants context:', error);
-    res.status(500).json({ error: 'Eroare la încărcarea datelor de context' });
+    res.status(500).json({ error: 'Erreur lors du chargement des données contextuelles' });
   }
 });
 
 /**
  * POST /api/admin/manual-punch
- * Intervenție manuală de urgență: înregistrare pontaj direct de către SuperAdmin
+ * Intervention manuelle d'urgence : enregistrement d'un pointage par le SuperAdmin
  */
 router.post('/manual-punch', async (req, res) => {
   const { tenant_id, employee_id, action_type, site_id, timestamp, reason } = req.body;
 
   if (!tenant_id || !employee_id || !action_type || !reason) {
     return res.status(400).json({ 
-      error: 'Câmpurile Companie, Angajat, Tip Pontaj și Motiv sunt obligatorii.' 
+      error: 'Les champs Entreprise, Employé, Type de pointage et Motif sont obligatoires.' 
     });
   }
 
   const validActions = ['IN', 'OUT', 'BREAK_START', 'BREAK_END'];
   if (!validActions.includes(action_type)) {
-    return res.status(400).json({ error: 'Tip de pontaj invalid.' });
+    return res.status(400).json({ error: 'Type de pointage invalide.' });
   }
 
   const client = await pool.connect();
@@ -465,7 +464,7 @@ router.post('/manual-punch', async (req, res) => {
     );
     if (empRes.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Angajatul nu a fost găsit.' });
+      return res.status(404).json({ error: 'Employé introuvable.' });
     }
     const emp = empRes.rows[0];
 
@@ -493,7 +492,6 @@ router.post('/manual-punch', async (req, res) => {
     );
     const newTimesheet = insertRes.rows[0];
 
-    // Audit trail imutabil
     await client.query(
       `INSERT INTO qrp_timesheet_audits 
         (tenant_id, timesheet_id, employee_id, modified_by_user_id, action_name, new_data, reason, created_at)
@@ -509,18 +507,16 @@ router.post('/manual-punch', async (req, res) => {
           location_id: locationId,
           operator: req.user?.email || 'SuperAdmin'
         }),
-        `Intervenție manuală de urgență: ${reason}`
+        `Intervention manuelle d’urgence : ${reason}`
       ]
     );
 
-    // Istoric angajat
     await client.query(
       `INSERT INTO qrp_employee_history (employee_id, change_type, new_value)
        VALUES ($1, 'pontaj_manual', $2)`,
-      [employee_id, `Pontaj ${action_type} adăugat manual de SuperAdmin. Motiv: ${reason}`]
+      [employee_id, `Pointage ${action_type} ajouté manuellement par SuperAdmin. Motif : ${reason}`]
     );
 
-    // Jurnal scanări
     await client.query(
       `INSERT INTO qrp_scan_logs 
         (tenant_id, tenant_name, location_id, location_name, employee_id, employee_code, employee_name, action_type, status, failure_reason, ip_address, user_agent, metadata, created_at)
@@ -533,7 +529,7 @@ router.post('/manual-punch', async (req, res) => {
         emp.employee_code,
         `${emp.first_name} ${emp.last_name}`,
         action_type,
-        `Intervenție manuală de urgență: ${reason}`,
+        `Intervention manuelle d’urgence : ${reason}`,
         req.headers['x-forwarded-for'] || req.socket.remoteAddress || null,
         req.headers['user-agent'] || null,
         JSON.stringify({ manual: true, operator: req.user?.email || 'SuperAdmin' }),
@@ -543,7 +539,6 @@ router.post('/manual-punch', async (req, res) => {
 
     await client.query('COMMIT');
 
-    // Notificare SSE către Dashboard-ul tenant-ului
     try {
       const scanRouter = require('./scan');
       if (typeof scanRouter.notifyAdmin === 'function') {
@@ -556,7 +551,7 @@ router.post('/manual-punch', async (req, res) => {
             first_name: emp.first_name,
             last_name: emp.last_name,
             avatar_path: null,
-            job_title: 'Angajat'
+            job_title: 'Employé'
           }
         });
       }
@@ -566,13 +561,13 @@ router.post('/manual-punch', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Pontajul manual a fost înregistrat cu succes în sistem.',
+      message: 'Le pointage manuel a été enregistré avec succès.',
       timesheet: newTimesheet
     });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error inserting manual punch:', error);
-    res.status(500).json({ error: 'Eroare la înregistrarea pontajului manual.' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement du pointage manuel.' });
   } finally {
     client.release();
   }
@@ -580,12 +575,12 @@ router.post('/manual-punch', async (req, res) => {
 
 /**
  * POST /api/admin/quick-checkout
- * Închidere rapidă tură / pontaj ieșire pentru un pontaj de intrare
+ * Clôture rapide / pointage de sortie pour un pointage d'entrée
  */
 router.post('/quick-checkout', async (req, res) => {
   const { timesheet_id, reason } = req.body;
   if (!timesheet_id || !reason) {
-    return res.status(400).json({ error: 'ID-ul pontajului și motivul sunt obligatorii.' });
+    return res.status(400).json({ error: 'L’identifiant du pointage et le motif sont obligatoires.' });
   }
 
   const client = await pool.connect();
@@ -602,7 +597,7 @@ router.post('/quick-checkout', async (req, res) => {
 
     if (inRes.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Pontajul inițial nu a fost găsit.' });
+      return res.status(404).json({ error: 'Pointage initial introuvable.' });
     }
 
     const inPunch = inRes.rows[0];
@@ -626,16 +621,16 @@ router.post('/quick-checkout', async (req, res) => {
         inPunch.employee_id,
         req.user?.id || null,
         JSON.stringify({ in_timesheet_id: inPunch.id, checkout_time: now }),
-        `Ieșire manuală de urgență: ${reason}`
+        `Sortie manuelle d’urgence : ${reason}`
       ]
     );
 
     await client.query('COMMIT');
-    res.json({ success: true, message: 'Ieșirea a fost înregistrată cu succes.' });
+    res.json({ success: true, message: 'La sortie a été enregistrée avec succès.' });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error quick checkout:', error);
-    res.status(500).json({ error: 'Eroare la înregistrarea ieșirii' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement de la sortie' });
   } finally {
     client.release();
   }
@@ -643,14 +638,14 @@ router.post('/quick-checkout', async (req, res) => {
 
 /**
  * DELETE /api/admin/timesheets/:id
- * Ștergere pontaj eronat cu motiv obligatoriu pentru audit trail
+ * Suppression d'un pointage erroné avec motif obligatoire pour l'audit trail
  */
 router.delete('/timesheets/:id', async (req, res) => {
   const { id } = req.params;
   const { reason } = req.body;
 
   if (!reason || !reason.trim()) {
-    return res.status(400).json({ error: 'Motivul ștergerii este obligatoriu conform normelor de audit.' });
+    return res.status(400).json({ error: 'Le motif de suppression est obligatoire conformément aux règles d’audit.' });
   }
 
   const client = await pool.connect();
@@ -660,7 +655,7 @@ router.delete('/timesheets/:id', async (req, res) => {
     const tsRes = await client.query('SELECT * FROM qrp_timesheets WHERE id = $1', [id]);
     if (tsRes.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Înregistrarea de pontaj nu a fost găsită.' });
+      return res.status(404).json({ error: 'Enregistrement de pointage introuvable.' });
     }
     const oldPunch = tsRes.rows[0];
 
@@ -674,18 +669,18 @@ router.delete('/timesheets/:id', async (req, res) => {
         oldPunch.employee_id,
         req.user?.id || null,
         JSON.stringify(oldPunch),
-        `Ștergere pontaj de către SuperAdmin: ${reason}`
+        `Suppression de pointage par SuperAdmin : ${reason}`
       ]
     );
 
     await client.query('DELETE FROM qrp_timesheets WHERE id = $1', [id]);
 
     await client.query('COMMIT');
-    res.json({ success: true, message: 'Pontajul a fost șters cu succes.' });
+    res.json({ success: true, message: 'Le pointage a été supprimé avec succès.' });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error deleting punch:', error);
-    res.status(500).json({ error: 'Eroare la ștergerea pontajului.' });
+    res.status(500).json({ error: 'Erreur lors de la suppression du pointage.' });
   } finally {
     client.release();
   }
@@ -746,7 +741,7 @@ router.get('/audits', async (req, res) => {
         t.name as tenant_name,
         a.timesheet_id,
         a.employee_id,
-        COALESCE(e.first_name || ' ' || e.last_name, 'Angajat') as employee_name,
+        COALESCE(e.first_name || ' ' || e.last_name, 'Employé') as employee_name,
         a.modified_by_user_id,
         COALESCE(u.email, 'SuperAdmin') as modified_by_email,
         a.action_name,
@@ -773,7 +768,7 @@ router.get('/audits', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching audits:', error);
-    res.status(500).json({ error: 'Eroare la preluarea registrului de audit' });
+    res.status(500).json({ error: 'Erreur lors du chargement du registre d’audit' });
   }
 });
 

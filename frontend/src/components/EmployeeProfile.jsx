@@ -77,6 +77,10 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
         if (e.key === 'ArrowRight') setLightboxIndex(prev => (prev < documents.length - 1 ? prev + 1 : prev));
         return;
       }
+      if (e.key === 'Escape' && showQrModal) {
+        setShowQrModal(false);
+        return;
+      }
       if (e.key === 'Escape' && !showQrModal && !docToDelete && onClose) {
         onClose();
       }
@@ -204,16 +208,16 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
       const resData = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        setNotification({ type: 'success', text: t('gradesSavedSuccess') || 'Notele au fost salvate cu succes!' });
+        setNotification({ type: 'success', text: t('gradesSavedSuccess') });
         setTimeout(() => setNotification(null), 5000);
         fetchEmployeeData();
       } else {
-        setNotification({ type: 'error', text: `${t('genericError') || 'Eroare'}: ${resData.error || res.statusText}` });
+        setNotification({ type: 'error', text: `${t('genericError')}: ${resData.error || res.statusText}` });
         setTimeout(() => setNotification(null), 8000);
       }
     } catch (err) {
       console.error(err);
-      setNotification({ type: 'error', text: `${t('genericError') || 'Eroare'}: ` + err.message });
+      setNotification({ type: 'error', text: `${t('genericError')}: ` + err.message });
       setTimeout(() => setNotification(null), 8000);
     } finally {
       setSavingEval(false);
@@ -262,8 +266,10 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                 window.location.href = '/admin/employees';
               }
             }}
-            className="p-2 rounded-full bg-white border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50 dark:bg-slate-800/50 transition-colors cursor-pointer"
-            title={onClose ? t('closeProfile') : (t('back') || 'Înapoi')}
+            type="button"
+            aria-label={onClose ? t('closeProfile') : t('back')}
+            className="p-2 rounded-full bg-white border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50 dark:bg-slate-800/50 transition-colors cursor-pointer"
+            title={onClose ? t('closeProfile') : t('back')}
           >
             {onClose ? <X size={20} /> : <ArrowLeft size={20} />}
           </button>
@@ -286,7 +292,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
               to={`/admin/employees/${id}?tab=details`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-2xs"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-2xs"
             >
               <Maximize2 size={13} />
               <span>{t('openFull')}</span>
@@ -312,7 +318,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
       <div className="flex overflow-x-auto whitespace-nowrap items-center gap-3 sm:gap-6 border-b border-slate-200 dark:border-slate-700 mb-6 pb-0.5">
         <button 
           onClick={() => setActiveTab('details')}
-          className={`shrink-0 pb-3 sm:pb-4 text-sm font-bold border-b-2 transition-colors ${activeTab === 'details' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:text-slate-300'}`}
+          className={`shrink-0 pb-3 sm:pb-4 text-sm font-bold border-b-2 transition-colors ${activeTab === 'details' ? 'border-[var(--tenant-accent)] ui-accent-text' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'}`}
         >
           {t('employeeDetails')}
         </button>
@@ -384,7 +390,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
               </div>
               <h2 className="text-xl font-bold text-slate-800 dark:text-white">{employee.first_name} {employee.last_name}</h2>
               <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
+                <span className="ui-accent-badge inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0">
                   <Briefcase size={12} className="mr-1.5" /> {employee.job_title || t('noRoleAssigned')}
                 </span>
                 {employee.birth_date && calculateAge(employee.birth_date) !== null && (
@@ -416,7 +422,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
 
             <div className="mt-8 space-y-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center"><Shield size={16} className="mr-2" /> CNP</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center"><Shield size={16} className="mr-2" /> {language === 'nl' ? 'INSZ' : 'NISS'}</span>
                 <span className="font-bold text-slate-800 dark:text-white">{employee.cnp || '-'}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
@@ -425,10 +431,10 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center"><Calendar size={16} className="mr-2" /> {t('birthDateLabel')}</span>
-                <span className="font-bold text-slate-800 dark:text-white">{employee.birth_date ? new Date(employee.birth_date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US') : '-'}</span>
+                <span className="font-bold text-slate-800 dark:text-white">{employee.birth_date ? new Date(employee.birth_date).toLocaleDateString(language === 'fr' ? 'fr-BE' : language === 'nl' ? 'nl-BE' : 'en-GB') : '-'}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center"><Hourglass size={16} className="mr-2" /> {t('age') || 'Vârstă'}</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center"><Hourglass size={16} className="mr-2" /> {t('age')}</span>
                 <span className="font-bold text-slate-800 dark:text-white">
                   {employee.birth_date && calculateAge(employee.birth_date) !== null ? `${calculateAge(employee.birth_date)} ${t('yearsOld')}` : '-'}
                 </span>
@@ -479,7 +485,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
               <div>
                 <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{t('employmentDate')}</span>
                 <span className="text-base font-bold text-slate-800 dark:text-white">
-                  {employee.contract_start_date ? new Date(employee.contract_start_date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US') : t('notSpecified')}
+                  {employee.contract_start_date ? new Date(employee.contract_start_date).toLocaleDateString(language === 'fr' ? 'fr-BE' : language === 'nl' ? 'nl-BE' : 'en-GB') : t('notSpecified')}
                 </span>
               </div>
               <div>
@@ -526,7 +532,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                       {item.change_type}
                     </span>
                     <span className="text-xs font-bold text-slate-400">
-                      {new Date(item.created_at).toLocaleString(language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'ro-RO')}
+                      {new Date(item.created_at).toLocaleString(language === 'fr' ? 'fr-BE' : language === 'nl' ? 'nl-BE' : 'en-GB')}
                     </span>
                   </div>
                   <div className="text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700/50 inline-block">
@@ -551,20 +557,21 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-700/50 shadow-sm">
           <div className="flex items-center justify-between mb-6 border-b border-slate-100 dark:border-slate-700/50 pb-4">
             <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center">
-              <Activity size={18} className="mr-2 text-primary-500" /> 
+              <Activity size={18} className="mr-2 ui-accent-text" /> 
               {t('performanceEvaluation')}
             </h3>
             <div className="flex items-center gap-3">
               <div className="text-right mr-2 hidden sm:block">
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">{t('averageGrade')}</span>
-                <span className="text-xl font-black text-primary-600">
+                <span className="text-xl font-black ui-accent-text tabular-nums">
                   {((parseInt(evalPunctuality) + parseInt(evalAttendance) + parseInt(evalAttitude) + parseInt(evalPerformance) + parseInt(evalReliability)) / 5).toFixed(1)}
                 </span>
               </div>
               <button 
+                type="button"
                 onClick={handleSaveEvaluation}
                 disabled={savingEval}
-                className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold rounded-full transition-colors flex items-center cursor-pointer"
+                className="ui-btn-primary px-4 py-2 text-sm font-bold flex items-center cursor-pointer whitespace-nowrap shrink-0"
               >
                 {savingEval ? <Loader2 size={16} className="animate-spin mr-2" /> : null}
                 {t('saveGradesBtn')}
@@ -635,23 +642,23 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
             )}
           </div>
 
-          <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center"><FileText size={18} className="mr-2 text-primary-500" /> {t('otherDocuments')}</h3>
+          <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center"><FileText size={18} className="mr-2 ui-accent-text" /> {t('otherDocuments')}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {documents.length > 0 ? documents.map((doc, index) => (
-              <div key={doc.id} className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-primary-300 hover:shadow-md transition-all group cursor-pointer" onClick={() => setLightboxIndex(index)}>
+              <div key={doc.id} className="flex items-center justify-between p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[var(--tenant-accent-border)] hover:shadow-md transition-all group cursor-pointer" onClick={() => setLightboxIndex(index)}>
                 <div className="flex items-center overflow-hidden">
-                  <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mr-4">
+                  <div className="ui-accent-badge w-10 h-10 rounded-full flex items-center justify-center shrink-0 mr-4">
                     <FileText size={20} />
                   </div>
                   <div className="truncate">
                     <div className="text-sm font-bold text-slate-800 dark:text-white truncate">{doc.file_name}</div>
                     <div className="text-xs font-medium text-slate-400 mt-0.5">
-                      {new Date(doc.uploaded_at).toLocaleDateString(language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'ro-RO')}
+                      {new Date(doc.uploaded_at).toLocaleDateString(language === 'fr' ? 'fr-BE' : language === 'nl' ? 'nl-BE' : 'en-GB')}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0 ml-2" onClick={e => e.stopPropagation()}>
-                  <button onClick={() => setLightboxIndex(index)} className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-full transition-colors cursor-pointer" title={t('view')}>
+                  <button type="button" aria-label={t('view')} onClick={() => setLightboxIndex(index)} className="p-2 text-slate-400 hover:text-[var(--tenant-accent-text)] hover:bg-[var(--tenant-accent-soft)] rounded-full transition-colors cursor-pointer" title={t('view')}>
                     <Eye size={18} />
                   </button>
                   <button 
@@ -676,8 +683,13 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
 
       {/* Lightbox Modal */}
       {lightboxIndex !== null && documents[lightboxIndex] && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/95 backdrop-blur-sm p-4 md:p-8">
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/95 backdrop-blur-sm p-4 md:p-8 overscroll-contain"
+          onClick={() => setLightboxIndex(null)}
+        >
           <button 
+            type="button"
+            aria-label={t('closeWindow')}
             onClick={() => setLightboxIndex(null)}
             className="absolute top-4 right-4 md:top-8 md:right-8 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
             title={t('closeWindow')}
@@ -688,6 +700,8 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
           {/* Săgeată Stânga */}
           {lightboxIndex > 0 && (
             <button 
+              type="button"
+              aria-label="Previous"
               onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev - 1); }}
               className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10 cursor-pointer"
             >
@@ -698,6 +712,8 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
           {/* Săgeată Dreapta */}
           {lightboxIndex < documents.length - 1 && (
             <button 
+              type="button"
+              aria-label="Next"
               onClick={(e) => { e.stopPropagation(); setLightboxIndex(prev => prev + 1); }}
               className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10 cursor-pointer"
             >
@@ -712,7 +728,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                 <span className="px-3 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-lg">{lightboxIndex + 1} / {documents.length}</span>
                 <h3 className="font-bold text-slate-800 dark:text-white truncate max-w-xs md:max-w-md">{documents[lightboxIndex].file_name}</h3>
               </div>
-              <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} target="_blank" rel="noreferrer" className="flex items-center px-4 py-2 rounded-lg text-sm font-bold bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors">
+              <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} target="_blank" rel="noreferrer" className="ui-accent-badge flex items-center px-4 py-2 rounded-full text-sm font-bold transition-colors whitespace-nowrap shrink-0">
                 <Download size={16} className="mr-2" /> {t('downloadOriginal')}
               </a>
             </div>
@@ -722,7 +738,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                     <div className="p-12 text-center text-slate-500 dark:text-slate-400 flex flex-col items-center justify-center h-full bg-white rounded-lg">
                       <FileText size={48} className="text-slate-300 mb-4" />
                       <p className="text-lg font-medium mb-4">{t('pdfPreviewNotSupported')}</p>
-                      <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} className="px-6 py-3 bg-primary-600 text-white rounded-lg font-bold shadow-sm">
+                      <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} className="ui-btn-primary px-6 py-3 font-bold">
                         {t('downloadPdfToView')}
                       </a>
                     </div>
@@ -746,15 +762,16 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
       {/* Large QR Badge Modal */}
       {showQrModal && (
         <div 
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 select-none animate-in fade-in duration-200"
+          className="ui-sheet-backdrop z-[100] flex items-center justify-center p-4 select-none animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setShowQrModal(false)}
         >
           <div 
-            className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm sm:max-w-md shadow-2xl p-6 sm:p-8 text-center border border-slate-200 dark:border-slate-800 relative"
+            className="ui-sheet rounded-2xl w-full max-w-sm sm:max-w-md p-6 sm:p-8 text-center relative overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <button 
               type="button"
+              aria-label={t('close')}
               onClick={() => setShowQrModal(false)}
               className="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
@@ -790,7 +807,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
               </p>
               {tenant?.is_demo && (
                 <div className="mt-3 px-3 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 text-[10px] font-bold tracking-wider uppercase border border-amber-200 dark:border-amber-800 whitespace-nowrap shrink-0">
-                  Cont Demonstrativ &bull; Fără Valoare Legală
+                  {language === 'nl' ? 'Demo-account • Geen juridische waarde' : language === 'en' ? 'Demo Account • No Legal Value' : 'Compte démo • Sans valeur légale'}
                 </div>
               )}
             </div>
@@ -801,7 +818,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                 <button
                   type="button"
                   onClick={handleDownloadQr}
-                  className="h-11 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="ui-btn-primary h-11 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Download size={15} />
                   <span>{t('downloadPngBtn')}</span>

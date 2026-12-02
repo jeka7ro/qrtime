@@ -134,17 +134,17 @@ async function sendNewAccountAlert({
     text += `<b>Sous-domaine:</b> <code>${escapeHtml(subdomain)}</code>\n`;
   }
   if (initialPassword) {
-    text += `<b>Parolă Inițială:</b> <code>${escapeHtml(initialPassword)}</code>\n`;
+    text += `<b>Mot de passe initial :</b> <code>${escapeHtml(initialPassword)}</code>\n`;
   }
   if (loginUrl) {
-    text += `<b>Link Logare:</b> <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a>\n`;
+    text += `<b>Lien de connexion :</b> <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a>\n`;
   }
 
-  text += `\n<b>🔒 DETALII TEHNICE &amp; CONFORMITATE:</b>\n`;
-  text += `<b>IP Client:</b> <code>${escapeHtml(clientIp || 'Înregistrat')}</code>\n`;
-  text += `<b>DPA Art. 28 GDPR:</b> ${dpaAccepted ? 'Acceptat electronic' : 'Înregistrat'}\n`;
+  text += `\n<b>DETAILS TECHNIQUES &amp; CONFORMITE :</b>\n`;
+  text += `<b>IP Client :</b> <code>${escapeHtml(clientIp || 'Enregistrée')}</code>\n`;
+  text += `<b>DPA Art. 28 RGPD :</b> ${dpaAccepted ? 'Accepté électroniquement' : 'Enregistré'}\n`;
   if (notes) {
-    text += `<b>Note / Mesaj:</b> ${escapeHtml(notes)}\n`;
+    text += `<b>Notes / Message :</b> ${escapeHtml(notes)}\n`;
   }
 
   // Butoane inline de actiune rapida

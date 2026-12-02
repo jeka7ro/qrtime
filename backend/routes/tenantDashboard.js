@@ -31,7 +31,7 @@ router.get('/info', async (req, res) => {
     const tenantResult = await pool.query(tenantQuery, [tenantId]);
 
     if (tenantResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Compania nu a fost găsită.' });
+      return res.status(404).json({ error: 'Entreprise introuvable.' });
     }
 
     const tenant = tenantResult.rows[0];
@@ -72,7 +72,7 @@ router.get('/info', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching tenant dashboard info:', error);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    res.status(500).json({ error: 'Erreur interne du serveur' });
   }
 });
 
@@ -109,7 +109,7 @@ router.get('/live', async (req, res) => {
     res.json(result.rows);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare la preluarea angajatilor live' });
+    res.status(500).json({ error: 'Erreur lors de la récupération des employés en direct' });
   }
 });
 
@@ -314,7 +314,7 @@ router.get('/stats', async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare la preluarea statisticilor' });
+    res.status(500).json({ error: 'Erreur lors de la récupération des statistiques' });
   }
 });
 
@@ -326,7 +326,7 @@ router.get('/pending-notifications', async (req, res) => {
     res.json([]);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare la notificari' });
+    res.status(500).json({ error: 'Erreur lors du chargement des notifications' });
   }
 });
 
@@ -360,10 +360,9 @@ router.post('/close-all-shifts', async (req, res) => {
 
     if (activeEmployees.length === 0) {
       await client.query('ROLLBACK');
-      return res.json({ success: true, count: 0, message: 'Nu există angajați prezenți în tura curentă.' });
+      return res.json({ success: true, count: 0, message: 'Aucun employé présent sur le shift en cours.' });
     }
 
-    // Luăm un site de fallback în caz că angajatul nu are site_id
     let defaultSiteId = null;
     const siteRes = await client.query('SELECT id FROM qrp_sites WHERE tenant_id = $1 ORDER BY id ASC LIMIT 1', [tenantId]);
     if (siteRes.rows.length > 0) defaultSiteId = siteRes.rows[0].id;
@@ -378,7 +377,7 @@ router.post('/close-all-shifts', async (req, res) => {
 
       await client.query(
         `INSERT INTO qrp_employee_history (employee_id, change_type, new_value)
-         VALUES ($1, 'pontaj', 'Tură ÎNCHISĂ MANUAL (colectiv) de către administrator.')`,
+         VALUES ($1, 'pontaj', 'Shift CLÔTURÉ MANUELLEMENT (collectif) par l’administrateur.')`,
         [emp.id]
       );
     }
@@ -387,12 +386,12 @@ router.post('/close-all-shifts', async (req, res) => {
     res.json({
       success: true,
       count: activeEmployees.length,
-      message: `Au fost închise cu succes turele pentru toți cei ${activeEmployees.length} angajați prezenți.`
+      message: `Les shifts ont été clôturés avec succès pour les ${activeEmployees.length} employé(s) présent(s).`
     });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error closing all shifts:', error);
-    res.status(500).json({ error: 'Eroare la închiderea colectivă a turelor.' });
+    res.status(500).json({ error: 'Erreur lors de la clôture collective des shifts.' });
   } finally {
     client.release();
   }
@@ -400,13 +399,12 @@ router.post('/close-all-shifts', async (req, res) => {
 
 /**
  * GET /api/tenant/dashboard/logs
- * Jurnalul complet al scanărilor și pontajelor pentru chiriașul curent
  */
 router.get('/logs', async (req, res) => {
   try {
     const tenantId = req.user.tenant_id;
     if (!tenantId) {
-      return res.status(400).json({ error: 'Tenant lipsă' });
+      return res.status(400).json({ error: 'Tenant manquant' });
     }
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -489,7 +487,7 @@ router.get('/logs', async (req, res) => {
           NULLIF(l.location_name, '1'), 
           (SELECT loc.name FROM qrp_locations loc WHERE loc.id = l.location_id AND loc.name != '1' LIMIT 1),
           (SELECT loc.name FROM qrp_kiosks k JOIN qrp_locations loc ON loc.id = k.location_id WHERE k.id = l.kiosk_id AND loc.name != '1' LIMIT 1),
-          'Sediul Central'
+          'Siège principal'
         ) as location_name, 
         l.employee_id, 
         l.employee_code, 
@@ -537,13 +535,13 @@ router.get('/logs', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching tenant logs:', error);
-    res.status(500).json({ error: 'Eroare la preluarea jurnalului de activitate' });
+    res.status(500).json({ error: 'Erreur lors du chargement du journal d’activité' });
   }
 });
 
 /**
  * GET /api/tenant/dashboard/employees-and-locations
- * Lista angajaților și punctelor de lucru pentru formularele companiei
+ * Liste des collaborateurs et sites pour les formulaires de l'entreprise
  */
 router.get('/employees-and-locations', async (req, res) => {
   try {
@@ -570,7 +568,7 @@ router.get('/employees-and-locations', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching employees and locations:', error);
-    res.status(500).json({ error: 'Eroare la preluarea listelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des listes' });
   }
 });
 
@@ -583,12 +581,12 @@ router.post('/manual-punch', async (req, res) => {
   const { employee_id, action_type, site_id, timestamp, reason } = req.body;
 
   if (!employee_id || !action_type || !reason) {
-    return res.status(400).json({ error: 'Angajatul, tipul pontajului și motivul sunt obligatorii.' });
+    return res.status(400).json({ error: 'L’employé, le type de pointage et le motif sont obligatoires.' });
   }
 
   const validActions = ['IN', 'OUT', 'BREAK_START', 'BREAK_END'];
   if (!validActions.includes(action_type)) {
-    return res.status(400).json({ error: 'Tip de pontaj invalid.' });
+    return res.status(400).json({ error: 'Type de pointage invalide.' });
   }
 
   const client = await pool.connect();
@@ -601,7 +599,7 @@ router.post('/manual-punch', async (req, res) => {
     );
     if (empRes.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Angajatul nu a fost găsit în compania dvs.' });
+      return res.status(404).json({ error: 'Employé introuvable dans votre entreprise.' });
     }
     const emp = empRes.rows[0];
 
@@ -643,20 +641,18 @@ router.post('/manual-punch', async (req, res) => {
           action_type,
           created_at: punchTime,
           location_id: locationId,
-          operator: req.user?.email || 'Administrator Companie'
+          operator: req.user?.email || 'Administrateur'
         }),
-        `Intervenție manuală: ${reason}`
+        `Intervention manuelle : ${reason}`
       ]
     );
 
-    // Istoric angajat
     await client.query(
       `INSERT INTO qrp_employee_history (employee_id, change_type, new_value)
        VALUES ($1, 'pontaj_manual', $2)`,
-      [employee_id, `Pontaj ${action_type} adăugat manual de administrator. Motiv: ${reason}`]
+      [employee_id, `Pointage ${action_type} ajouté manuellement par l’administrateur. Motif : ${reason}`]
     );
 
-    // Jurnal scanări / activitate
     await client.query(
       `INSERT INTO qrp_scan_logs 
         (tenant_id, tenant_name, location_id, location_name, employee_id, employee_code, employee_name, action_type, status, failure_reason, ip_address, user_agent, metadata)
@@ -669,16 +665,16 @@ router.post('/manual-punch', async (req, res) => {
         emp.employee_code,
         `${emp.first_name} ${emp.last_name}`,
         action_type,
-        `Intervenție manuală: ${reason}`,
+        `Intervention manuelle : ${reason}`,
         req.headers['x-forwarded-for'] || req.socket.remoteAddress || null,
         req.headers['user-agent'] || null,
-        JSON.stringify({ manual: true, operator: req.user?.email || 'Administrator' })
+        JSON.stringify({ manual: true, operator: req.user?.email || 'Administrateur' })
       ]
     );
 
     await client.query('COMMIT');
 
-    // Notificare SSE
+    // Notification SSE
     try {
       const scanRouter = require('./scan');
       if (typeof scanRouter.notifyAdmin === 'function') {
@@ -691,7 +687,7 @@ router.post('/manual-punch', async (req, res) => {
             first_name: emp.first_name,
             last_name: emp.last_name,
             avatar_path: null,
-            job_title: 'Angajat'
+            job_title: 'Employé'
           }
         });
       }
@@ -701,13 +697,13 @@ router.post('/manual-punch', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Pontajul a fost înregistrat cu succes.',
+      message: 'Le pointage a été enregistré avec succès.',
       timesheet: newTimesheet
     });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error in tenant manual punch:', error);
-    res.status(500).json({ error: 'Eroare la înregistrarea pontajului manual.' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement du pointage manuel.' });
   } finally {
     client.release();
   }

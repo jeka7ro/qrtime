@@ -11,26 +11,61 @@ if (pdfjsLib.GlobalWorkerOptions) {
  * @param {File} file - The file to extract text from
  * @param {Function} onProgress - Callback for OCR progress
  */
+const OCR_MESSAGES = {
+    fr: {
+        init: 'Initialisation…',
+        config: 'Configuration OCR…',
+        scanningImg: 'Analyse de l’image…',
+        done: 'Analyse terminée !',
+        loadingPdf: 'Chargement du PDF…',
+        pdfReady: 'PDF chargé. Préparation OCR…',
+        scanPage: (p, t) => `Analyse de la page ${p}/${t}…`,
+        unsupported: 'Format de fichier non pris en charge. Image ou PDF requis.'
+    },
+    nl: {
+        init: 'Initialiseren…',
+        config: 'OCR configureren…',
+        scanningImg: 'Afbeelding scannen…',
+        done: 'Scan voltooid!',
+        loadingPdf: 'PDF laden…',
+        pdfReady: 'PDF gescand. OCR voorbereiden…',
+        scanPage: (p, t) => `Pagina ${p}/${t} scannen…`,
+        unsupported: 'Niet-ondersteund bestandsformaat. Afbeelding of PDF vereist.'
+    },
+    en: {
+        init: 'Initializing…',
+        config: 'Configuring OCR…',
+        scanningImg: 'Scanning image…',
+        done: 'Scan complete!',
+        loadingPdf: 'Loading PDF…',
+        pdfReady: 'PDF scanned. Preparing OCR…',
+        scanPage: (p, t) => `Scanning page ${p}/${t}…`,
+        unsupported: 'Unsupported file format. Must be an image or PDF.'
+    }
+};
+
 export async function extractTextFromImageOrPdf(file, onProgress) {
     const notify = (stage, pct) => onProgress && onProgress(stage, pct)
+    const lang = (typeof document !== 'undefined' && document.documentElement?.lang) || 'fr';
+    const M = OCR_MESSAGES[lang] || OCR_MESSAGES.fr;
 
     try {
-        notify('Inițializare...', 5)
+        notify(M.init, 5)
 
         // If it's an image, directly use Tesseract
         if (file.type.startsWith('image/')) {
-            notify('Se configurează OCR...', 15)
-            const worker = await Tesseract.createWorker('ron+eng')
-            notify('Scanare imagine...', 30)
+            notify(M.config, 15)
+            const worker = await Tesseract.createWorker('fra+nld+eng')
+            notify(M.scanningImg, 30)
             const result = await worker.recognize(file)
             await worker.terminate()
-            notify('Scanare finalizată!', 100)
+            notify(M.done, 100)
             return { text: result.data.text, imageBlob: file }
         }
 
         // If it's a PDF
         if (file.type === 'application/pdf') {
-            notify('Încărcare PDF...', 10)
+            notify(M.loadingPdf, 10)
             
             // Convert File to ArrayBuffer
             const arrayBuffer = await file.arrayBuffer()
@@ -51,8 +86,8 @@ export async function extractTextFromImageOrPdf(file, onProgress) {
             // Limit to max 2 pages so we don't freeze the browser
             const totalPages = Math.min(pdf.numPages, 2)
             
-            notify('PDF scanat. Pregătire OCR...', 15)
-            const worker = await Tesseract.createWorker('ron')
+            notify(M.pdfReady, 15)
+            const worker = await Tesseract.createWorker('fra+nld+eng')
             
             let ocrText = ''
             const canvas = document.createElement('canvas')
@@ -60,7 +95,7 @@ export async function extractTextFromImageOrPdf(file, onProgress) {
             let firstPageBlob = null;
 
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-                notify(`Scanare pagină ${pageNum}/${totalPages}...`, 15 + ((pageNum - 1) / totalPages) * 75)
+                notify(M.scanPage(pageNum, totalPages), 15 + ((pageNum - 1) / totalPages) * 75)
                 const page = await pdf.getPage(pageNum)
                 
                 // High res (scale 2.0) is essential for accurate OCR
@@ -80,11 +115,11 @@ export async function extractTextFromImageOrPdf(file, onProgress) {
             }
 
             await worker.terminate()
-            notify('Scanare finalizată!', 100)
+            notify(M.done, 100)
             return { text: ocrText, imageBlob: firstPageBlob }
         }
 
-        throw new Error('Format fișier nesuportat. Trebuie să fie Imagine sau PDF.')
+        throw new Error(M.unsupported)
     } catch (err) {
         console.error('[Client OCR] Error:', err)
         throw err

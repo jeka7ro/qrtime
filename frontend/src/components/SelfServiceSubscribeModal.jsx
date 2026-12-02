@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getApiUrl } from '../utils/apiUrl';
 import { 
   X, 
@@ -48,7 +48,7 @@ const MODAL_I18N = {
     benefit2: "Exports conformes SD Worx, Liantis, Securex",
     benefit3: "Conforme droit social belge & CJUE C-55/18",
     benefit4: "Facturation mensuelle sans engagement",
-    btnSubmit: "Payer en toute sécurité via Stripe",
+    btnSubmit: "Payer via Stripe",
     securityNote: "Paiement sécurisé crypté SSL 256-bit par Stripe Inc. Annulation possible en 1 clic.",
     errCompany: "Veuillez renseigner le nom de l'entreprise.",
     errEmail: "Veuillez renseigner un email valide.",
@@ -62,7 +62,7 @@ const MODAL_I18N = {
     seatsUnit: "medewerkers",
     rateLabel: "Tarief :",
     ratePerSeat: "€9.90 excl. btw / werknemer / maand",
-    perMonth: "/ maand",
+    perMonth: "/ mnd",
     vatNoteBe: "Belgische 21% btw inbegrepen op factuur",
     vatNoteEu: "0% btw • Intracommunautaire btw-verlegging B2B",
     companyLabel: "Bedrijfsnaam (BV / SRL) *",
@@ -84,7 +84,7 @@ const MODAL_I18N = {
     benefit2: "Exports conform SD Worx, Liantis, Securex",
     benefit3: "Conform Belgisch arbeidsrecht & HvJ-EU",
     benefit4: "Maandelijkse facturatie zonder verplichting",
-    btnSubmit: "Veilig betalen via Stripe",
+    btnSubmit: "Betaal via Stripe",
     securityNote: "256-bit SSL-versleutelde betaling via Stripe Inc. Maandelijks opzegbaar.",
     errCompany: "Gelieve de bedrijfsnaam in te vullen.",
     errEmail: "Gelieve een geldig e-mailadres in te vullen.",
@@ -120,7 +120,7 @@ const MODAL_I18N = {
     benefit2: "1-click exports for SD Worx, Liantis, Securex",
     benefit3: "SPF Employment & CJUE C-55/18 compliant",
     benefit4: "Flexible monthly billing, cancel anytime",
-    btnSubmit: "Proceed to Secure Stripe Checkout",
+    btnSubmit: "Pay via Stripe",
     securityNote: "256-bit SSL encrypted checkout powered by Stripe Inc. Cancel anytime in 1 click.",
     errCompany: "Please enter your company name.",
     errEmail: "Please enter a valid email address.",
@@ -197,7 +197,7 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
           vatNumber: vatNumber.trim(),
           billingAddress: billingAddress.trim(),
           seats: Math.max(10, parseInt(seats, 10) || 10),
-          countryCode: countryCode || 'RO',
+          countryCode: countryCode || 'BE',
           successUrl: `${window.location.origin}/admin/billing?subscribed=true`,
           cancelUrl: `${window.location.origin}/admin/billing`
         })
@@ -220,31 +220,45 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
     }
   };
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] text-left">
+    <div
+      className="ui-sheet-backdrop z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200 overscroll-contain"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <div className="ui-sheet relative w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col max-h-[92vh] text-left overscroll-contain">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 bg-slate-50/80">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
+            <div className="ui-accent-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
               <Sparkles size={12} />
               <span>{m.badge}</span>
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-1 tracking-tight">
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
               {m.title}
             </h3>
           </div>
           <button
             type="button"
+            aria-label="Close"
             onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white hover:bg-slate-200 border border-slate-300 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleCheckout} className="p-6 overflow-y-auto space-y-5 text-xs">
+        <form onSubmit={handleCheckout} className="p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-5 text-xs">
           {error && (
             <div className="p-3.5 text-xs font-semibold text-red-700 bg-red-50 rounded-2xl border border-red-200">
               {error}
@@ -252,25 +266,25 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
           )}
 
           {/* Calculator Seats Card */}
-          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <label className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Users size={17} className="text-blue-600" />
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <label className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Users size={17} className="ui-accent-text shrink-0" />
                   <span>{m.seatsTitle}</span>
                 </label>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {m.seatsSub}
                 </p>
               </div>
-              <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-slate-300 shadow-2xs">
+              <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 shadow-2xs shrink-0">
                 <input
                   type="number"
                   min="10"
                   max="500"
                   value={seats}
                   onChange={(e) => setSeats(Math.max(10, parseInt(e.target.value, 10) || 10))}
-                  className="w-12 text-center text-sm font-black text-slate-900 outline-none"
+                  className="w-14 text-center text-base sm:text-sm font-black text-slate-900 dark:text-white bg-transparent outline-none tabular-nums"
                 />
                 <span className="text-xs font-bold text-slate-500">{m.seatsUnit}</span>
               </div>
@@ -283,19 +297,19 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
               max="100"
               value={seats}
               onChange={(e) => setSeats(Math.max(10, parseInt(e.target.value, 10) || 10))}
-              className="w-full accent-blue-600 cursor-pointer"
+              className="w-full accent-[var(--tenant-accent)] cursor-pointer"
             />
 
             {/* Price Preview Row */}
-            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-slate-600 font-medium">
-                {m.rateLabel} <strong className="text-slate-900 font-bold">{m.ratePerSeat}</strong>
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-600 dark:text-slate-400 font-medium">
+                {m.rateLabel} <strong className="text-slate-900 dark:text-white font-bold">{m.ratePerSeat}</strong>
               </span>
               <div className="text-right">
-                <span className="text-lg font-black text-slate-900">
+                <span className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                   €{totalEur.toFixed(2)} <span className="text-xs font-semibold text-slate-500">{m.perMonth}</span>
                 </span>
-                <span className="block text-[11px] text-emerald-700 font-semibold">
+                <span className="block text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
                   {countryCode === 'BE' ? m.vatNoteBe : m.vatNoteEu}
                 </span>
               </div>
@@ -305,11 +319,11 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
           {/* Symmetrical, Pixel-Perfect Input Rows */}
           {/* Row 1: Company Name & Country */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <div className="min-w-0">
+              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
                 {m.companyLabel}
               </label>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <Building size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <input
                   type="text"
@@ -317,23 +331,22 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
                   placeholder={m.companyPlaceholder}
                   value={companyName}
                   onChange={(e) => handleCompanyNameChange(e.target.value)}
-                  className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 bg-transparent outline-none"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 bg-transparent outline-none"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <div className="min-w-0">
+              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
                 {m.countryLabel}
               </label>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <Globe size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className="w-full text-sm font-medium text-slate-900 bg-transparent outline-none cursor-pointer"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white bg-transparent outline-none cursor-pointer"
                 >
-                  <option value="RO">România (RO)</option>
                   <option value="BE">Belgique / België (BE)</option>
                   <option value="FR">France (FR)</option>
                   <option value="NL">Nederland (NL)</option>
@@ -348,11 +361,11 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
 
           {/* Row 2: Billing Email & Admin Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <div className="min-w-0">
+              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
                 {m.emailLabel}
               </label>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <Mail size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <input
                   type="email"
@@ -360,23 +373,23 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
                   placeholder={m.emailPlaceholder}
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 bg-transparent outline-none"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 bg-transparent outline-none"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <div className="min-w-0">
+              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
                 {m.adminNameLabel}
               </label>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <User size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <input
                   type="text"
                   placeholder={m.adminNamePlaceholder}
                   value={adminName}
                   onChange={(e) => setAdminName(e.target.value)}
-                  className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 bg-transparent outline-none"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 bg-transparent outline-none"
                 />
               </div>
             </div>
@@ -384,40 +397,39 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
 
           {/* Row 3: VAT ID & Billing Address */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div className="h-5 flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-slate-700 truncate">
-                  {isRo ? 'Cod Fiscal (CUI) sau CNP *' : m.vatLabel}
+            <div className="min-w-0">
+              <div className="h-5 flex items-center justify-between mb-1.5 gap-2">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">
+                  {m.vatLabel}
                 </label>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  {isRo ? 'Obligatoriu factură' : 'B2B'}
+                <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0">
+                  B2B
                 </span>
               </div>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <ShieldCheck size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <input
                   type="text"
-                  required={isRo}
-                  placeholder={isRo ? "ex: RO1234567 sau CNP 13 cifre..." : m.vatPlaceholder}
+                  placeholder={m.vatPlaceholder}
                   value={vatNumber}
                   onChange={(e) => setVatNumber(e.target.value.toUpperCase())}
-                  className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 bg-transparent outline-none"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 bg-transparent outline-none"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <div className="min-w-0">
+              <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
                 {m.addressLabel}
               </label>
-              <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+              <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
                 <MapPin size={16} className="text-slate-400 mr-2.5 shrink-0" />
                 <input
                   type="text"
                   placeholder={m.addressPlaceholder}
                   value={billingAddress}
                   onChange={(e) => setBillingAddress(e.target.value)}
-                  className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 bg-transparent outline-none"
+                  className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 bg-transparent outline-none"
                 />
               </div>
             </div>
@@ -425,30 +437,30 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
 
           {/* Subdomain Input */}
           <div>
-            <label className="h-5 flex items-center text-xs font-semibold text-slate-700 mb-1.5 truncate">
+            <label className="h-5 flex items-center text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 truncate">
               {m.subdomainLabel}
             </label>
-            <div className="flex items-center h-11 px-3.5 rounded-2xl border border-slate-300 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-all">
+            <div className="flex items-center h-11 px-3.5 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-[var(--tenant-accent-border)] focus-within:border-[var(--tenant-accent)] transition-all">
               <input
                 type="text"
                 value={subdomain}
                 onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ''))}
-                className="w-full text-sm font-semibold text-slate-900 outline-none bg-transparent placeholder-slate-400"
+                className="w-full min-w-0 text-base sm:text-sm font-semibold text-slate-900 dark:text-white outline-none bg-transparent placeholder-slate-400"
                 placeholder={m.subdomainPlaceholder}
               />
-              <span className="text-xs font-bold text-slate-500 shrink-0 select-none bg-slate-200 px-2 py-0.5 rounded-full ml-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-300 shrink-0 select-none bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded-full ml-2">
                 .qrtime.be
               </span>
             </div>
           </div>
 
           {/* Unified Benefits Banner */}
-          <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900 space-y-1.5">
-            <div className="font-bold flex items-center gap-1.5 text-blue-800">
-              <ShieldCheck size={16} className="text-blue-600" />
+          <div className="p-4 rounded-2xl bg-[var(--tenant-accent-soft)] border border-[var(--tenant-accent-border)] text-xs text-slate-900 dark:text-slate-100 space-y-1.5">
+            <div className="font-bold flex items-center gap-1.5 ui-accent-text">
+              <ShieldCheck size={16} className="ui-accent-text shrink-0" />
               <span>{m.benefitsTitle}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-1.5">
                 <Check size={13} className="text-emerald-600 shrink-0" />
                 {m.benefit1}
@@ -473,15 +485,15 @@ export default function SelfServiceSubscribeModal({ isOpen, onClose, initialTena
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-12 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-sm rounded-full shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+              className="ui-btn-primary w-full h-12 px-3 sm:px-6 disabled:opacity-50 font-bold text-[11px] sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <Lock size={16} />
-                  <span className="whitespace-nowrap">{m.btnSubmit} (€{totalEur.toFixed(2)}/mois)</span>
-                  <ArrowRight size={16} />
+                  <Lock size={14} className="shrink-0" />
+                  <span className="whitespace-nowrap">{m.btnSubmit} (€{totalEur.toFixed(2)}{m.perMonth.replace(/\s+/g, '')})</span>
+                  <ArrowRight size={14} className="shrink-0" />
                 </>
               )}
             </button>

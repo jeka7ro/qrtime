@@ -78,10 +78,10 @@ const sanitizeFaviconUrl = (url) => {
 router.post('/upload-branding', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ error: 'Niciun fișier trimis.' });
+      return res.status(400).json({ error: 'Aucun fichier envoyé.' });
     }
     
-    // Încercăm Supabase Storage mai întâi
+    // Supabase Storage en priorité
     try {
       const publicUrl = await uploadToSupabase(req.file, 'branding');
       if (publicUrl) {
@@ -91,7 +91,7 @@ router.post('/upload-branding', upload.single('file'), async (req, res) => {
       console.warn('Supabase upload warning, fallback to local:', supaErr.message);
     }
     
-    // Fallback: stocare locală în uploads/branding
+    // Fallback local dans uploads/branding
     const uploadsDir = path.join(__dirname, '../uploads/branding');
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
@@ -105,7 +105,7 @@ router.post('/upload-branding', upload.single('file'), async (req, res) => {
     return res.json({ url: localUrl });
   } catch (err) {
     console.error('Upload branding error:', err);
-    res.status(500).json({ error: 'Eroare la încărcarea fișierului.' });
+    res.status(500).json({ error: 'Erreur lors du téléversement du fichier.' });
   }
 });
 
@@ -191,7 +191,7 @@ router.get('/public-branding', async (req, res) => {
     });
   } catch (error) {
     console.error('Error in public-branding:', error);
-    res.status(500).json({ error: 'Eroare la preluarea setărilor de branding.' });
+    res.status(500).json({ error: 'Erreur lors du chargement des paramètres d’identité visuelle.' });
   }
 });
 
@@ -265,11 +265,11 @@ router.get('/', async (req, res) => {
     res.json(processedRows);
   } catch (error) {
     console.error('Error fetching tenants:', error);
-    res.status(500).json({ error: 'Eroare la preluarea tenanților' });
+    res.status(500).json({ error: 'Erreur lors du chargement des entreprises' });
   }
 });
 
-// GET /api/tenants/billing-summary - Calcul automat facturare pentru tenanții cu tarifare per angajat
+// GET /api/tenants/billing-summary - Calcul de facturation par employé
 router.get('/billing-summary', async (req, res) => {
   try {
     const now = new Date();
@@ -304,7 +304,6 @@ router.get('/billing-summary', async (req, res) => {
     for (const tenant of tenantsResult.rows) {
       if (tenant.billing_start_date) {
         const startDate = new Date(tenant.billing_start_date);
-        // Dacă luna selectată se încheie înainte de data de începere a contractului, se ignoră (perioadă de test)
         if (monthEnd < startDate) {
           continue;
         }
@@ -327,14 +326,14 @@ router.get('/billing-summary', async (req, res) => {
       for (const emp of empResult.rows) {
         const created = new Date(emp.created_at);
         if (created > monthEnd) {
-          inactiveEmployees.push({ ...emp, reason: 'Adăugat după sfârșitul lunii' });
+          inactiveEmployees.push({ ...emp, reason: 'Ajouté après la fin du mois' });
           continue;
         }
 
         if (emp.is_archived && emp.archived_at) {
           const archived = new Date(emp.archived_at);
           if (archived < monthStart) {
-            inactiveEmployees.push({ ...emp, reason: 'Arhivat înainte de începutul lunii' });
+            inactiveEmployees.push({ ...emp, reason: 'Archivé avant le début du mois' });
             continue;
           }
         }
@@ -361,29 +360,28 @@ router.get('/billing-summary', async (req, res) => {
         }
 
         const days = Math.max(1, Math.min(daysInMonth, endDay - startDay + 1));
-        // Luna in curs: zilele afisate sunt cele reale scurse pana azi; tariful ramane calculat pe luna completa
         const isCurrentMonthRow = (year === now.getFullYear() && month === (now.getMonth() + 1));
         const lastRealDay = isCurrentMonthRow ? Math.min(endDay, now.getDate()) : endDay;
         const daysShown = Math.max(1, Math.min(daysInMonth, lastRealDay - startDay + 1));
 
         let note = isCurrentMonthRow
-          ? `Luna în curs (1–${lastRealDay} din ${daysInMonth})`
-          : `Lună completă (1–${daysInMonth})`;
+          ? `Mois en cours (1–${lastRealDay} sur ${daysInMonth})`
+          : `Mois complet (1–${daysInMonth})`;
 
         if (isArchivedThisMonth) {
           const archDate = new Date(emp.archived_at);
           const formatted = `${archDate.getDate().toString().padStart(2, '0')}.${(archDate.getMonth() + 1).toString().padStart(2, '0')}.${archDate.getFullYear()}`;
-          note = `Arhivat pe ${formatted}`;
+          note = `Archivé le ${formatted}`;
         } else if (isHiredThisMonth) {
           const crDate = new Date(emp.created_at);
           const formatted = `${crDate.getDate().toString().padStart(2, '0')}.${(crDate.getMonth() + 1).toString().padStart(2, '0')}.${crDate.getFullYear()}`;
-          note = `Adăugat pe ${formatted}`;
+          note = `Ajouté le ${formatted}`;
         }
 
         const empData = {
           id: emp.id,
-          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Angajat #' + emp.id,
-          job_title: emp.job_title || 'Nespecificat',
+          name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Employé #' + emp.id,
+          job_title: emp.job_title || 'Non spécifié',
           days_active: daysShown,
           days_in_month: daysInMonth,
           rate_percent: daysShown >= 15 ? 100 : 50,
@@ -437,11 +435,11 @@ router.get('/billing-summary', async (req, res) => {
     });
   } catch (error) {
     console.error('Error calculating billing summary:', error);
-    res.status(500).json({ error: error.message || 'Eroare la calcularea facturării' });
+    res.status(500).json({ error: error.message || 'Erreur lors du calcul de facturation' });
   }
 });
 
-// PATCH /api/tenants/:id/billing-tariff - Modificare rapidă tarif sau activare/dezactivare tarifare per angajat
+// PATCH /api/tenants/:id/billing-tariff
 router.patch('/:id/billing-tariff', async (req, res) => {
   try {
     const { price_per_employee, billing_per_employee } = req.body;
@@ -459,7 +457,7 @@ router.patch('/:id/billing-tariff', async (req, res) => {
     }
 
     if (updates.length === 0) {
-      return res.status(400).json({ error: 'Niciun câmp specificat pentru actualizare' });
+      return res.status(400).json({ error: 'Aucun champ spécifié pour la mise à jour' });
     }
 
     values.push(req.params.id);
@@ -471,12 +469,12 @@ router.patch('/:id/billing-tariff', async (req, res) => {
     `;
     const result = await pool.query(query, values);
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenantul nu a fost găsit' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     res.json(result.rows[0]);
   } catch (err) {
     console.error('Error updating billing tariff:', err);
-    res.status(500).json({ error: err.message || 'Eroare la actualizarea tarifului' });
+    res.status(500).json({ error: err.message || 'Erreur lors de la mise à jour du tarif' });
   }
 });
 
@@ -507,9 +505,9 @@ router.post('/', async (req, res) => {
       billing_address
     } = req.body;
 
-    // 1. Validare simplă
+    // 1. Validation simple
     if (!nume_locatie || !email_admin || !parola_initiala) {
-      return res.status(400).json({ error: 'Nume locație, email și parola sunt obligatorii' });
+      return res.status(400).json({ error: 'Le nom de l’entreprise, l’adresse e-mail et le mot de passe sont obligatoires' });
     }
 
     const rawVat = String(cui || vat_number || '').trim();
@@ -518,9 +516,9 @@ router.post('/', async (req, res) => {
     const finalLocationName = nume_locatie;
     const isVatPayer = Boolean(finalVat);
 
-    await client.query('BEGIN'); // Start transaction
+    await client.query('BEGIN');
 
-    // 2. Inserare în qrp_tenants cu garantare subdomeniu / link unic (fără coliziuni)
+    // 2. Insertion dans qrp_tenants avec sous-domaine unique
     let cleanedSubName = finalLocationName
       .toLowerCase()
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -575,27 +573,26 @@ router.post('/', async (req, res) => {
       finalVat,
       finalAddress,
       isVatPayer,
-      isVatPayer ? 'VALID' : (finalVat ? 'NEPLATITOR' : 'PENDING')
+      isVatPayer ? 'VALID' : (finalVat ? 'NON_ASSUJETTI' : 'PENDING')
     ]);
     const tenantId = tenantResult.rows[0].id;
 
-    // 3. Inserare în qrp_sites (O singură locație inițială per tenant creat)
+    // 3. Site principal initial
     const siteQuery = `
       INSERT INTO qrp_sites (tenant_id, name, qr_mode, allowed_radius_meters)
       VALUES ($1, $2, $3, $4)
     `;
     await client.query(siteQuery, [
       tenantId,
-      'Punct de Lucru Principal',
+      'Site Principal',
       mod_qr || 'DYNAMIC',
       distanta_gps ? parseInt(distanta_gps, 10) : 100
     ]);
 
-    // 4. Inserare în qrp_users (Administratorul local)
+    // 4. Administrateur local
     const saltRounds = 10;
     const passwordHash = await bcrypt.hash(parola_initiala, saltRounds);
     
-    // Generare token securizat pentru posibilitatea setării/schimbării parolei imediat (48 ore valabilitate)
     const resetToken = crypto.randomBytes(32).toString('hex');
     const resetTokenExpires = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
@@ -613,16 +610,14 @@ router.post('/', async (req, res) => {
       nume_admin || nume_locatie
     ]);
 
-    await client.query('COMMIT'); // Commit transaction
+    await client.query('COMMIT');
 
-    // Determinare URL frontend pentru linkuri din email - OBLIGATORIU domeniu public de producție (NICIODATĂ localhost)
     const baseDomain = process.env.BASE_DOMAIN || 'qrtime.be';
     const tenantDomain = subdomain ? `https://${subdomain}.${baseDomain}` : (process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes('localhost') ? process.env.FRONTEND_URL : `https://${baseDomain}`);
 
     const resetPasswordUrl = `${tenantDomain}/reset-password?token=${resetToken}`;
     const loginUrl = `${tenantDomain}/login`;
 
-    // Trimitem emailul de bun venit asincron (fara emoji, cu logo tenant si culori tenant)
     emailService.sendWelcomeEmail({
       to: email_admin,
       userName: nume_admin || nume_locatie,
@@ -633,29 +628,28 @@ router.post('/', async (req, res) => {
       resetPasswordUrl,
       initialPassword: parola_initiala,
       subdomain
-    }).catch(err => console.error('[TenantCreate] Eroare trimitere welcome email:', err));
+    }).catch(err => console.error('[TenantCreate] Erreur envoi e-mail de bienvenue:', err));
 
     res.status(201).json({ 
-      message: 'Tenant creat cu succes',
+      message: 'Entreprise créée avec succès',
       tenantId 
     });
 
   } catch (error) {
-    await client.query('ROLLBACK'); // Rollback pe eroare
+    await client.query('ROLLBACK');
     console.error('Transaction error:', error);
     
-    // Verificare eroare de duplicat email
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Acest email este deja folosit' });
+      return res.status(409).json({ error: 'Cette adresse e-mail est déjà utilisée' });
     }
     
-    res.status(500).json({ error: error.message || 'Eroare la crearea tenant-ului' });
+    res.status(500).json({ error: error.message || 'Erreur lors de la création de l’entreprise' });
   } finally {
     client.release();
   }
 });
 
-// GET /api/tenants/subdomain/:subdomain - Detalii tenant prin subdomeniu
+// GET /api/tenants/subdomain/:subdomain
 router.get('/subdomain/:subdomain', async (req, res) => {
   try {
     const sub = req.params.subdomain.replace(/-/g, '').toLowerCase();
@@ -667,18 +661,18 @@ router.get('/subdomain/:subdomain', async (req, res) => {
     `;
     const result = await pool.query(query, [sub]);
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant nu a fost găsit' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     const tenant = result.rows[0];
     if (tenant.modules) tenant.modules = evaluateModules(tenant.modules);
     res.json(tenant);
   } catch (error) {
     console.error('Error fetching tenant by subdomain:', error);
-    res.status(500).json({ error: 'Eroare server' });
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
-// GET /api/tenants/:id - Detalii tenant
+// GET /api/tenants/:id
 router.get('/:id', async (req, res) => {
   try {
     const query = `
@@ -693,7 +687,7 @@ router.get('/:id', async (req, res) => {
     const result = await pool.query(query, [req.params.id]);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant nu a fost găsit' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     
     const tenant = result.rows[0];
@@ -701,11 +695,11 @@ router.get('/:id', async (req, res) => {
     res.json(tenant);
   } catch (error) {
     console.error('Error fetching tenant:', error);
-    res.status(500).json({ error: 'Eroare la preluarea tenantului' });
+    res.status(500).json({ error: 'Erreur lors du chargement de l’entreprise' });
   }
 });
 
-// PUT /api/tenants/:id/settings - Setări generale companie (Multi-country, Portal angajat ON/OFF, Pauze, Fundal Login/Portal, Logo)
+// PUT /api/tenants/:id/settings
 router.put('/:id/settings', async (req, res) => {
   try {
     const { country_code, timezone, allow_employee_portal, allow_breaks, portal_bg_image_url, portal_bg_color, logo_url } = req.body;
@@ -740,16 +734,16 @@ router.put('/:id/settings', async (req, res) => {
       ]
     );
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant nu a fost găsit' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error updating tenant settings:', error);
-    res.status(500).json({ error: 'Eroare la salvarea setărilor companiei' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement des paramètres de l’entreprise' });
   }
 });
 
-// GET /api/tenants/:id/audits - Istoric audit trail pontaje (Cerință Belgia 2027)
+// GET /api/tenants/:id/audits
 router.get('/:id/audits', async (req, res) => {
   try {
     const { start_date, end_date, employee_id } = req.query;
@@ -776,11 +770,11 @@ router.get('/:id/audits', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching audits:', error);
-    res.status(500).json({ error: 'Eroare la preluarea istoricului de audit' });
+    res.status(500).json({ error: 'Erreur lors du chargement de l’historique d’audit' });
   }
 });
 
-// PUT /api/tenants/:id/portal-settings - Update fundal portal angajați (accesat de tenant)
+// PUT /api/tenants/:id/portal-settings
 router.put('/:id/portal-settings', async (req, res) => {
   try {
     const { portal_bg_image_url, portal_bg_color } = req.body;
@@ -791,12 +785,12 @@ router.put('/:id/portal-settings', async (req, res) => {
       [portal_bg_image_url || null, portal_bg_color || null, req.params.id]
     );
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Tenant nu a fost găsit' });
+      return res.status(404).json({ error: 'Entreprise introuvable' });
     }
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error updating portal settings:', error);
-    res.status(500).json({ error: 'Eroare la salvarea setărilor portalului' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement des paramètres du portail' });
   }
 });
 
@@ -813,35 +807,33 @@ router.get('/:id/admins', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching admins:', error);
-    res.status(500).json({ error: 'Eroare la preluarea adminilor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des administrateurs' });
   }
 });
 
-// POST /api/tenants/:id/admins - Adaugă un nou admin pentru un tenant
+// POST /api/tenants/:id/admins
 router.post('/:id/admins', async (req, res) => {
   try {
     const { email, password, name } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email și parola sunt obligatorii' });
+      return res.status(400).json({ error: 'L’adresse e-mail et le mot de passe sont obligatoires' });
     }
 
     const saltRounds = 10;
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
-    // Setăm și active_domain pe baza tenantului curent
     const tenantRes = await pool.query('SELECT name, subdomain, logo_url, theme_color FROM qrp_tenants WHERE id = $1', [req.params.id]);
     let activeDomain = null;
-    let tenantName = 'Companie';
+    let tenantName = 'Entreprise';
     let tenantLogo = null;
     let themeColor = '#2563EB';
     if (tenantRes.rows.length > 0) {
-       tenantName = tenantRes.rows[0].name || 'Companie';
+       tenantName = tenantRes.rows[0].name || 'Entreprise';
        tenantLogo = tenantRes.rows[0].logo_url || null;
        themeColor = tenantRes.rows[0].theme_color || '#2563EB';
        activeDomain = `${tenantRes.rows[0].subdomain}.${process.env.BASE_DOMAIN || 'qrtime.be'}`;
     }
 
-    // Generare token securizat pentru posibilitatea setării/schimbării parolei imediat (48 ore)
     const resetToken = crypto.randomBytes(32).toString('hex');
     const resetTokenExpires = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
@@ -852,7 +844,6 @@ router.post('/:id/admins', async (req, res) => {
     `;
     const result = await pool.query(query, [req.params.id, email, passwordHash, 'TENANT_ADMIN', activeDomain, resetToken, resetTokenExpires, name || email.split('@')[0]]);
     
-    // Determinare URL frontend pentru linkuri din email - OBLIGATORIU domeniu public de producție (NICIODATĂ localhost)
     const baseDomain = process.env.BASE_DOMAIN || 'qrtime.be';
     const subdomain = tenantRes.rows[0]?.subdomain;
     const tenantDomain = subdomain ? `https://${subdomain}.${baseDomain}` : (process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes('localhost') ? process.env.FRONTEND_URL : `https://${baseDomain}`);
@@ -860,7 +851,6 @@ router.post('/:id/admins', async (req, res) => {
     const resetPasswordUrl = `${tenantDomain}/reset-password?token=${resetToken}`;
     const loginUrl = `${tenantDomain}/login`;
 
-    // Trimitem emailul de bun venit asincron (fara emoji, cu logo tenant si culori tenant)
     emailService.sendWelcomeEmail({
       to: email,
       userName: name || email.split('@')[0],
@@ -871,34 +861,33 @@ router.post('/:id/admins', async (req, res) => {
       resetPasswordUrl,
       initialPassword: password,
       subdomain
-    }).catch(err => console.error('[TenantAdminCreate] Eroare trimitere welcome email:', err));
+    }).catch(err => console.error('[TenantAdminCreate] Erreur envoi e-mail de bienvenue:', err));
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Acest email este deja folosit' });
+      return res.status(409).json({ error: 'Cette adresse e-mail est déjà utilisée' });
     }
     console.error('Error creating admin:', error);
-    res.status(500).json({ error: 'Eroare la crearea adminului' });
+    res.status(500).json({ error: 'Erreur lors de la création de l’administrateur' });
   }
 });
 
-// DELETE /api/tenants/:id/admins/:adminId - Șterge un admin local
+// DELETE /api/tenants/:id/admins/:adminId
 router.delete('/:id/admins/:adminId', async (req, res) => {
   try {
-    // Verificăm să nu șteargă SUPERADMIN-ul sau ultimul admin? Aici permitem ștergerea oricărui TENANT_ADMIN local.
     const result = await pool.query('DELETE FROM qrp_users WHERE id = $1 AND tenant_id = $2 AND role = $3 RETURNING id', [req.params.adminId, req.params.id, 'TENANT_ADMIN']);
     if (result.rowCount === 0) {
-      return res.status(404).json({ error: 'Adminul nu a fost găsit sau nu aparține acestui tenant.' });
+      return res.status(404).json({ error: 'Administrateur introuvable ou non rattaché à cette entreprise.' });
     }
-    res.json({ success: true, message: 'Admin șters cu succes.' });
+    res.json({ success: true, message: 'Administrateur supprimé avec succès.' });
   } catch (error) {
     console.error('Error deleting admin:', error);
-    res.status(500).json({ error: 'Eroare internă la ștergerea adminului.' });
+    res.status(500).json({ error: 'Erreur interne lors de la suppression de l’administrateur.' });
   }
 });
 
-// PUT /api/tenants/:id - Editare tenant existent
+// PUT /api/tenants/:id
 router.put('/:id', async (req, res) => {
   const client = await pool.connect();
   try {
@@ -925,19 +914,18 @@ router.put('/:id', async (req, res) => {
     } = req.body;
 
     if (!nume_locatie) {
-      return res.status(400).json({ error: 'Nume locație este obligatoriu' });
+      return res.status(400).json({ error: 'Le nom de l’entreprise est obligatoire' });
     }
 
     await client.query('BEGIN');
 
-    // 1. Update qrp_tenants cu păstrarea subdomeniului existent (pentru a nu altera link-urile existente)
     const currentTenantRes = await client.query('SELECT subdomain FROM qrp_tenants WHERE id = $1', [req.params.id]);
     let subdomain = currentTenantRes.rows[0]?.subdomain;
     if (!subdomain) {
       let cleanedSubName = nume_locatie
         .toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/\b(s\.?r\.?l\.?|s\.?a\.?|pfa|i\.?i\.?|srl-d)\b/gi, '')
+        .replace(/\b(s\.?r\.?l\.?|s\.?a\.?|b\.?v\.?|n\.?v\.?)\b/gi, '')
         .trim();
       let baseSub = cleanedSubName.replace(/[^a-z0-9]/g, '');
       if (!baseSub || baseSub.length < 3) baseSub = 'client' + Math.floor(100 + Math.random() * 900);
@@ -980,7 +968,7 @@ router.put('/:id', async (req, res) => {
           billing_address = COALESCE($15, billing_address),
           subscription_status = COALESCE($16, subscription_status),
           is_vat_payer = COALESCE($18, is_vat_payer),
-          vat_status = CASE WHEN $18::boolean = true THEN 'VALID' WHEN $18::boolean = false THEN 'NEPLATITOR' ELSE vat_status END
+          vat_status = CASE WHEN $18::boolean = true THEN 'VALID' WHEN $18::boolean = false THEN 'NON_ASSUJETTI' ELSE vat_status END
       WHERE id = $17
     `;
     await client.query(tenantQuery, [
@@ -1004,14 +992,13 @@ router.put('/:id', async (req, res) => {
       isVatPayer
     ]);
 
-    // 2. Update qrp_sites (Presupunem că e site-ul principal, tenant_id = id)
     const siteQuery = `
       UPDATE qrp_sites 
       SET name = $1, qr_mode = $2, allowed_radius_meters = $3
       WHERE tenant_id = $4
     `;
     await client.query(siteQuery, [
-      tip_modul || 'Birou',
+      tip_modul || 'Bureau',
       mod_qr || 'DYNAMIC',
       distanta_gps ? parseInt(distanta_gps, 10) : 100,
       req.params.id
@@ -1019,22 +1006,22 @@ router.put('/:id', async (req, res) => {
 
     await client.query('COMMIT');
 
-    res.json({ message: 'Tenant actualizat cu succes' });
+    res.json({ message: 'Entreprise mise à jour avec succès' });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error updating tenant:', error);
-    res.status(500).json({ error: error.message || 'Eroare la actualizarea tenant-ului' });
+    res.status(500).json({ error: error.message || 'Erreur lors de la mise à jour de l’entreprise' });
   } finally {
     client.release();
   }
 });
 
-// PUT /api/tenants/:id/admins/:adminId/password - Resetează parola unui admin local
+// PUT /api/tenants/:id/admins/:adminId/password
 router.put('/:id/admins/:adminId/password', async (req, res) => {
   try {
     const { password } = req.body;
     if (!password) {
-      return res.status(400).json({ error: 'Noua parolă este obligatorie' });
+      return res.status(400).json({ error: 'Le nouveau mot de passe est obligatoire' });
     }
 
     const saltRounds = 10;
@@ -1048,13 +1035,13 @@ router.put('/:id/admins/:adminId/password', async (req, res) => {
     const result = await pool.query(query, [passwordHash, req.params.adminId, req.params.id]);
     
     if (result.rowCount === 0) {
-      return res.status(404).json({ error: 'Adminul local nu a fost găsit' });
+      return res.status(404).json({ error: 'Administrateur local introuvable' });
     }
 
-    res.json({ message: 'Parola a fost actualizată cu succes' });
+    res.json({ message: 'Mot de passe mis à jour avec succès' });
   } catch (error) {
     console.error('Error resetting password:', error);
-    res.status(500).json({ error: 'Eroare la resetarea parolei' });
+    res.status(500).json({ error: 'Erreur lors de la réinitialisation du mot de passe' });
   }
 });
 
@@ -1094,7 +1081,7 @@ router.get('/:id/employees', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching employees:', error);
-    res.status(500).json({ error: 'Eroare la preluarea angajaților' });
+    res.status(500).json({ error: 'Erreur lors du chargement des employés' });
   }
 });
 
@@ -1134,13 +1121,12 @@ router.post('/:id/employees', upload.fields([
     } = req.body;
     
     if (!first_name || !last_name) {
-      return res.status(400).json({ error: 'Numele și prenumele sunt obligatorii' });
+      return res.status(400).json({ error: 'Le nom et le prénom sont obligatoires' });
     }
 
-    // Extrage data nașterii din CNP dacă nu este furnizată explicit
+    // Extraction date de naissance si NISS/CNP fourni
     const finalBirthDate = birth_date || getBirthDateFromCnp(cnp);
 
-    // Daca nu a fost setat un PIN, se genereaza unul automat de 4 cifre
     const finalPin = pin_code && pin_code.trim() ? pin_code.trim() : Math.floor(1000 + Math.random() * 9000).toString();
 
     let avatarPath = null;
@@ -1159,7 +1145,7 @@ router.post('/:id/employees', upload.fields([
     try {
       await client.query('BEGIN');
       
-      // Verificare capacitate abonament Stripe (seats) dacă este configurat
+      // Vérification de la capacité d'abonnement Stripe (sièges)
       const seatCheck = await client.query('SELECT name, subscription_seats, stripe_subscription_id FROM qrp_tenants WHERE id = $1', [req.params.id]);
       const currentTenantData = seatCheck.rows[0];
       if (currentTenantData && currentTenantData.subscription_seats > 0) {
@@ -1171,7 +1157,7 @@ router.post('/:id/employees', upload.fields([
         if (currentActiveCount >= currentTenantData.subscription_seats) {
           await client.query('ROLLBACK');
           return res.status(403).json({
-            error: `Limita de ${currentTenantData.subscription_seats} angajați din abonament a fost atinsă. Vă rugăm să măriți capacitatea abonamentului.`,
+            error: `La limite de ${currentTenantData.subscription_seats} employés incluse dans l’abonnement est atteinte. Veuillez augmenter la capacité de votre forfait.`,
             code: 'SUBSCRIPTION_LIMIT_REACHED',
             subscription_seats: currentTenantData.subscription_seats,
             active_count: currentActiveCount
@@ -1179,14 +1165,12 @@ router.post('/:id/employees', upload.fields([
         }
       }
 
-      // Generare cod unic secvențial, continuu (nu se refolosesc și nu se dublează codurile, inclusiv cele arhivate)
       const prefix = (currentTenantData?.name || 'EMP').substring(0, 3).toUpperCase();
       const countRes = await client.query('SELECT MAX(CAST(REGEXP_REPLACE(employee_code, \'[^0-9]\', \'\', \'g\') AS INTEGER)) FROM qrp_employees WHERE tenant_id = $1', [req.params.id]);
       const nextId = (parseInt(countRes.rows[0].max) || 0) + 1;
       let candidateNum = nextId;
       let employee_code = `${prefix}${candidateNum.toString().padStart(3, '0')}`;
       
-      // Asigurare garanție absolută de unicitate (atât printre activi cât și printre cei arhivați)
       while (true) {
         const codeCheck = await client.query('SELECT 1 FROM qrp_employees WHERE tenant_id = $1 AND employee_code = $2', [req.params.id, employee_code]);
         if (codeCheck.rows.length === 0) break;
@@ -1214,10 +1198,9 @@ router.post('/:id/employees', upload.fields([
       const result = await client.query(query, values);
       const newEmp = result.rows[0];
 
-      // Add to history
       await client.query(
         'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-        [newEmp.id, 'ANGAJARE', 'Inregistrare initiala in sistem.']
+        [newEmp.id, 'ANGAJARE', 'Enregistrement initial dans le système.']
       );
 
       await client.query('COMMIT');
@@ -1232,9 +1215,9 @@ router.post('/:id/employees', upload.fields([
   } catch (error) {
     console.error('Error creating employee:', error);
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Acest CNP este deja înregistrat la acest Punct de Lucru / Companie.' });
+      return res.status(409).json({ error: 'Ce numéro NISS / identifiant national est déjà enregistré pour ce site / cette entreprise.' });
     }
-    res.status(500).json({ error: 'Eroare la crearea angajatului' });
+    res.status(500).json({ error: 'Erreur lors de la création de l’employé' });
   }
 });
 
@@ -1281,7 +1264,7 @@ router.get('/:id/timesheets', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching timesheets:', error);
-    res.status(500).json({ error: 'Eroare la preluarea pontajelor' });
+    res.status(500).json({ error: 'Erreur lors de la récupération des pointages' });
   }
 });
 
@@ -1289,14 +1272,14 @@ router.get('/:id/timesheets', async (req, res) => {
 router.post('/:id/clock', async (req, res) => {
   try {
     const { pin_code } = req.body;
-    if (!pin_code) return res.status(400).json({ error: 'PIN obligatoriu' });
+    if (!pin_code) return res.status(400).json({ error: 'Code PIN obligatoire' });
 
     // Find employee
     const empQuery = `SELECT * FROM qrp_employees WHERE tenant_id = $1 AND pin_code = $2 LIMIT 1`;
     const empResult = await pool.query(empQuery, [req.params.id, pin_code]);
     
     if (empResult.rowCount === 0) {
-      return res.status(404).json({ error: 'PIN incorect sau angajat inexistent' });
+      return res.status(404).json({ error: 'Code PIN incorrect ou employé introuvable' });
     }
     
     const employee = empResult.rows[0];
@@ -1333,7 +1316,7 @@ router.post('/:id/clock', async (req, res) => {
 
   } catch (error) {
     console.error('Error in clocking:', error);
-    res.status(500).json({ error: 'Eroare la înregistrarea pontajului' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement du pointage' });
   }
 });
 
@@ -1352,20 +1335,18 @@ router.post('/:id/employees/:employeeId/start-shift', async (req, res) => {
 
     const checkDate = new Date(finalTimestamp);
     if (!isNaN(checkDate.getTime()) && checkDate.getTime() > Date.now() + 5 * 60 * 1000) {
-      return res.status(400).json({ error: 'Ora pontajului nu poate fi în viitor.' });
+      return res.status(400).json({ error: 'L’heure du pointage ne peut pas être dans le futur.' });
     }
 
-    // Validate employee belongs to tenant & fetch details
     const empResult = await pool.query(
       'SELECT id, location_id, first_name, last_name FROM qrp_employees WHERE id = $1 AND tenant_id = $2',
       [req.params.employeeId, req.params.id]
     );
     if (empResult.rowCount === 0) {
-      return res.status(404).json({ error: 'Angajat inexistent' });
+      return res.status(404).json({ error: 'Employé introuvable' });
     }
     const emp = empResult.rows[0];
 
-    // Resolve site_id from emp.location_id or fallback
     let siteId = emp.location_id;
     if (!siteId) {
       const siteRes = await pool.query('SELECT id FROM qrp_sites WHERE tenant_id = $1 ORDER BY id ASC LIMIT 1', [req.params.id]);
@@ -1379,16 +1360,15 @@ router.post('/:id/employees/:employeeId/start-shift', async (req, res) => {
     `;
     const result = await pool.query(insertQuery, [req.params.id, req.params.employeeId, siteId, finalTimestamp]);
 
-    // Save to history
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [req.params.employeeId, 'pontaj', `Tură PORNITĂ MANUAL de către administrator.`]
+      [req.params.employeeId, 'pontaj', `Shift DÉMARRÉ MANUELLEMENT par l’administrateur.`]
     );
 
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error starting shift manually:', error);
-    res.status(500).json({ error: 'Eroare la pornirea manuală a turei' });
+    res.status(500).json({ error: 'Erreur lors du démarrage manuel du shift' });
   }
 });
 
@@ -1407,16 +1387,15 @@ router.post('/:id/employees/:employeeId/close-shift', async (req, res) => {
 
     const checkDate = new Date(finalTimestamp);
     if (!isNaN(checkDate.getTime()) && checkDate.getTime() > Date.now() + 5 * 60 * 1000) {
-      return res.status(400).json({ error: 'Ora pontajului nu poate fi în viitor.' });
+      return res.status(400).json({ error: 'L’heure du pointage ne peut pas être dans le futur.' });
     }
 
-    // Validate employee belongs to tenant & fetch details
     const empResult = await pool.query(
       'SELECT id, location_id, first_name, last_name FROM qrp_employees WHERE id = $1 AND tenant_id = $2',
       [req.params.employeeId, req.params.id]
     );
     if (empResult.rowCount === 0) {
-      return res.status(404).json({ error: 'Angajat inexistent' });
+      return res.status(404).json({ error: 'Employé introuvable' });
     }
     const emp = empResult.rows[0];
 
@@ -1433,13 +1412,11 @@ router.post('/:id/employees/:employeeId/close-shift', async (req, res) => {
     `;
     const result = await pool.query(insertQuery, [req.params.id, req.params.employeeId, siteId, finalTimestamp]);
 
-    // Save to history
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [req.params.employeeId, 'pontaj', `Tură ÎNCHISĂ MANUAL de către administrator.`]
+      [req.params.employeeId, 'pontaj', `Shift CLÔTURÉ MANUELLEMENT par l’administrateur.`]
     );
 
-    // Save to immutable audit trail (Cerință Belgia 2027)
     try {
       await pool.query(
         `INSERT INTO qrp_timesheet_audits (tenant_id, timesheet_id, employee_id, action_name, new_data, reason)
@@ -1450,17 +1427,17 @@ router.post('/:id/employees/:employeeId/close-shift', async (req, res) => {
           req.params.employeeId,
           'MANUAL_CLOSE',
           JSON.stringify(result.rows[0]),
-          req.body.reason || 'Tură închisă manual de către administrator'
+          req.body.reason || 'Shift clôturé manuellement par l’administrateur'
         ]
       );
     } catch (auditErr) {
-      console.warn('Nu s-a putut salva logul de audit:', auditErr.message);
+      console.warn('Impossible d’enregistrer le journal d’audit:', auditErr.message);
     }
 
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error closing shift:', error);
-    res.status(500).json({ error: 'Eroare la închiderea manuală a turei' });
+    res.status(500).json({ error: 'Erreur lors de la clôture manuelle du shift' });
   }
 });
 
@@ -1481,7 +1458,7 @@ router.post('/:id/close-all-shifts', async (req, res) => {
 
     const checkDate = new Date(finalTimestamp);
     if (!isNaN(checkDate.getTime()) && checkDate.getTime() > Date.now() + 5 * 60 * 1000) {
-      return res.status(400).json({ error: 'Ora pontajului nu poate fi în viitor.' });
+      return res.status(400).json({ error: 'L’heure du pointage ne peut pas être dans le futur.' });
     }
 
     await client.query('BEGIN');
@@ -1498,7 +1475,7 @@ router.post('/:id/close-all-shifts', async (req, res) => {
 
     if (activeEmployees.length === 0) {
       await client.query('ROLLBACK');
-      return res.json({ success: true, count: 0, message: 'Nu există angajați prezenți în tura curentă.' });
+      return res.json({ success: true, count: 0, message: 'Aucun employé présent sur le shift en cours.' });
     }
 
     let defaultSiteId = null;
@@ -1515,7 +1492,7 @@ router.post('/:id/close-all-shifts', async (req, res) => {
 
       await client.query(
         `INSERT INTO qrp_employee_history (employee_id, change_type, new_value)
-         VALUES ($1, 'pontaj', 'Tură ÎNCHISĂ MANUAL (colectiv) de către administrator.')`,
+         VALUES ($1, 'pontaj', 'Shift CLÔTURÉ MANUELLEMENT (collectif) par l’administrateur.')`,
         [emp.id]
       );
     }
@@ -1524,12 +1501,12 @@ router.post('/:id/close-all-shifts', async (req, res) => {
     res.json({
       success: true,
       count: activeEmployees.length,
-      message: `Au fost închise cu succes turele pentru toți cei ${activeEmployees.length} angajați prezenți.`
+      message: `Les shifts ont été clôturés avec succès pour les ${activeEmployees.length} employé(s) présent(s).`
     });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error closing all shifts:', error);
-    res.status(500).json({ error: 'Eroare la închiderea colectivă a turelor.' });
+    res.status(500).json({ error: 'Erreur lors de la clôture collective des shifts.' });
   } finally {
     client.release();
   }
@@ -1546,7 +1523,7 @@ router.get('/:id/job-titles', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching job titles:', error);
-    res.status(500).json({ error: 'Eroare la preluarea funcțiilor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des fonctions' });
   }
 });
 
@@ -1554,7 +1531,7 @@ router.get('/:id/job-titles', async (req, res) => {
 router.post('/:id/job-titles', async (req, res) => {
   try {
     const { name } = req.body;
-    if (!name) return res.status(400).json({ error: 'Numele funcției este obligatoriu' });
+    if (!name) return res.status(400).json({ error: 'Le nom de la fonction est obligatoire' });
 
     const insertQuery = `
       INSERT INTO qrp_job_titles (tenant_id, name)
@@ -1566,9 +1543,9 @@ router.post('/:id/job-titles', async (req, res) => {
   } catch (error) {
     console.error('Error adding job title:', error);
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Această funcție există deja.' });
+      return res.status(409).json({ error: 'Cette fonction existe déjà.' });
     }
-    res.status(500).json({ error: 'Eroare la adăugarea funcției' });
+    res.status(500).json({ error: 'Erreur lors de l’ajout de la fonction' });
   }
 });
 
@@ -1577,13 +1554,12 @@ router.put('/:id/job-titles/:roleId', async (req, res) => {
   const client = await pool.connect();
   try {
     const { name } = req.body;
-    if (!name) return res.status(400).json({ error: 'Numele funcției este obligatoriu' });
+    if (!name) return res.status(400).json({ error: 'Le nom de la fonction est obligatoire' });
 
     await client.query('BEGIN');
     
-    // Obține numele vechi pentru a-l actualiza și la angajați
     const oldRoleRes = await client.query('SELECT name FROM qrp_job_titles WHERE id = $1 AND tenant_id = $2', [req.params.roleId, req.params.id]);
-    if (oldRoleRes.rows.length === 0) throw new Error('Rolul nu a fost găsit.');
+    if (oldRoleRes.rows.length === 0) throw new Error('Fonction introuvable.');
     const oldName = oldRoleRes.rows[0].name;
 
     const result = await client.query(
@@ -1591,7 +1567,6 @@ router.put('/:id/job-titles/:roleId', async (req, res) => {
       [name, req.params.roleId, req.params.id]
     );
 
-    // Actualizează și angajații
     if (oldName !== name) {
       await client.query(
         'UPDATE qrp_employees SET job_title=$1 WHERE job_title=$2 AND tenant_id=$3',
@@ -1604,7 +1579,7 @@ router.put('/:id/job-titles/:roleId', async (req, res) => {
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error updating job title:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea funcției' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour de la fonction' });
   } finally {
     client.release();
   }
@@ -1619,7 +1594,6 @@ router.delete('/:id/job-titles/:roleId', async (req, res) => {
     const oldRoleRes = await client.query('SELECT name FROM qrp_job_titles WHERE id = $1 AND tenant_id = $2', [req.params.roleId, req.params.id]);
     if (oldRoleRes.rows.length > 0) {
       const oldName = oldRoleRes.rows[0].name;
-      // Lasă angajații fără rol
       await client.query(
         'UPDATE qrp_employees SET job_title=NULL WHERE job_title=$1 AND tenant_id=$2',
         [oldName, req.params.id]
@@ -1632,7 +1606,7 @@ router.delete('/:id/job-titles/:roleId', async (req, res) => {
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error deleting job title:', error);
-    res.status(500).json({ error: 'Eroare la ștergerea funcției' });
+    res.status(500).json({ error: 'Erreur lors de la suppression de la fonction' });
   } finally {
     client.release();
   }
@@ -1645,10 +1619,10 @@ router.post('/:id/employees/:empId/reset-pin', async (req, res) => {
       'UPDATE qrp_employees SET pin_code = $1, pin_reset_requested = FALSE WHERE id = $2 AND tenant_id = $3',
       [newPin, req.params.empId, req.params.id]
     );
-    res.json({ success: true, newPin, message: 'PIN resetat cu succes.' });
+    res.json({ success: true, newPin, message: 'Code PIN réinitialisé avec succès.' });
   } catch (err) {
     console.error('Error resetting pin:', err);
-    res.status(500).json({ error: 'Eroare la resetarea PIN-ului' });
+    res.status(500).json({ error: 'Erreur lors de la réinitialisation du PIN' });
   }
 });
 
@@ -1748,14 +1722,14 @@ router.put('/:id/employees/:empId', upload.fields([{ name: 'avatar', maxCount: 1
     }
   } catch (error) {
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Acest CNP este deja înregistrat la acest Punct de Lucru / Companie.' });
+      return res.status(409).json({ error: 'Ce numéro NISS / identifiant national est déjà enregistré pour ce site / cette entreprise.' });
     }
     console.error('Error updating employee:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea angajatului' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour de l’employé' });
   }
 });
 
-// DELETE /api/tenants/:id/employees/:empId (Arhivare angajat / Soft Delete)
+// DELETE /api/tenants/:id/employees/:empId (Archivage)
 router.delete('/:id/employees/:empId', async (req, res) => {
   try {
     await pool.query(
@@ -1765,22 +1739,22 @@ router.delete('/:id/employees/:empId', async (req, res) => {
 
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [req.params.empId, 'ARHIVARE', 'Angajatul a fost mutat in arhiva.']
+      [req.params.empId, 'ARHIVARE', 'Employé archivé.']
     );
 
-    res.json({ success: true, message: 'Angajatul a fost arhivat cu succes.' });
+    res.json({ success: true, message: 'Employé archivé avec succès.' });
   } catch (error) {
     console.error('Error archiving employee:', error);
-    res.status(500).json({ error: 'Eroare la arhivarea angajatului' });
+    res.status(500).json({ error: 'Erreur lors de l’archivage de l’employé' });
   }
 });
 
-// POST /api/tenants/:id/employees/bulk-delete (Arhivare în masă)
+// POST /api/tenants/:id/employees/bulk-delete (Archivage groupé)
 router.post('/:id/employees/bulk-delete', async (req, res) => {
   try {
     const { ids } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'Niciun angajat selectat' });
+      return res.status(400).json({ error: 'Aucun employé sélectionné' });
     }
     await pool.query(
       'UPDATE qrp_employees SET is_archived = TRUE, archived_at = NOW() WHERE tenant_id = $1 AND id = ANY($2::int[])',
@@ -1790,18 +1764,18 @@ router.post('/:id/employees/bulk-delete', async (req, res) => {
     for (const empId of ids) {
       await pool.query(
         'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-        [empId, 'ARHIVARE', 'Angajatul a fost mutat in arhiva (actiune colectiva).']
+        [empId, 'ARHIVARE', 'Employé archivé (action groupée).']
       );
     }
 
-    res.json({ success: true, count: ids.length, message: `${ids.length} angajați au fost arhivați.` });
+    res.json({ success: true, count: ids.length, message: `${ids.length} employé(s) archivé(s).` });
   } catch (error) {
     console.error('Error in bulk archive employees:', error);
-    res.status(500).json({ error: 'Eroare la arhivarea în masă a angajaților' });
+    res.status(500).json({ error: 'Erreur lors de l’archivage groupé des employés' });
   }
 });
 
-// POST /api/tenants/:id/employees/:empId/restore (Restaurare din arhivă)
+// POST /api/tenants/:id/employees/:empId/restore (Restauration)
 router.post('/:id/employees/:empId/restore', async (req, res) => {
   try {
     await pool.query(
@@ -1811,22 +1785,22 @@ router.post('/:id/employees/:empId/restore', async (req, res) => {
 
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [req.params.empId, 'RESTAURARE', 'Angajatul a fost reactivat din arhiva.']
+      [req.params.empId, 'RESTAURARE', 'Employé réactivé depuis les archives.']
     );
 
-    res.json({ success: true, message: 'Angajatul a fost reactivat cu succes.' });
+    res.json({ success: true, message: 'Employé réactivé avec succès.' });
   } catch (error) {
     console.error('Error restoring employee:', error);
-    res.status(500).json({ error: 'Eroare la restaurarea angajatului' });
+    res.status(500).json({ error: 'Erreur lors de la restauration de l’employé' });
   }
 });
 
-// POST /api/tenants/:id/employees/bulk-restore (Restaurare în masă din arhivă)
+// POST /api/tenants/:id/employees/bulk-restore
 router.post('/:id/employees/bulk-restore', async (req, res) => {
   try {
     const { ids } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'Niciun angajat selectat' });
+      return res.status(400).json({ error: 'Aucun employé sélectionné' });
     }
     await pool.query(
       'UPDATE qrp_employees SET is_archived = FALSE, archived_at = NULL WHERE tenant_id = $1 AND id = ANY($2::int[])',
@@ -1836,14 +1810,14 @@ router.post('/:id/employees/bulk-restore', async (req, res) => {
     for (const empId of ids) {
       await pool.query(
         'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-        [empId, 'RESTAURARE', 'Angajatul a fost reactivat din arhiva (actiune colectiva).']
+        [empId, 'RESTAURARE', 'Employé réactivé depuis les archives (action groupée).']
       );
     }
 
-    res.json({ success: true, count: ids.length, message: `${ids.length} angajați au fost reactivați.` });
+    res.json({ success: true, count: ids.length, message: `${ids.length} employé(s) réactivé(s).` });
   } catch (error) {
     console.error('Error in bulk restore employees:', error);
-    res.status(500).json({ error: 'Eroare la reactivarea în masă a angajaților' });
+    res.status(500).json({ error: 'Erreur lors de la réactivation groupée des employés' });
   }
 });
 
@@ -1852,7 +1826,7 @@ router.post('/:id/employees/bulk-update', async (req, res) => {
   try {
     const { ids, job_title, location_id, update_job_title, update_location } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ error: 'Niciun angajat selectat' });
+      return res.status(400).json({ error: 'Aucun employé sélectionné' });
     }
 
     const updates = [];
@@ -1869,7 +1843,7 @@ router.post('/:id/employees/bulk-update', async (req, res) => {
     }
 
     if (updates.length === 0) {
-      return res.status(400).json({ error: 'Niciun câmp selectat pentru actualizare' });
+      return res.status(400).json({ error: 'Aucun champ sélectionné pour la mise à jour' });
     }
 
     const query = `
@@ -1882,7 +1856,7 @@ router.post('/:id/employees/bulk-update', async (req, res) => {
     res.json({ success: true, count: ids.length });
   } catch (error) {
     console.error('Error in bulk update employees:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea în masă a angajaților' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour groupée des employés' });
   }
 });
 
@@ -1894,7 +1868,7 @@ router.get('/:id/locations', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching locations:', error);
-    res.status(500).json({ error: 'Eroare la preluarea locațiilor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des sites' });
   }
 });
 
@@ -1905,12 +1879,11 @@ router.post('/:id/locations', async (req, res) => {
       'INSERT INTO qrp_locations (tenant_id, name, address, latitude, longitude, radius, qr_mode) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
       [req.params.id, name, address, latitude || null, longitude || null, radius || 100, qr_mode || 'DYNAMIC']
     );
-    // Keep qrp_sites in sync
     await pool.query('UPDATE qrp_sites SET name = $1 WHERE tenant_id = $2', [name, req.params.id]).catch(() => {});
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating location:', error);
-    res.status(500).json({ error: 'Eroare la creare' });
+    res.status(500).json({ error: 'Erreur lors de la création du site' });
   }
 });
 
@@ -1921,13 +1894,12 @@ router.put('/:id/locations/:locId', async (req, res) => {
       'UPDATE qrp_locations SET name=$1, address=$2, latitude=$3, longitude=$4, radius=$5, qr_mode=$8 WHERE id=$6 AND tenant_id=$7 RETURNING *',
       [name, address, latitude || null, longitude || null, radius || 100, req.params.locId, req.params.id, qr_mode || 'DYNAMIC']
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Locație negăsită' });
-    // Keep qrp_sites in sync
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Site introuvable' });
     await pool.query('UPDATE qrp_sites SET name = $1 WHERE tenant_id = $2', [name, req.params.id]).catch(() => {});
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error updating location:', error);
-    res.status(500).json({ error: 'Eroare la actualizare' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du site' });
   }
 });
 
@@ -1937,7 +1909,7 @@ router.delete('/:id/locations/:locId', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting location:', error);
-    res.status(500).json({ error: 'Eroare la ștergere' });
+    res.status(500).json({ error: 'Erreur lors de la suppression du site' });
   }
 });
 
@@ -1954,7 +1926,7 @@ router.get('/:id/kiosks', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching kiosks:', error);
-    res.status(500).json({ error: 'Eroare la preluarea kiosk-urilor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des bornes Kiosk' });
   }
 });
 
@@ -1963,12 +1935,12 @@ router.post('/:id/kiosks', async (req, res) => {
     const { name, location_id, kiosk_pin, kiosk_show_photo, kiosk_orientation, kiosk_timer_color, kiosk_bg_color, kiosk_logo_bg, kiosk_logo_size, kiosk_logo_position, kiosk_logo_x, kiosk_logo_y, kiosk_timer_bg_color, kiosk_title, kiosk_subtitle, kiosk_show_logo_bg, kiosk_show_timer_bg } = req.body;
     const result = await pool.query(
       'INSERT INTO qrp_kiosks (tenant_id, location_id, name, kiosk_pin, kiosk_show_photo, kiosk_orientation, kiosk_timer_color, kiosk_bg_color, kiosk_logo_bg, kiosk_logo_size, kiosk_logo_position, kiosk_logo_x, kiosk_logo_y, kiosk_timer_bg_color, kiosk_title, kiosk_subtitle, kiosk_show_logo_bg, kiosk_show_timer_bg) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING *',
-      [req.params.id, location_id, name, kiosk_pin || null, kiosk_show_photo !== undefined ? kiosk_show_photo : true, kiosk_orientation || 'horizontal', kiosk_timer_color || null, kiosk_bg_color || null, kiosk_logo_bg || null, kiosk_logo_size || 1, kiosk_logo_position || 'top-left', kiosk_logo_x || 5, kiosk_logo_y || 5, kiosk_timer_bg_color || null, kiosk_title || 'Pontaj Digital', kiosk_subtitle || 'Deschide camera telefonului și scanează codul QR pentru a înregistra ora de venire sau plecare.', kiosk_show_logo_bg !== undefined ? kiosk_show_logo_bg : true, kiosk_show_timer_bg !== undefined ? kiosk_show_timer_bg : true]
+      [req.params.id, location_id, name, kiosk_pin || null, kiosk_show_photo !== undefined ? kiosk_show_photo : true, kiosk_orientation || 'horizontal', kiosk_timer_color || null, kiosk_bg_color || null, kiosk_logo_bg || null, kiosk_logo_size || 1, kiosk_logo_position || 'top-left', kiosk_logo_x || 5, kiosk_logo_y || 5, kiosk_timer_bg_color || null, kiosk_title || 'Pointage Digital', kiosk_subtitle || 'Ouvrez l’appareil photo de votre téléphone et scannez le QR code pour enregistrer votre arrivée ou départ.', kiosk_show_logo_bg !== undefined ? kiosk_show_logo_bg : true, kiosk_show_timer_bg !== undefined ? kiosk_show_timer_bg : true]
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating kiosk:', error);
-    res.status(500).json({ error: 'Eroare la creare kiosk' });
+    res.status(500).json({ error: 'Erreur lors de la création du Kiosk' });
   }
 });
 
@@ -1977,13 +1949,13 @@ router.put('/:id/kiosks/:kioskId', async (req, res) => {
     const { name, location_id, kiosk_pin, kiosk_show_photo, kiosk_orientation, kiosk_timer_color, kiosk_bg_color, kiosk_logo_bg, kiosk_logo_size, kiosk_logo_position, kiosk_logo_x, kiosk_logo_y, kiosk_timer_bg_color, kiosk_title, kiosk_subtitle, kiosk_show_logo_bg, kiosk_show_timer_bg } = req.body;
     const result = await pool.query(
       'UPDATE qrp_kiosks SET name=$1, location_id=$2, kiosk_pin=$3, kiosk_show_photo=$4, kiosk_orientation=$5, kiosk_timer_color=$6, kiosk_bg_color=$7, kiosk_logo_bg=$8, kiosk_logo_size=$9, kiosk_logo_position=$10, kiosk_timer_bg_color=$11, kiosk_title=$12, kiosk_subtitle=$13, kiosk_show_logo_bg=$14, kiosk_show_timer_bg=$15, kiosk_logo_x=$18, kiosk_logo_y=$19 WHERE id=$16 AND tenant_id=$17 RETURNING *',
-      [name, location_id, kiosk_pin || null, kiosk_show_photo !== undefined ? kiosk_show_photo : true, kiosk_orientation || 'horizontal', kiosk_timer_color || null, kiosk_bg_color || null, kiosk_logo_bg || null, kiosk_logo_size || 1, kiosk_logo_position || 'top-left', kiosk_timer_bg_color || null, kiosk_title || 'Pontaj Digital', kiosk_subtitle || 'Deschide camera telefonului și scanează codul QR pentru a înregistra ora de venire sau plecare.', kiosk_show_logo_bg !== undefined ? kiosk_show_logo_bg : true, kiosk_show_timer_bg !== undefined ? kiosk_show_timer_bg : true, req.params.kioskId, req.params.id, kiosk_logo_x !== undefined ? kiosk_logo_x : 5, kiosk_logo_y !== undefined ? kiosk_logo_y : 5]
+      [name, location_id, kiosk_pin || null, kiosk_show_photo !== undefined ? kiosk_show_photo : true, kiosk_orientation || 'horizontal', kiosk_timer_color || null, kiosk_bg_color || null, kiosk_logo_bg || null, kiosk_logo_size || 1, kiosk_logo_position || 'top-left', kiosk_timer_bg_color || null, kiosk_title || 'Pointage Digital', kiosk_subtitle || 'Ouvrez l’appareil photo de votre téléphone et scannez le QR code pour enregistrer votre arrivée ou départ.', kiosk_show_logo_bg !== undefined ? kiosk_show_logo_bg : true, kiosk_show_timer_bg !== undefined ? kiosk_show_timer_bg : true, req.params.kioskId, req.params.id, kiosk_logo_x !== undefined ? kiosk_logo_x : 5, kiosk_logo_y !== undefined ? kiosk_logo_y : 5]
     );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Kiosk not found' });
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Kiosk introuvable' });
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error updating kiosk:', error);
-    res.status(500).json({ error: 'Eroare la actualizare kiosk' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du Kiosk' });
   }
 });
 
@@ -1993,7 +1965,7 @@ router.delete('/:id/kiosks/:kioskId', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting kiosk:', error);
-    res.status(500).json({ error: 'Eroare la ștergere kiosk' });
+    res.status(500).json({ error: 'Erreur lors de la suppression du Kiosk' });
   }
 });
 
@@ -2004,7 +1976,7 @@ router.post('/:id/kiosks/:kioskId/auth_kiosk', async (req, res) => {
       'SELECT kiosk_pin, kiosk_orientation, location_id, kiosk_timer_color, kiosk_bg_color, kiosk_logo_bg, kiosk_logo_size, kiosk_logo_x, kiosk_logo_y, kiosk_timer_bg_color, kiosk_title, kiosk_subtitle, kiosk_show_logo_bg, kiosk_show_timer_bg FROM qrp_kiosks WHERE id=$1 AND tenant_id=$2',
       [req.params.kioskId, req.params.id]
     );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Kiosk inexistent' });
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Kiosk introuvable' });
     
     const dbPin = result.rows[0].kiosk_pin;
     const orientation = result.rows[0].kiosk_orientation || 'horizontal';
@@ -2021,15 +1993,14 @@ router.post('/:id/kiosks/:kioskId/auth_kiosk', async (req, res) => {
       logo_y: result.rows[0].kiosk_logo_y
     };
     const content = {
-      title: result.rows[0].kiosk_title || 'Pontaj Digital',
-      subtitle: result.rows[0].kiosk_subtitle || 'Deschide camera telefonului și scanează codul QR pentru a înregistra ora de venire sau plecare.'
+      title: result.rows[0].kiosk_title || 'Pointage Digital',
+      subtitle: result.rows[0].kiosk_subtitle || 'Ouvrez l’appareil photo de votre téléphone et scannez le QR code pour enregistrer votre arrivée ou départ.'
     };
     
-    // Kiosk display configuration is always returned so the live punch display never gets locked on reload
-    return res.json({ success: true, message: 'Autorizat', orientation, locationId, colors, content });
+    return res.json({ success: true, message: 'Autorisé', orientation, locationId, colors, content });
   } catch (error) {
     console.error('Error authenticating kiosk:', error);
-    res.status(500).json({ error: 'Eroare la autentificare' });
+    res.status(500).json({ error: 'Erreur lors de l’authentification' });
   }
 });
 
@@ -2043,11 +2014,11 @@ router.get('/:id/employees/:empId', async (req, res) => {
       WHERE e.id = $1 AND e.tenant_id = $2
     `;
     const result = await pool.query(query, [req.params.empId, req.params.id]);
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Angajat negăsit' });
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Employé introuvable' });
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error fetching employee:', error);
-    res.status(500).json({ error: 'Eroare preluare angajat' });
+    res.status(500).json({ error: 'Erreur lors du chargement de l’employé' });
   }
 });
 
@@ -2063,21 +2034,21 @@ router.get('/:id/employees/:empId/history', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching history:', error);
-    res.status(500).json({ error: 'Eroare istoric' });
+    res.status(500).json({ error: 'Erreur lors du chargement de l’historique' });
   }
 });
 
 // POST /api/tenants/:id/employees/:empId/avatar
 router.post('/:id/employees/:empId/avatar', upload.single('avatar'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Niciun fișier selectat.' });
+    if (!req.file) return res.status(400).json({ error: 'Aucun fichier sélectionné.' });
     const avatarPath = await uploadToSupabase(req.file, 'avatars');
     
     await pool.query('UPDATE qrp_employees SET avatar_path = $1 WHERE id = $2', [avatarPath, req.params.empId]);
     res.json({ success: true, avatar_path: avatarPath });
   } catch (err) {
-    console.error('Eroare upload avatar:', err);
-    res.status(500).json({ error: 'Eroare upload avatar' });
+    console.error('Erreur upload avatar:', err);
+    res.status(500).json({ error: 'Erreur lors du téléversement de l’avatar' });
   }
 });
 
@@ -2088,14 +2059,14 @@ router.get('/:id/employees/:empId/documents', async (req, res) => {
     res.json(result.rows);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare preluare documente' });
+    res.status(500).json({ error: 'Erreur lors du chargement des documents' });
   }
 });
 
 // POST /api/tenants/:id/employees/:empId/documents
 router.post('/:id/employees/:empId/documents', upload.single('document'), async (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Niciun document selectat.' });
+    if (!req.file) return res.status(400).json({ error: 'Aucun document sélectionné.' });
     
     const filePath = await uploadToSupabase(req.file, 'documents');
     const fileName = req.body.file_name || req.file.originalname;
@@ -2107,7 +2078,7 @@ router.post('/:id/employees/:empId/documents', upload.single('document'), async 
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare upload document' });
+    res.status(500).json({ error: 'Erreur lors du téléversement du document' });
   }
 });
 
@@ -2118,11 +2089,11 @@ router.delete('/:id/employees/:empId/documents/:docId', async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Eroare stergere document' });
+    res.status(500).json({ error: 'Erreur lors de la suppression du document' });
   }
 });
 
-// PUT /api/tenants/:id/status - Modificare manuală status tenant (ACTIVE, DEMO, SUSPENDED)
+// PUT /api/tenants/:id/status
 router.put('/:id/status', async (req, res) => {
   try {
     const { id } = req.params;
@@ -2130,12 +2101,12 @@ router.put('/:id/status', async (req, res) => {
 
     const allowed = ['ACTIVE', 'DEMO', 'SUSPENDED'];
     if (!status || !allowed.includes(status)) {
-      return res.status(400).json({ error: 'Status invalid. Valori permise: ACTIVE, DEMO, SUSPENDED' });
+      return res.status(400).json({ error: 'Statut invalide. Valeurs autorisées : ACTIVE, DEMO, SUSPENDED' });
     }
 
     const check = await pool.query('SELECT id, name, subscription_status, demo_expires_at FROM qrp_tenants WHERE id = $1', [id]);
     if (check.rows.length === 0) {
-      return res.status(404).json({ error: 'Compania nu a fost găsită.' });
+      return res.status(404).json({ error: 'Entreprise introuvable.' });
     }
 
     const tenant = check.rows[0];
@@ -2154,12 +2125,12 @@ router.put('/:id/status', async (req, res) => {
 
     res.json({
       success: true,
-      message: `Statusul companiei ${tenant.name} a fost actualizat la ${status}.`,
+      message: `Le statut de l’entreprise ${tenant.name} a été mis à jour sur ${status}.`,
       tenant: updateRes.rows[0]
     });
   } catch (err) {
-    console.error('Eroare actualizare status tenant:', err);
-    res.status(500).json({ error: 'Eroare la actualizarea statusului companiei.' });
+    console.error('Erreur mise à jour statut entreprise:', err);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du statut de l’entreprise.' });
   }
 });
 

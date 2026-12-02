@@ -5,7 +5,76 @@ import { useTranslation } from '../utils/i18n.jsx';
 const APP_DEFAULT_LOGO = '/logo_default_tenant.png';
 
 export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateTenant }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const S = {
+    fr: {
+      errUploadLogo: 'Erreur lors de l’envoi du logo.',
+      errUploadBg: 'Erreur lors de l’envoi de l’image d’arrière-plan.',
+      errSave: 'Erreur lors de l’enregistrement des paramètres.',
+      subdomainTitle: 'Adresse dédiée Portail & Kiosk',
+      subdomainDesc: 'Le domaine unique de votre entreprise pour le pointage',
+      activeBadge: 'ACTIF',
+      copyTitle: 'Copier l’adresse dans le presse-papiers',
+      copied: 'Copié !',
+      copy: 'Copier',
+      open: 'Ouvrir',
+      defaultBadge: 'Par défaut (QR Time)',
+      officialActive: 'Logo officiel actif',
+      officialDesc: 'Votre logo est affiché dans le tableau de bord, sur l’écran kiosk et dans les e-mails.',
+      defaultDesc: 'Les nouveaux comptes utilisent le logo de l’application. Vous pouvez importer votre logo à tout moment.',
+      logoPlaceholder: 'https://entreprise.be/logo.png ou importez un fichier ci-dessus'
+    },
+    nl: {
+      errUploadLogo: 'Fout bij het uploaden van het logo.',
+      errUploadBg: 'Fout bij het uploaden van de achtergrondafbeelding.',
+      errSave: 'Fout bij het opslaan van de instellingen.',
+      subdomainTitle: 'Speciaal Portaal- & Kioskadres',
+      subdomainDesc: 'Het unieke domein van uw bedrijf voor tijdregistratie',
+      activeBadge: 'ACTIEF',
+      copyTitle: 'Adres kopiëren naar klembord',
+      copied: 'Gekopieerd!',
+      copy: 'Kopiëren',
+      open: 'Openen',
+      defaultBadge: 'Standaard (QR Time)',
+      officialActive: 'Officieel logo actief',
+      officialDesc: 'Uw logo wordt weergegeven in het dashboard, op het kioskbord en in e-mails.',
+      defaultDesc: 'Nieuwe accounts gebruiken het applicatielogo. U kunt op elk moment uw officiële bedrijfslogo uploaden.',
+      logoPlaceholder: 'https://bedrijf.be/logo.png of upload hierboven een bestand'
+    },
+    en: {
+      errUploadLogo: 'Error uploading logo.',
+      errUploadBg: 'Error uploading background image.',
+      errSave: 'Error saving settings.',
+      subdomainTitle: 'Dedicated Portal & Kiosk URL',
+      subdomainDesc: 'Your company’s dedicated time tracking domain',
+      activeBadge: 'ACTIVE',
+      copyTitle: 'Copy URL to clipboard',
+      copied: 'Copied!',
+      copy: 'Copy',
+      open: 'Open',
+      defaultBadge: 'Default (QR Time)',
+      officialActive: 'Official logo active',
+      officialDesc: 'Your logo is displayed on the dashboard, kiosk screen, and outgoing emails.',
+      defaultDesc: 'New workspaces start with the default app logo. You can upload your company logo at any time.',
+      logoPlaceholder: 'https://company.be/logo.png or upload a file above'
+    }
+  }[language] || {
+    errUploadLogo: 'Erreur lors de l’envoi du logo.',
+    errUploadBg: 'Erreur lors de l’envoi de l’image d’arrière-plan.',
+    errSave: 'Erreur lors de l’enregistrement des paramètres.',
+    subdomainTitle: 'Adresse dédiée Portail & Kiosk',
+    subdomainDesc: 'Le domaine unique de votre entreprise pour le pointage',
+    activeBadge: 'ACTIF',
+    copyTitle: 'Copier l’adresse dans le presse-papiers',
+    copied: 'Copié !',
+    copy: 'Copier',
+    open: 'Ouvrir',
+    defaultBadge: 'Par défaut (QR Time)',
+    officialActive: 'Logo officiel actif',
+    officialDesc: 'Votre logo est affiché dans le tableau de bord, sur l’écran kiosk et dans les e-mails.',
+    defaultDesc: 'Les nouveaux comptes utilisent le logo de l’application. Vous pouvez importer votre logo à tout moment.',
+    logoPlaceholder: 'https://entreprise.be/logo.png ou importez un fichier ci-dessus'
+  };
   const [logoUrl, setLogoUrl] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [allowEmployeePortal, setAllowEmployeePortal] = useState(true);
@@ -29,6 +98,15 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
       setSuccess(false);
     }
   }, [tenant, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && typeof onClose === 'function') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -57,7 +135,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Eroare la încărcarea logo-ului.');
+      if (!res.ok) throw new Error(data.error || S.errUploadLogo);
 
       setLogoUrl(data.url);
     } catch (err) {
@@ -84,7 +162,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Eroare la încărcarea imaginii de fundal.');
+      if (!res.ok) throw new Error(data.error || S.errUploadBg);
 
       setPortalBgImageUrl(data.url);
     } catch (err) {
@@ -115,7 +193,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Eroare la salvarea setărilor.');
+      if (!res.ok) throw new Error(data.error || S.errSave);
 
       setSuccess(true);
       if (onUpdateTenant) {
@@ -131,19 +209,22 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
     }
   };
 
-  const themeColor = tenant?.theme_color || '#ec094d';
+  const themeColor = tenant?.theme_color || '#18181B';
   const hasCustomLogo = Boolean(logoUrl && logoUrl !== APP_DEFAULT_LOGO);
   const previewLogoSrc = hasCustomLogo
     ? (logoUrl.startsWith('/uploads') ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${logoUrl}` : logoUrl)
     : APP_DEFAULT_LOGO;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-sheet-backdrop animate-in fade-in duration-200 overscroll-contain"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+    >
+      <div className="ui-sheet max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh] overscroll-contain">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-[var(--ui-separator)] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-md" style={{ backgroundColor: themeColor }}>
+            <div className="w-10 h-10 rounded-2xl flex items-center justify-center ui-accent-solid">
               <Settings size={20} />
             </div>
             <div>
@@ -152,7 +233,9 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label={t('close')}
             className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             title={t('close')}
           >
@@ -161,7 +244,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSave} className="p-6 space-y-6 overflow-y-auto">
+        <form onSubmit={handleSave} className="p-6 space-y-6 overflow-y-auto overscroll-contain">
           {error && (
             <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-2xl flex items-center gap-3 text-rose-700 dark:text-rose-400 text-xs font-semibold">
               <AlertCircle size={18} className="shrink-0" />
@@ -178,52 +261,52 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
 
           {/* Adresă Dedicată Subdomeniu */}
           {tenant?.subdomain && (
-            <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20 space-y-3">
+            <div className="p-4 ui-inset-card space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl ui-accent-badge flex items-center justify-center shrink-0">
                     <Globe size={18} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">Adresă Dedicată Portal & Kiosk</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Domeniul unic al companiei tale pentru pontaj</p>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">{S.subdomainTitle}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{S.subdomainDesc}</p>
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
-                  ACTIV
+                  {S.activeBadge}
                 </span>
               </div>
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="font-semibold text-xs text-blue-600 dark:text-blue-400 flex-1 truncate select-all px-2">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-[var(--ui-separator)]">
+                <span className="font-semibold text-xs ui-accent-text flex-1 truncate select-all px-2">
                   https://{tenant.subdomain}.qrtime.be
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="px-3 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                  title="Copiază adresa în clipboard"
+                  className="px-3 h-8 rounded-full ui-btn-secondary text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  title={S.copyTitle}
                 >
                   {copiedLink ? <CheckCheck size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                  <span>{copiedLink ? 'Copiat!' : 'Copiază'}</span>
+                  <span>{copiedLink ? S.copied : S.copy}</span>
                 </button>
                 <a
                   href={`https://${tenant.subdomain}.qrtime.be`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-3 h-8 ui-btn-primary text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ExternalLink size={12} />
-                  <span>Deschide</span>
+                  <span>{S.open}</span>
                 </a>
               </div>
             </div>
           )}
 
           {/* 0. Logo Companie (Default App Logo sau Personalizat) */}
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-4">
+          <div className="p-4 ui-inset-card space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl ui-accent-badge flex items-center justify-center shrink-0 mt-0.5">
                   <Building2 size={18} />
                 </div>
                 <div>
@@ -234,8 +317,8 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
                         {t('customLogoActive')}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
-                        Implicit (QR Time)
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full ui-accent-badge whitespace-nowrap shrink-0">
+                        {S.defaultBadge}
                       </span>
                     )}
                   </div>
@@ -275,12 +358,12 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
 
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  {hasCustomLogo ? 'Logo oficial activ' : t('defaultAppLogoNote')}
+                  {hasCustomLogo ? S.officialActive : t('defaultAppLogoNote')}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed">
                   {hasCustomLogo 
-                    ? 'Logo-ul tău este afișat în panou, pe ecranul kiosk și în email-uri.' 
-                    : 'Tenanții noi folosesc logo-ul aplicației. Poți încărca oricând logo-ul oficial al firmei tale.'}
+                    ? S.officialDesc
+                    : S.defaultDesc}
                 </p>
               </div>
 
@@ -309,8 +392,8 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
                 type="text"
                 value={logoUrl}
                 onChange={(e) => setLogoUrl(e.target.value)}
-                placeholder="https://site.ro/logo.png sau încarcă fișier de sus"
-                className="w-full px-3.5 h-9 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-xs"
+                placeholder={S.logoPlaceholder}
+                className="w-full px-3.5 h-10 text-base sm:text-xs rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-xs"
               />
             </div>
           </div>
@@ -319,7 +402,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
           <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="ui-accent-badge w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5">
                   <Smartphone size={18} />
                 </div>
                 <div>
@@ -448,12 +531,12 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
                 <div className="flex items-center gap-3">
                   <label 
                     className="relative flex items-center justify-center w-10 h-10 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-sm cursor-pointer shrink-0 overflow-hidden transition-transform hover:scale-105 active:scale-95 ring-2 ring-transparent hover:ring-primary-500/20"
-                    style={{ backgroundColor: portalBgColor || '#020617' }}
+                    style={{ backgroundColor: portalBgColor || '#0C0C0E' }}
                     title={t('bgColorHelp')}
                   >
                     <input 
                       type="color" 
-                      value={portalBgColor || '#020617'} 
+                      value={portalBgColor || '#0C0C0E'} 
                       onChange={(e) => setPortalBgColor(e.target.value)}
                       className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                     />
@@ -462,7 +545,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
                     type="text" 
                     value={portalBgColor} 
                     onChange={(e) => setPortalBgColor(e.target.value)}
-                    placeholder="#020617"
+                    placeholder="#0C0C0E"
                     className="w-32 px-3 h-10 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white uppercase font-bold text-center focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-xs"
                   />
                   <span className="text-[11px] text-slate-400 dark:text-slate-500">
@@ -474,19 +557,18 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-4 flex items-center justify-end gap-3 border-t border-[var(--ui-separator)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 h-11 rounded-full text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-bold text-xs transition-colors cursor-pointer"
+              className="px-5 h-11 ui-btn-secondary font-bold text-xs cursor-pointer"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-7 h-11 rounded-full text-white font-bold text-xs uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-              style={{ backgroundColor: themeColor }}
+              className="px-7 h-11 ui-btn-primary font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
               {t('save')}

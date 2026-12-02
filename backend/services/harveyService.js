@@ -1,37 +1,51 @@
 const db = require('../db');
 const emailService = require('./emailService');
+const {
+  filterCompliantRecipients,
+  buildUnsubscribeUrl,
+  buildLegalFooterHtml,
+  verifyUnsubscribeToken,
+} = require('./harveyCompliance');
 
 /**
  * Serviciul Harvey SDR — Agent autonom de prospectare și vânzări B2B
  */
 
-// Extragere CUI din text sau HTML
+// Extragere TVA/BCE/CUI din text sau HTML
 function extractCuiFromHtml(html) {
   if (!html || typeof html !== 'string') return null;
-  const match = html.match(/(?:CUI|CIF|Cod\s*Fiscal|Cod\s*Unic)[\s:\.\-]*([A-Z]{2})?\s*([0-9]{6,10})\b/i);
+  const match = html.match(/(?:TVA|BTW|BCE|KBO|CUI|CIF|Cod\s*Fiscal|Cod\s*Unic)[\s:\.\-]*([A-Z]{2})?\s*([0-9\.]{6,12})\b/i);
   if (match && match[2]) {
-    return (match[1] ? match[1].toUpperCase() : 'RO') + match[2];
+    return (match[1] ? match[1].toUpperCase() : 'BE') + match[2].replace(/\./g, '');
   }
   return null;
 }
 
-// Normalizare număr de telefon în format internațional curat (+40 ...)
-function normalizePhoneNumber(rawPhone, country = 'RO') {
+// Normalisation du numéro de téléphone au format international (Belgique +32 par défaut)
+function normalizePhoneNumber(rawPhone, country = 'BE') {
   if (!rawPhone || typeof rawPhone !== 'string') return null;
   let p = rawPhone.trim();
   const digits = p.replace(/\D/g, '');
   if (!digits) return null;
 
-  if (country === 'RO') {
+  const cc = (country || 'BE').toUpperCase();
+  if (cc === 'BE') {
     let clean = digits;
-    if (clean.startsWith('0') && clean.length === 10) {
-      clean = '40' + clean.substring(1);
-    } else if (clean.length === 9) {
-      clean = '40' + clean;
+    if (clean.startsWith('0032')) clean = clean.substring(2);
+    else if (clean.startsWith('0') && (clean.length === 9 || clean.length === 10)) {
+      clean = '32' + clean.substring(1);
     }
-    if (clean.startsWith('40') && clean.length === 11) {
-      return `+${clean.substring(0, 2)} ${clean.substring(2, 5)} ${clean.substring(5, 8)} ${clean.substring(8, 11)}`;
+    if (clean.startsWith('32')) {
+      return `+${clean}`;
     }
+  } else if (cc === 'FR') {
+    let clean = digits;
+    if (clean.startsWith('0') && clean.length === 10) clean = '33' + clean.substring(1);
+    if (clean.startsWith('33')) return `+${clean}`;
+  } else if (cc === 'NL') {
+    let clean = digits;
+    if (clean.startsWith('0') && clean.length === 10) clean = '31' + clean.substring(1);
+    if (clean.startsWith('31')) return `+${clean}`;
   }
 
   if (p.startsWith('+')) return p;
@@ -120,7 +134,7 @@ async function scrapeWebsiteDetails(websiteUrl) {
           redirect: 'follow',
           headers: {
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-            'Accept-Language': 'ro-RO,ro;q=0.9,en-US;q=0.8,en;q=0.7'
+            'Accept-Language': 'fr-BE,fr;q=0.9,nl-BE;q=0.8,en;q=0.7'
           }
         });
         clearTimeout(timeout);
@@ -177,24 +191,10 @@ async function scrapeEmailFromWebsite(websiteUrl) {
   return details.email;
 }
 
-// Detectare automată a limbii locale pe baza orașului, țării sau adresei
+// Détection automatique de la langue locale (Belgique FR/NL par défaut, EN/DE)
 function detectLeadLanguage(city, country, address) {
   const str = `${city || ''} ${country || ''} ${address || ''}`.toLowerCase();
-  if (
-    str.includes('bruxelles') || 
-    str.includes('brussel') || 
-    str.includes('liège') || 
-    str.includes('liege') || 
-    str.includes('namur') || 
-    str.includes('charleroi') || 
-    str.includes('mons') || 
-    str.includes('wallon') ||
-    str.includes('belg') ||
-    str.includes('france') ||
-    str.includes('paris')
-  ) {
-    return 'fr';
-  }
+  // Check explicit Flemish / Dutch cities and regions BEFORE the generic Belgium fallback
   if (
     str.includes('antwerpen') || 
     str.includes('antwerp') || 
@@ -213,6 +213,22 @@ function detectLeadLanguage(city, country, address) {
     return 'nl';
   }
   if (
+    str.includes('bruxelles') || 
+    str.includes('brussel') || 
+    str.includes('liège') || 
+    str.includes('liege') || 
+    str.includes('namur') || 
+    str.includes('charleroi') || 
+    str.includes('mons') || 
+    str.includes('wallon') ||
+    str.includes('belg') ||
+    str.includes('france') ||
+    str.includes('paris') ||
+    str.includes('luxembourg')
+  ) {
+    return 'fr';
+  }
+  if (
     str.includes('deutschland') || 
     str.includes('germany') || 
     str.includes('berlin') || 
@@ -224,32 +240,12 @@ function detectLeadLanguage(city, country, address) {
   ) {
     return 'de';
   }
-  if (
-    str.includes('românia') || 
-    str.includes('romania') || 
-    str.includes('bucurești') || 
-    str.includes('bucuresti') || 
-    str.includes('cluj') || 
-    str.includes('timișoara') || 
-    str.includes('timisoara') || 
-    str.includes('iași') || 
-    str.includes('iasi') || 
-    str.includes('brașov') || 
-    str.includes('brasov') || 
-    str.includes('constanța') || 
-    str.includes('constanta') || 
-    str.includes('craiova') || 
-    str.includes('oradea') || 
-    str.includes('sibiu')
-  ) {
-    return 'ro';
-  }
-  return 'en';
+  return 'fr';
 }
 
-// Generare șablon inteligent de pitch când nu este configurată cheia Anthropic
+// Modèle de repli lorsque la clé Anthropic/Gemini n'est pas configurée
 function generateFallbackPitch({ companyName, industry, city, pitchFocus, language = 'fr', senderName = 'QR Time', senderEmail = 'contact@qrtime.be', senderPhone = '' }) {
-  const lang = (language || 'ro').toLowerCase();
+  const lang = (language || 'fr').toLowerCase();
 
   // FR — Français (Belgique / France)
   if (lang === 'fr') {
@@ -603,134 +599,13 @@ Web: https://qrtime.be`;
     return { subject, body, aiHook: hook };
   }
 
-  // RO — Română (Implicit România)
-  const normInd = (industry || '').toLowerCase();
-  const isAccounting = normInd.includes('contabil') || normInd.includes('saga') || normInd.includes('audit');
-
-  if (isAccounting) {
-    let subject = `Partenariat secrétariat social & pointage QR digital pour vos clients — ${companyName}`;
-    let hook = 'Partenariat cabinets comptables & secrétariats sociaux : export paie 1-Click et commission récurrente de 20%.';
-    let body = `Bună ziua,
-
-Vă propunem un parteneriat prin care eliminați definitiv foile de prezență pe hârtie și pontajele întârziate primite lunar de la clienții ${companyName}: QR Time (qrtime.be).
-
-Ce vă oferim pentru cabinetul dvs.:
-• Export 1-Click pentru salarizare (SD Worx, Liantis, Securex, Partena): atât log de pontaj detaliat, cât și centralizator lunar cu ore normale, ore de noapte, duminici/sărbători și suplimentare calculate automat;
-• Clienții dvs. folosesc o simplă tabletă sau telefon la intrare pentru pontaj QR securizat, rapid și automatizat;
-• Acces gratuit pentru cabinetul dvs. la panoul centralizator + comision recurent de 20% lunar pentru fiecare client activ recomandat.
-
-Condiții pentru clienți:
-• 15 zile test gratuit complet, fără card bancar;
-• Tarif standard Belgia & UE: 9.90 € / angajat / lună;
-• Peste 150 salariați: tarif corporate negociabil;
-• Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-• Echipamente: tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-
-Puteți consulta portalul de parteneriat aici:
-https://qrtime.be/accountant
-
-Dacă doriți activarea unui cont de partener, ne puteți răspunde direct la acest email sau ne puteți contacta telefonic la ${senderPhone}.
-
-Cu respect,
-${senderName || 'Echipa QR Time'}
-Email: ${senderEmail}
-Telefon / WhatsApp: ${senderPhone}
-Web: https://qrtime.be`;
-    return { subject, body, aiHook: hook };
-  }
-
-  let subject = `Pointage digital QR`;
-  let hook = `Evidență exactă a orelor pe tabletă, foi de prezență automate și export direct pentru salarizare / Excel.`;
-  let body = `Bună ziua,
-
-Vă contactez scurt în legătură cu gestionarea prezenței și evidența orelor de muncă pentru echipa ${companyName}.
-
-Pentru a simplifica evidența orelor de muncă și a elimina timpul consumat lunar cu centralizarea manuală a foilor de prezență, vă propunem o soluție simplă prin QR Time:
-
-• Terminal Kiosk pe tabletă la intrare: salariații scanează codul QR dinamic în sub o secundă, fără aparate biometrice costisitoare (soluție cloud, folosiți orice tabletă existentă; tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului);
-• Foaie de prezență digitală automată: înregistrează automat orele exacte de intrare și ieșire, minut cu minut, fără erori;
-• Export structurat pentru secretariat social și Excel: calcul automat pentru orele de zi, de noapte și de weekend.
-
-Condiții comerciale (Belgia & UE):
-• 15 zile test gratuit complet (fără card bancar, fără obligații contractuale);
-• Tarif transparent: 9.90 € / angajat / lună (HTVA);
-• Peste 150 salariați: tarif corporate negociabil;
-• Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-• Echipamente: tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-
-Puteți testa direct platforma sau activa un cont demonstrativ accesând:
-https://qrtime.be
-
-Dacă doriți o scurtă prezentare sau asistență la configurare, ne puteți răspunde direct la acest email sau ne puteți contacta telefonic la ${senderPhone}.
-
-Cu respect,
-${senderName || 'Echipa QR Time'}
-Email: ${senderEmail}
-Telefon / WhatsApp: ${senderPhone}
-Web: https://qrtime.be`;
-
-  if (pitchFocus === 'itm_compliance') {
-    subject = `Pointage digital QR`;
-    hook = 'Evidență exactă a orelor fără foi pe hârtie și fără calcule manuale.';
-    body = `Bună ziua,
-
-Pentru a simplifica evidența orelor de muncă și a scăpa definitiv de foile pe hârtie, vă propunem QR Time pentru echipa ${companyName}:
-• Pontaj securizat pe tabletă sau smartphone cu cod QR dinamic și minut exact;
-• Rapoarte clare generate instant pentru prezența zilnică;
-• Export automat în format CSV și Excel pentru salarizare.
-
-Condiții & Tarifare:
-• 15 zile perioadă de probă gratuită, fără card bancar;
-• Tarif: 9.90 € / angajat / lună;
-• Peste 150 salariați: tarif corporate negociabil;
-• Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-• Echipamente: tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-
-Puteți începe testul gratuit direct aici:
-https://qrtime.be
-
-Pentru detalii suplimentare sau asistență, răspundeți direct la acest email sau ne puteți contacta telefonic la ${senderPhone}.
-
-Cu respect,
-${senderName || 'Echipa QR Time'}
-Email: ${senderEmail}
-Telefon / WhatsApp: ${senderPhone}
-Web: https://qrtime.be`;
-  } else if (pitchFocus === 'kiosk_tableta') {
-    subject = `Pointage digital QR`;
-    hook = 'Transformați orice tabletă într-un terminal inteligent de pontaj cu QR dinamic.';
-    body = `Bună ziua,
-
-Vă propunem transformarea oricărei tablete obișnuite într-un terminal inteligent de pontaj la intrarea în ${companyName}, prin Kiosk QR Time:
-• Angajații scanează codul de pe telefon sau ecran în 2 secunde;
-• Prezența și orele exacte sunt transmise în timp real în panoul de management;
-• Generare automată a foilor de prezență și export direct pentru salarizare / Excel la sfârșit de lună.
-
-Condiții & Tarifare:
-• 15 zile de testare gratuită completă;
-• Tarif: 9.90 € / angajat / lună;
-• Peste 150 salariați: tarif corporate negociabil;
-• Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-• Echipamente: tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-
-Activați contul demonstrativ pe loc:
-https://qrtime.be
-
-Dacă aveți întrebări, ne puteți contacta direct la ${senderPhone} sau puteți răspunde la acest email.
-
-Cu respect,
-${senderName || 'Echipa QR Time'}
-Email: ${senderEmail}
-Telefon / WhatsApp: ${senderPhone}
-Web: https://qrtime.be`;
-  }
-
-  return { subject, body, aiHook: hook };
+  // Repli par défaut : Français (Belgique / UE)
+  return generateFallbackPitch({ companyName, industry, city, pitchFocus, language: 'fr', senderName, senderEmail, senderPhone });
 }
 
-// Apel direct către Claude (Anthropic API) pentru hiper-personalizare multi-limbă
+// Appel direct à Claude (Anthropic API) pour personnalisation multilingue
 async function generateClaudePitch({ companyName, industry, city, website, notes, pitchFocus, language = 'fr', apiKey, senderName = 'QR Time', senderEmail = 'contact@qrtime.be', senderPhone = '' }) {
-  const lang = (language || 'ro').toLowerCase();
+  const lang = (language || 'fr').toLowerCase();
 
   const langDirectives = {
     fr: {
@@ -752,55 +627,46 @@ async function generateClaudePitch({ companyName, industry, city, website, notes
       langName: 'Deutsch',
       brand: 'QR Time (https://qrtime.be)',
       context: 'Deutscher und ostbelgischer Markt. Fokus auf digitale Zeiterfassung per QR-Code und Tablet-Kiosk am Eingang, automatisierte Stundennachweise für das Sozialsekretariat, Rechtssicherheit bei Kontrollen.'
-    },
-    ro: {
-      langName: 'Română',
-      brand: 'QR Time (https://qrtime.be)',
-      context: 'Piața din Belgia & UE. Focus pe pontaj rapid prin QR dinamic și kiosk pe tabletă, eliminarea foilor pe hârtie și export secrétariat social.'
     }
   };
 
-  const directive = langDirectives[lang] || langDirectives.en;
+  const directive = langDirectives[lang] || langDirectives.fr;
 
-  const prompt = `Ești un specialist de elită în vânzări B2B (SDR - Sales Development Representative) pentru "${directive.brand}".
-Limba OBLIGATORIE pentru email este STRICT: ${directive.langName}.
+  const prompt = `You are a senior B2B SDR (Sales Development Representative) for "${directive.brand}".
+REQUIRED output language: STRICTLY ${directive.langName}.
 
-Context specific de piață:
+Market context:
 ${directive.context}
 
-Analizează prospectul:
-- Nume companie: "${companyName}"
-- Industrie/Domeniu: "${industry || 'Nespecificat'}"
-- Oraș/Zonă: "${city || 'Local'}"
-- Website: "${website || 'Nespecificat'}"
-- Cârlig/Focalizare dorită: "${pitchFocus || 'pontaj_digital'}"
-- Notițe suplimentare: "${notes || ''}"
+Prospect profile:
+- Company name: "${companyName}"
+- Industry: "${industry || 'General'}"
+- City / Region: "${city || 'Belgium'}"
+- Website: "${website || 'N/A'}"
+- Angle / Pitch Focus: "${pitchFocus || 'pontaj_digital'}"
+- Additional notes: "${notes || ''}"
 
-Cerințe stricte pentru email:
-1. Limba: Scrie ÎNTREGUL email (subiect, text, cârlig) în ${directive.langName} impecabilă, cu vocabular de afaceri natural și fluid.
-2. Stil: Direct, profesionist, comercial fără bullshit. ESTE STRICT INTERZISĂ folosirea de introduceri de complezență siropoase sau false ("din respect pentru timpul dvs.", "urmărim activitatea dvs.", "ne-am gândit că", etc.). Treci direct la propunerea de valoare.
-3. Lungime: scurt, între 70 și 120 cuvinte.
-4. Structură clară:
-   - Propunerea directă a soluției smart de pontaj QR. Subiectul emailului TREBUIE să fie scurt și curat: "Pointage digital QR". Fără texte lungi.
-   - Condiții comerciale (Belgia & UE):
-     • 15 zile test gratuit complet (fără card bancar, fără obligații contractuale);
-     • Tarif: 9.90 € HTVA / angajat / lună;
-     • Peste 150 salariați: tarif corporate negociabil;
-     • Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-     • Menționează clar că tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-   - Call to action clar: link direct către platformă sau răspuns la email / telefon.
-   - OBLIGATORIU: Semnătură completă la finalul emailului cu:
-     ${senderName}
-     Email: ${senderEmail}
-     Telefon / WhatsApp: ${senderPhone}
-     Web: ${directive.brand}
-5. FĂRĂ caractere emoji! Este strict interzisă folosirea de emoji în text sau în subiect.
+Strict requirements:
+1. Language: Write the ENTIRE email (subject, body, aiHook) in natural business ${directive.langName}.
+2. Style: Direct, professional, B2B value-first without filler clichés.
+3. Length: Concise, between 70 and 120 words.
+4. Commercial terms (Belgium & EU):
+   - 15-day full free trial, no credit card, no commitment;
+   - Pricing: 9.90 € excl. VAT / employee / month (150+ employees: negotiated corporate plan);
+   - Legal & GDPR compliance: Art. 28 GDPR DPA included, EU hosting, non-invasive (no biometrics);
+   - Hardware: 100% cloud software on any existing tablet or smartphone (hardware not supplied).
+5. Full signature:
+   ${senderName}
+   Email: ${senderEmail}
+   Phone / WhatsApp: ${senderPhone}
+   Web: ${directive.brand}
+6. NEVER include emojis in the subject or body.
 
-Răspunde STRICT cu un obiect JSON valid, fără alte comentarii sau blocuri markdown (nu adăuga \`\`\`json):
+Reply STRICTLY with a valid JSON object (no markdown fences):
 {
-  "aiHook": "1 frază scurtă care explică unghiul de atac ales pentru această firmă (în ${directive.langName})",
-  "subject": "subiect natural și scurt (max 7-8 cuvinte, în ${directive.langName})",
-  "body": "corpul complet al emailului în ${directive.langName}, semnat la final cu datele de contact complete (${senderName}, Email: ${senderEmail}, Telefon: ${senderPhone}, ${directive.brand})"
+  "aiHook": "1 short sentence explaining the angle chosen (in ${directive.langName})",
+  "subject": "clean short subject line (max 7 words, in ${directive.langName})",
+  "body": "full email body in ${directive.langName} with signature"
 }`;
 
   try {
@@ -844,7 +710,7 @@ Răspunde STRICT cu un obiect JSON valid, fără alte comentarii sau blocuri mar
 
 // Apel direct către Google Gemini (Gemini 3.5 Flash) pentru hiper-personalizare multi-limbă
 async function generateGeminiPitch({ companyName, industry, city, website, notes, pitchFocus, language = 'fr', apiKey, senderName = 'QR Time', senderEmail = 'contact@qrtime.be', senderPhone = '' }) {
-  const lang = (language || 'ro').toLowerCase();
+  const lang = (language || 'fr').toLowerCase();
 
   const langDirectives = {
     fr: {
@@ -866,55 +732,46 @@ async function generateGeminiPitch({ companyName, industry, city, website, notes
       langName: 'Deutsch',
       brand: 'QR Time (https://qrtime.be)',
       context: 'Deutscher und ostbelgischer Markt. Fokus auf digitale Zeiterfassung per QR-Code und Tablet-Kiosk am Eingang, automatisierte Stundennachweise für das Sozialsekretariat, Rechtssicherheit bei Kontrollen.'
-    },
-    ro: {
-      langName: 'Română',
-      brand: 'QR Time (https://qrtime.be)',
-      context: 'Piața din Belgia & UE. Focus pe pontaj rapid prin QR dinamic și kiosk pe tabletă, eliminarea foilor pe hârtie și export secrétariat social.'
     }
   };
 
-  const directive = langDirectives[lang] || langDirectives.en;
+  const directive = langDirectives[lang] || langDirectives.fr;
 
-  const prompt = `Ești un specialist de elită în vânzări B2B (SDR - Sales Development Representative) pentru "${directive.brand}".
-Limba OBLIGATORIE pentru email este STRICT: ${directive.langName}.
+  const prompt = `You are a senior B2B SDR (Sales Development Representative) for "${directive.brand}".
+REQUIRED output language: STRICTLY ${directive.langName}.
 
-Context specific de piață:
+Market context:
 ${directive.context}
 
-Analizează prospectul:
-- Nume companie: "${companyName}"
-- Industrie/Domeniu: "${industry || 'Nespecificat'}"
-- Oraș/Zonă: "${city || 'Local'}"
-- Website: "${website || 'Nespecificat'}"
-- Cârlig/Focalizare dorită: "${pitchFocus || 'pontaj_digital'}"
-- Notițe suplimentare: "${notes || ''}"
+Prospect profile:
+- Company name: "${companyName}"
+- Industry: "${industry || 'General'}"
+- City / Region: "${city || 'Belgium'}"
+- Website: "${website || 'N/A'}"
+- Angle / Pitch Focus: "${pitchFocus || 'pontaj_digital'}"
+- Additional notes: "${notes || ''}"
 
-Cerințe stricte pentru email:
-1. Limba: Scrie ÎNTREGUL email (subiect, text, cârlig) în ${directive.langName} impecabilă, cu vocabular de afaceri natural și fluid.
-2. Stil: Direct, profesionist, comercial fără bullshit. ESTE STRICT INTERZISĂ folosirea de introduceri de complezență siropoase sau false ("din respect pentru timpul dvs.", "urmărim activitatea dvs.", "ne-am gândit că", etc.). Treci direct la propunerea de valoare.
-3. Lungime: scurt, între 70 și 120 cuvinte.
-4. Structură clară:
-   - Propunerea directă a soluției smart de pontaj QR. Subiectul emailului TREBUIE să fie scurt și curat: "Pointage digital QR". Fără texte lungi.
-   - Condiții comerciale (Belgia & UE):
-     • 15 zile test gratuit complet (fără card bancar, fără obligații contractuale);
-     • Tarif: 9.90 € HTVA / angajat / lună;
-     • Peste 150 salariați: tarif corporate negociabil;
-     • Conformitate legală & GDPR: acord electronic DPA (Art. 28 GDPR) inclus, date securizate în UE, fără biometrie invazivă;
-     • Menționează clar că tableta și/sau suportul digital nu sunt oferite de noi și sunt în responsabilitatea clientului (soluție 100% software în cloud).
-   - Call to action clar: link direct către platformă sau răspuns la email / telefon.
-   - OBLIGATORIU: Semnătură completă la finalul emailului cu:
-     ${senderName}
-     Email: ${senderEmail}
-     Telefon / WhatsApp: ${senderPhone}
-     Web: ${directive.brand}
-5. FĂRĂ caractere emoji! Este strict interzisă folosirea de emoji în text sau în subiect.
+Strict requirements:
+1. Language: Write the ENTIRE email (subject, body, aiHook) in natural business ${directive.langName}.
+2. Style: Direct, professional, B2B value-first without filler clichés.
+3. Length: Concise, between 70 and 120 words.
+4. Commercial terms (Belgium & EU):
+   - 15-day full free trial, no credit card, no commitment;
+   - Pricing: 9.90 € excl. VAT / employee / month (150+ employees: negotiated corporate plan);
+   - Legal & GDPR compliance: Art. 28 GDPR DPA included, EU hosting, non-invasive (no biometrics);
+   - Hardware: 100% cloud software on any existing tablet or smartphone (hardware not supplied).
+5. Full signature:
+   ${senderName}
+   Email: ${senderEmail}
+   Phone / WhatsApp: ${senderPhone}
+   Web: ${directive.brand}
+6. NEVER include emojis in the subject or body.
 
-Răspunde STRICT cu un obiect JSON valid, fără alte comentarii sau blocuri markdown (nu adăuga \`\`\`json):
+Reply STRICTLY with a valid JSON object (no markdown fences):
 {
-  "aiHook": "1 frază scurtă care explică unghiul de atac ales pentru această firmă (în ${directive.langName})",
-  "subject": "subiect natural și scurt (max 7-8 cuvinte, în ${directive.langName})",
-  "body": "corpul complet al emailului în ${directive.langName}, semnat la final cu datele de contact complete (${senderName}, Email: ${senderEmail}, Telefon: ${senderPhone}, ${directive.brand})"
+  "aiHook": "1 short sentence explaining the angle chosen (in ${directive.langName})",
+  "subject": "clean short subject line (max 7 words, in ${directive.langName})",
+  "body": "full email body in ${directive.langName} with signature"
 }`;
 
   try {
@@ -977,19 +834,20 @@ Răspunde STRICT cu un obiect JSON valid, fără alte comentarii sau blocuri mar
   }
 }
 
-// Căutare companii locale oficiale prin Google Places API (ultra-precis, adrese reale, telefoane, website-uri)
-async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'RO', limit = 20, mapCenter = null }) {
+// Recherche d'entreprises locales via Google Places API
+async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'BE', limit = 20, mapCenter = null }) {
   if (!apiKey) return [];
   const leadsFound = [];
   const seenNames = new Set();
   const perQueryQuota = Math.max(3, Math.ceil(limit / Math.max(1, niches.length * cities.length)));
+  const placeLang = country && country.toUpperCase() === 'NL' ? 'nl' : (country && country.toUpperCase() === 'GB' ? 'en' : 'fr');
 
   for (const curNiche of niches) {
     for (const curCity of cities) {
       if (leadsFound.length >= limit) break;
       try {
         const query = `${curNiche} in ${curCity}, ${country}`;
-        let url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${apiKey}&language=ro&region=${(country || 'ro').toLowerCase()}`;
+        let url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${apiKey}&language=${placeLang}&region=${(country || 'be').toLowerCase()}`;
         if (mapCenter && mapCenter.lat && mapCenter.lon) {
           url += `&location=${mapCenter.lat},${mapCenter.lon}&radius=20000`;
         }
@@ -1006,7 +864,7 @@ async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'R
 
         const gData = await gRes.json();
         if (gData.status === 'REQUEST_DENIED') {
-          console.warn('[GooglePlaces] REQUEST_DENIED:', gData.error_message || 'Verificați cheia Google Places API');
+          console.warn('[GooglePlaces] REQUEST_DENIED:', gData.error_message || 'Vérifiez la clé Google Places API');
           return leadsFound;
         }
 
@@ -1024,10 +882,9 @@ async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'R
           let placeCity = curCity;
           let placeCounty = '';
 
-          // Fetch Place Details dacă avem place_id
           if (place.place_id) {
             try {
-              const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_phone_number,international_phone_number,website,formatted_address,address_components&key=${apiKey}&language=ro`;
+              const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_phone_number,international_phone_number,website,formatted_address,address_components&key=${apiKey}&language=${placeLang}`;
               const detRes = await fetch(detUrl);
               if (detRes.ok) {
                 const detData = await detRes.json();
@@ -1064,7 +921,7 @@ async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'R
             address: formattedAddress,
             city: placeCity,
             county: placeCounty,
-            country: (country || 'RO').toUpperCase(),
+            country: (country || 'BE').toUpperCase(),
             phone: cleanPhone || phone || null,
             website: website,
             email: email,
@@ -1085,8 +942,8 @@ async function searchGooglePlacesForLeads({ apiKey, niches, cities, country = 'R
   return leadsFound;
 }
 
-// Căutare autonomă de afaceri reale prin Google Maps & AI Directory (acuratețe maximă: telefoane, adrese, website-uri)
-async function searchGoogleMapsDiscoveryLeads({ apiKey, niches, cities, country = 'RO', limit = 20 }) {
+// Recherche autonome d'entreprises réelles via Google Maps & annuaire IA
+async function searchGoogleMapsDiscoveryLeads({ apiKey, niches, cities, country = 'BE', limit = 20 }) {
   if (!apiKey) return [];
   const leadsFound = [];
   const seenNames = new Set();
@@ -1103,21 +960,21 @@ async function searchGoogleMapsDiscoveryLeads({ apiKey, niches, cities, country 
     for (const curCity of cities) {
       if (leadsFound.length >= limit) break;
 
-      const prompt = `Ești un motor autonom de prospectare și căutare B2B de maximă acuratețe pentru afaceri reale existente (Google Maps Directory).
-Identifică ${perQueryQuota * 2} afaceri REALE, active și verificate în prezent din orașul ${curCity}, ${country}, din categoria/nișa: ${curNiche}.
-Cerințe stricte de acuratețe maximă:
-1. Doar firme reale existente fizic în ${curCity}. ESTE STRICT INTERZISĂ inventarea de date fictive sau aproximări.
-2. Număr de telefon oficial real (românesc: +40 sau format internațional complet).
-3. Website oficial real sau domeniu deținut de firmă (nu pagini generice de social media dacă au website dedicat).
-4. Adresă poștală fizică exactă din orașul ${curCity}.
+      const prompt = `You are an accurate B2B business discovery engine (Google Maps Directory).
+Identify ${perQueryQuota * 2} REAL, active, verified businesses currently operating in ${curCity}, ${country}, in sector: ${curNiche}.
+Strict rules:
+1. Only real companies physically located in ${curCity}. NEVER invent placeholder data.
+2. Official public phone number (international format, e.g. +32... for Belgium).
+3. Official company website or domain.
+4. Exact physical street address in ${curCity}.
 
-Răspunde STRICT cu un array JSON valid de obiecte:
+Reply STRICTLY with a valid JSON array:
 [
   {
-    "companyName": "Numele Exact al Afacerii",
-    "phone": "+40...",
+    "companyName": "Exact Business Name",
+    "phone": "+32...",
     "website": "https://...",
-    "address": "Strada ..., ${curCity}",
+    "address": "Rue / Street ..., ${curCity}",
     "industry": "${curNiche}"
   }
 ]`;
@@ -1147,7 +1004,7 @@ Răspunde STRICT cu un array JSON valid de obiecte:
             }
           }
         } catch (e) {
-          console.warn(`[HarveyService] Fallback pe modelul ${model}:`, e.message);
+          console.warn(`[HarveyService] Repli sur le modèle ${model} :`, e.message);
         }
       }
 
@@ -1164,7 +1021,6 @@ Răspunde STRICT cu un array JSON valid de obiecte:
           website = `https://${website}`;
         }
 
-        // Deep enrichment: crawl website for real email & CUI
         let email = null;
         let cui = null;
         if (website) {
@@ -1177,14 +1033,14 @@ Răspunde STRICT cu un array JSON valid de obiecte:
           companyName: rawName,
           address: item.address || `${curCity}, ${country}`,
           city: curCity,
-          country: (country || 'RO').toUpperCase(),
+          country: (country || 'BE').toUpperCase(),
           phone: normalizedPhone || item.phone || null,
           website: website,
           email: email,
           cui: cui,
           industry: curNiche,
           source: 'google_maps',
-          notes: 'Identificat prin Google Maps Directory'
+          notes: 'Identifié via Google Maps Directory'
         });
       }
     }
@@ -1194,7 +1050,6 @@ Răspunde STRICT cu un array JSON valid de obiecte:
 }
 
 const harveyService = {
-  // Preluare setări Harvey
   async getSettings() {
     const res = await db.query('SELECT * FROM sales_settings ORDER BY id ASC LIMIT 1');
     if (res.rows.length === 0) {
@@ -1204,6 +1059,11 @@ const harveyService = {
         sender_phone: '+32 2 800 00 00',
         daily_send_limit: 25,
         default_pitch: 'pontaj_digital',
+        legal_entity_name: 'QR Time',
+        legal_vat_number: '',
+        legal_address: '',
+        b2b_generic_only: true,
+        disable_open_tracking: true,
         has_anthropic_key: !!process.env.ANTHROPIC_API_KEY,
         has_google_places_key: !!process.env.GOOGLE_PLACES_API_KEY
       };
@@ -1213,6 +1073,11 @@ const harveyService = {
       ...row,
       sender_name: row.sender_name || 'QR Time',
       sender_phone: row.sender_phone || '+32 2 800 00 00',
+      legal_entity_name: row.legal_entity_name || row.sender_name || 'QR Time',
+      legal_vat_number: row.legal_vat_number || '',
+      legal_address: row.legal_address || '',
+      b2b_generic_only: row.b2b_generic_only !== false,
+      disable_open_tracking: row.disable_open_tracking !== false,
       has_anthropic_key: !!(row.anthropic_api_key || process.env.ANTHROPIC_API_KEY),
       anthropic_api_key: row.anthropic_api_key ? '••••••••' + row.anthropic_api_key.slice(-4) : '',
       has_gemini_key: !!(row.gemini_api_key || process.env.GEMINI_API_KEY),
@@ -1222,23 +1087,75 @@ const harveyService = {
     };
   },
 
-  // Salvare setări Harvey
   async updateSettings(data) {
-    const { senderName, senderEmail, senderPhone, dailySendLimit, defaultPitch, geminiApiKey, anthropicApiKey, googlePlacesApiKey } = data;
-    
+    const {
+      senderName,
+      senderEmail,
+      senderPhone,
+      dailySendLimit,
+      defaultPitch,
+      geminiApiKey,
+      anthropicApiKey,
+      googlePlacesApiKey,
+      legalEntityName,
+      legalVatNumber,
+      legalAddress,
+      b2bGenericOnly,
+      disableOpenTracking,
+    } = data;
+
+    const existing = await db.query('SELECT id FROM sales_settings ORDER BY id ASC LIMIT 1');
+    const cleanName = senderName || 'QR Time';
+    const cleanEmail = senderEmail || 'contact@qrtime.be';
+    const cleanPhone = senderPhone || '+32 2 800 00 00';
+    const cleanLimit = parseInt(dailySendLimit, 10) || 25;
+    const cleanPitch = defaultPitch || 'pontaj_digital';
+    const cleanLegalName = (legalEntityName !== undefined ? legalEntityName : cleanName) || 'QR Time';
+    const cleanLegalVat = legalVatNumber !== undefined ? String(legalVatNumber).trim() : '';
+    const cleanLegalAddress = legalAddress !== undefined ? String(legalAddress).trim() : '';
+    const cleanB2BOnly = b2bGenericOnly !== undefined ? Boolean(b2bGenericOnly) : true;
+    const cleanDisableOpenTracking = disableOpenTracking !== undefined ? Boolean(disableOpenTracking) : true;
+
+    if (existing.rows.length === 0) {
+      const cleanKey = (k) => (k && !k.includes('••••') ? k.trim() : null);
+      const insertRes = await db.query(
+        `INSERT INTO sales_settings (
+          sender_name, sender_email, sender_phone, daily_send_limit, default_pitch,
+          legal_entity_name, legal_vat_number, legal_address, b2b_generic_only, disable_open_tracking,
+          gemini_api_key, anthropic_api_key, google_places_api_key, updated_at
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW()) RETURNING *`,
+        [
+          cleanName, cleanEmail, cleanPhone, cleanLimit, cleanPitch,
+          cleanLegalName, cleanLegalVat, cleanLegalAddress, cleanB2BOnly, cleanDisableOpenTracking,
+          cleanKey(geminiApiKey), cleanKey(anthropicApiKey), cleanKey(googlePlacesApiKey)
+        ]
+      );
+      return insertRes.rows[0];
+    }
+
     const updates = [
       'sender_name = $1',
       'sender_email = $2',
       'sender_phone = $3',
       'daily_send_limit = $4',
-      'default_pitch = $5'
+      'default_pitch = $5',
+      'legal_entity_name = $6',
+      'legal_vat_number = $7',
+      'legal_address = $8',
+      'b2b_generic_only = $9',
+      'disable_open_tracking = $10'
     ];
     const params = [
-      senderName || 'QR Time',
-      senderEmail || 'contact@qrtime.be',
-      senderPhone || '+32 2 800 00 00',
-      parseInt(dailySendLimit, 10) || 25,
-      defaultPitch || 'pontaj_digital'
+      cleanName,
+      cleanEmail,
+      cleanPhone,
+      cleanLimit,
+      cleanPitch,
+      cleanLegalName,
+      cleanLegalVat,
+      cleanLegalAddress,
+      cleanB2BOnly,
+      cleanDisableOpenTracking
     ];
     
     if (geminiApiKey !== undefined) {
@@ -1280,16 +1197,15 @@ const harveyService = {
     return res.rows[0];
   },
 
-  // Căutare companii reale prin Google Places API sau Photon / OpenStreetMap
-  async searchRealLeads({ niche = 'restaurante', city = 'București', niches = null, cities = null, country = 'RO', limit = 20, campaignId = null, mapCenter = null, bbox = null, googlePlacesApiKey = null }) {
+  // Recherche d'entreprises réelles via Google Places API ou Photon / OpenStreetMap
+  async searchRealLeads({ niche = 'restaurants', city = 'Bruxelles', niches = null, cities = null, country = 'BE', limit = 20, campaignId = null, mapCenter = null, bbox = null, googlePlacesApiKey = null }) {
     const targetNiches = Array.isArray(niches) && niches.length > 0 ? niches : [niche];
     const targetCities = Array.isArray(cities) && cities.length > 0 ? cities : [city];
-    const targetCountry = (country || 'RO').toUpperCase();
+    const targetCountry = (country || 'BE').toUpperCase();
     const requestedTotal = Math.max(4, parseInt(limit, 10) || 20);
 
     const savedLeads = [];
 
-    // 1. Verificăm dacă avem o cheie Google Places API (din parametru, setări sau env)
     let googleApiKey = googlePlacesApiKey || process.env.GOOGLE_PLACES_API_KEY || null;
     if (!googleApiKey) {
       try {
@@ -1301,7 +1217,7 @@ const harveyService = {
     }
 
     if (googleApiKey) {
-      console.log('[HarveyService] Executare căutare companii prin Google Places API...');
+      console.log('[HarveyService] Recherche via Google Places API...');
       const googleResults = await searchGooglePlacesForLeads({
         apiKey: googleApiKey,
         niches: targetNiches,
@@ -1338,7 +1254,7 @@ const harveyService = {
           `, [
             campaignId, item.companyName, item.city, item.country, item.address, item.website, item.email, item.phone, item.cui || null, item.industry,
             fallback.aiHook, fallback.subject, fallback.body, targetLang,
-            item.rating ? `Google Rating: ${item.rating} (${item.userRatingsTotal || 0} recenzii)` : null,
+            item.rating ? `Google Rating: ${item.rating} (${item.userRatingsTotal || 0} avis)` : null,
             item.lat || null, item.lon || null, item.rating || null, item.userRatingsTotal || 0
           ]);
 
@@ -1351,7 +1267,6 @@ const harveyService = {
       }
     }
 
-    // 2. Căutare companii reale prin Google Maps & AI Directory (dacă avem cheie Gemini în sales_settings)
     if (savedLeads.length < requestedTotal) {
       let geminiKey = null;
       try {
@@ -1362,7 +1277,7 @@ const harveyService = {
       } catch (e) {}
 
       if (geminiKey) {
-        console.log('[HarveyService] Executare căutare companii reale prin Google Maps & AI Directory...');
+        console.log('[HarveyService] Recherche via Google Maps & annuaire IA...');
         const mapsResults = await searchGoogleMapsDiscoveryLeads({
           apiKey: geminiKey,
           niches: targetNiches,
@@ -1398,7 +1313,7 @@ const harveyService = {
             `, [
               campaignId, item.companyName, item.city, item.country, item.address, item.website, item.email, item.phone, item.cui || null, item.industry,
               fallback.aiHook, fallback.subject, fallback.body, targetLang,
-              item.notes || 'Identificat prin Google Maps Directory',
+              item.notes || 'Identifié via Google Maps Directory',
               item.lat || null, item.lon || null, item.rating || null, item.userRatingsTotal || 0
             ]);
 
@@ -1412,13 +1327,13 @@ const harveyService = {
           const { sendTelegramMessage } = require('./telegramService');
           const withEmail = savedLeads.filter(l => l.email).length;
           const withPhone = savedLeads.filter(l => l.phone).length;
-          const text = `🎯 *Harvey SDR — Scanare Google Maps Finalizată*\n\n` +
-            `📍 *Orașe:* ${targetCities.join(', ')}\n` +
-            `🏷 *Nișe:* ${targetNiches.join(', ')}\n` +
-            `✨ *Companii noi identificate:* ${savedLeads.length}\n` +
-            `📱 *Cu WhatsApp / Telefon:* ${withPhone}\n` +
-            `✉️ *Cu Email verificat:* ${withEmail}\n\n` +
-            `_Deschideți panoul Harvey SDR pentru a iniția contactarea pe WhatsApp sau Email._`;
+          const text = `*Harvey SDR — Scan Google Maps terminé*\n\n` +
+            `*Villes :* ${targetCities.join(', ')}\n` +
+            `*Secteurs :* ${targetNiches.join(', ')}\n` +
+            `*Nouvelles entreprises :* ${savedLeads.length}\n` +
+            `*Avec WhatsApp / Tél. :* ${withPhone}\n` +
+            `*Avec e-mail vérifié :* ${withEmail}\n\n` +
+            `_Ouvrez le panneau Harvey SDR pour lancer la prise de contact par WhatsApp ou e-mail._`;
           sendTelegramMessage(text);
         } catch (tgErr) {}
 
@@ -1529,21 +1444,47 @@ const harveyService = {
 
     const mapNicheToTerms = (n) => {
       const s = (n || '').toLowerCase();
-      if (s.includes('comptab') || s.includes('secrétariat') || s.includes('sociaal') || s.includes('audit') || s.includes('paie')) return ['expert-comptable', 'secrétariat social', 'boekhouder', 'sociaal secretariaat', 'audit'];
-      if (s.includes('hotel') || s.includes('pensiu') || s.includes('cazar')) return ['hotel', 'pensiune', 'hostel', 'cazare'];
-      if (s.includes('restauran')) return ['restaurant', 'bistro', 'trattoria', 'pizzerie', 'pub'];
-      if (s.includes('curat')) return ['curatenie', 'cleaning'];
-      if (s.includes('clinic') || s.includes('cabinet') || s.includes('medic')) return ['clinica', 'cabinet', 'medical', 'dentist'];
-      if (s.includes('construct') || s.includes('instal')) return ['constructii', 'instalatii', 'termice'];
-      if (s.includes('logistic') || s.includes('depozit')) return ['logistica', 'depozit', 'distributie'];
-      if (s.includes('salon') || s.includes('infrumuset')) return ['salon', 'beauty', 'coafura'];
-      if (s.includes('brutar') || s.includes('panific')) return ['brutarie', 'panificatie', 'patiserie', 'cofetarie'];
-      if (s.includes('magazin') || s.includes('retail') || s.includes('supermarket')) return ['supermarket', 'magazin', 'minimarket'];
+      if (s.includes('comptab') || s.includes('secrétariat') || s.includes('sociaal') || s.includes('audit') || s.includes('paie') || s.includes('account')) {
+        return ['expert-comptable', 'secrétariat social', 'boekhouder', 'sociaal secretariaat', 'accountant', 'fiduciaire'];
+      }
+      if (s.includes('hôt') || s.includes('hotel') || s.includes('héberg') || s.includes('hospitalit') || s.includes('pensiu') || s.includes('cazar')) {
+        return ['hotel', 'hostel', 'b&b', 'gîte', 'aparthotel'];
+      }
+      if (s.includes('restaur') || s.includes('horeca') || s.includes('caf') || s.includes('brasser')) {
+        return ['restaurant', 'brasserie', 'bistro', 'trattoria', 'pizzeria', 'cafe'];
+      }
+      if (s.includes('nettoy') || s.includes('schoonmaak') || s.includes('clean') || s.includes('curat')) {
+        return ['nettoyage', 'schoonmaak', 'cleaning', 'facility services'];
+      }
+      if (s.includes('clinic') || s.includes('cabinet') || s.includes('medic') || s.includes('sant') || s.includes('zorg') || s.includes('pharma')) {
+        return ['clinique', 'kliniek', 'cabinet', 'medical', 'dentiste', 'medisch'];
+      }
+      if (s.includes('construct') || s.includes('bâtiment') || s.includes('bouw') || s.includes('instal') || s.includes('travaux')) {
+        return ['construction', 'bouwbedrijf', 'aannemer', 'bâtiment', 'entrepreneur'];
+      }
+      if (s.includes('logistic') || s.includes('entrepôt') || s.includes('magazijn') || s.includes('transport') || s.includes('depozit')) {
+        return ['logistique', 'logistiek', 'transport', 'entrepôt', 'warehouse'];
+      }
+      if (s.includes('industr') || s.includes('manufactur') || s.includes('atelier') || s.includes('produc')) {
+        return ['industrie', 'productie', 'atelier', 'factory'];
+      }
+      if (s.includes('salon') || s.includes('coiff') || s.includes('kapp') || s.includes('beaut')) {
+        return ['salon', 'coiffure', 'kapper', 'beauty'];
+      }
+      if (s.includes('boulang') || s.includes('bakker') || s.includes('patiss') || s.includes('brutar')) {
+        return ['boulangerie', 'bakkerij', 'patisserie', 'bakery'];
+      }
+      if (s.includes('commerce') || s.includes('magasin') || s.includes('retail') || s.includes('winkel') || s.includes('supermarket')) {
+        return ['supermarket', 'supermarché', 'magasin', 'winkel', 'retail'];
+      }
+      if (s.includes('auto') || s.includes('garag') || s.includes('carross')) {
+        return ['garage', 'concessionnaire', 'autogarage', 'carrosserie'];
+      }
       return [n];
     };
 
     const cleanCity = (c) => {
-      return (c || '').replace(/\s*\(Belgia\)/i, '').replace(/\s*\(România\)/i, '').trim();
+      return (c || '').replace(/\s*\((Belgia|Belgique|België|Belgium|România|Romania)\)/gi, '').trim();
     };
 
     const isValidCompanyName = (name, city) => {
@@ -1762,7 +1703,7 @@ const harveyService = {
             if (targetCountry && detectedCountryCode && detectedCountryCode !== targetCountry) {
               continue;
             }
-            const leadCountry = detectedCountryCode || targetCountry || 'RO';
+            const leadCountry = detectedCountryCode || targetCountry || 'BE';
 
             const insertRes = await db.query(`
               INSERT INTO sales_leads (
@@ -1773,7 +1714,7 @@ const harveyService = {
             `, [
               campaignId, companyName, detectedCity, leadCountry, fullAddress, website, email, cleanPhone || phone || null, curNiche,
               fallback.aiHook, fallback.subject, fallback.body, targetLang,
-              hasPhone ? 'Contactabil direct prin WhatsApp sau Telefon' : null
+              hasPhone ? 'Joignable directement via WhatsApp ou téléphone' : null
             ]);
 
             savedLeads.push(insertRes.rows[0]);
@@ -1816,13 +1757,13 @@ const harveyService = {
         const { sendTelegramMessage } = require('./telegramService');
         const withEmail = savedLeads.filter(l => l.email).length;
         const withPhone = savedLeads.filter(l => l.phone).length;
-        const text = `🎯 *Harvey SDR — Scanare Google Maps Finalizată*\n\n` +
-          `📍 *Orașe:* ${targetCities.join(', ')}\n` +
-          `🏷 *Nișe:* ${targetNiches.join(', ')}\n` +
-          `✨ *Companii identificate:* ${savedLeads.length}\n` +
-          `📱 *Cu WhatsApp / Telefon:* ${withPhone}\n` +
-          `✉️ *Cu Email verificat:* ${withEmail}\n\n` +
-          `_Deschideți panoul Harvey SDR pentru a iniția contactarea pe WhatsApp sau Email._`;
+        const text = `*Harvey SDR — Analyse Google Maps terminée*\n\n` +
+          `*Villes :* ${targetCities.join(', ')}\n` +
+          `*Secteurs :* ${targetNiches.join(', ')}\n` +
+          `*Entreprises identifiées :* ${savedLeads.length}\n` +
+          `*Avec WhatsApp / Téléphone :* ${withPhone}\n` +
+          `*Avec E-mail vérifié :* ${withEmail}\n\n` +
+          `_Ouvrez le panneau Harvey SDR pour lancer la prise de contact par WhatsApp ou e-mail._`;
         sendTelegramMessage(text);
       } catch (tgErr) {}
     }
@@ -1830,10 +1771,10 @@ const harveyService = {
     return savedLeads;
   },
 
-  // Generare / Regenerare pitch cu Claude sau Fallback
+  // Génération / Régénération du pitch avec IA ou fallback
   async generateLeadPitch(leadId, { customNotes = '', pitchFocus = 'pontaj_digital', language } = {}) {
     const leadRes = await db.query('SELECT * FROM sales_leads WHERE id = $1', [leadId]);
-    if (leadRes.rows.length === 0) throw new Error('Lead-ul nu a fost găsit');
+    if (leadRes.rows.length === 0) throw new Error('Prospect introuvable');
     const lead = leadRes.rows[0];
 
     const targetLang = language || lead.language || detectLeadLanguage(lead.city, null, lead.address);
@@ -1901,31 +1842,42 @@ const harveyService = {
     return updated.rows[0];
   },
 
-  // Generator șablon email HTML stilizat la nivelul landing page-ului (executive dark gradient, cards, pills, CTA)
-  formatLeadEmailHtml(lead, isTest = false) {
-    const companyName = lead.company_name || 'Compania dvs.';
-    let subject = (lead.draft_subject || 'Pontaj digital QR').trim();
-    // Asigurăm un subiect curat, scurt, fără [TEST PREVIZUALIZARE], fără simboluri și fără cuvinte de spam
+  formatLeadEmailHtml(lead, isTest = false, settings = {}) {
+    const emailLang = (lead.language || 'fr').toLowerCase();
+    const companyName = lead.company_name || ({
+      fr: 'Votre entreprise', nl: 'Uw onderneming', de: 'Ihr Unternehmen', en: 'Your company'
+    }[emailLang] || 'Votre entreprise');
+    const primaryRecipient = emailService.parseRecipients(lead.email || '')[0] || lead.email || 'contact@qrtime.be';
+    const unsubscribeUrl = buildUnsubscribeUrl({
+      email: primaryRecipient,
+      leadId: lead.id || null,
+      lang: emailLang,
+    });
+    let subject = (lead.draft_subject || 'Pointage digital QR').trim();
     subject = subject.replace(/^\[TEST PREVIZUALIZARE\]\s*/i, '').replace(/^Propunere\s+/i, '').replace(/\s*—\s*.*$/, '').trim();
     if (!subject || subject.length < 3) {
-      const l = (lead.language || 'ro').toLowerCase();
-      if (l === 'fr') subject = 'Pointage digital QR';
-      else if (l === 'nl') subject = 'Digitale QR prikklok';
-      else if (l === 'en') subject = 'Digital QR clock-in';
-      else subject = 'Pontaj digital QR';
+      if (emailLang === 'nl') subject = 'Digitale QR prikklok';
+      else if (emailLang === 'en') subject = 'Digital QR clock-in';
+      else if (emailLang === 'de') subject = 'Digitale QR-Zeiterfassung';
+      else subject = 'Pointage digital QR';
     }
     const rawBody = lead.draft_body || lead.pitch_body || '';
 
-    // Parsare inteligentă a paragrafelor
     const paragraphs = rawBody.split('\n\n').map(p => p.trim()).filter(Boolean);
 
-    let greeting = 'Bună ziua,';
+    let greeting = ({ fr: 'Bonjour,', nl: 'Hallo,', de: 'Guten Tag,', en: 'Hello,' }[emailLang] || 'Bonjour,');
     let introParagraphs = [];
     let features = [];
-    let closingNote = 'Dacă doriți o scurtă prezentare sau asistență la configurare, ne puteți contacta telefonic sau puteți răspunde direct la acest email.';
+    let closingNote = ({
+      fr: 'Si vous souhaitez une brève présentation ou une aide à la configuration, vous pouvez répondre directement à cet e-mail ou nous contacter par téléphone.',
+      nl: 'Wenst u een korte presentatie of hulp bij de configuratie? Beantwoord gerust deze e-mail of neem telefonisch contact met ons op.',
+      de: 'Für eine kurze Vorstellung oder Unterstützung bei der Einrichtung antworten Sie einfach auf diese E-Mail oder rufen Sie uns an.',
+      en: 'For a quick walkthrough or setup assistance, feel free to reply directly to this email or call us.'
+    }[emailLang] || 'Si vous souhaitez une brève présentation ou une aide à la configuration, vous pouvez répondre directement à cet e-mail.');
 
     for (const para of paragraphs) {
-      if (para.toLowerCase().startsWith('bună ziua') || para.toLowerCase().startsWith('stimate')) {
+      const pLow = para.toLowerCase();
+      if (pLow.startsWith('bonjour') || pLow.startsWith('hallo') || pLow.startsWith('beste') || pLow.startsWith('guten tag') || pLow.startsWith('hello') || pLow.startsWith('hi ')) {
         greeting = para.split('\n')[0];
       } else if (para.includes('•') || para.includes('- ') || /^\d+\./m.test(para)) {
         const lines = para.split('\n');
@@ -1935,43 +1887,39 @@ const harveyService = {
             const cleanText = trimmed.replace(/^[•\-\d\.]\s*/, '');
             const cleanLower = cleanText.toLowerCase();
             const isPricingOrExcluded = 
-              cleanLower.includes('15 zile') ||
+              cleanLower.includes('15 jours') ||
+              cleanLower.includes('15 dagen') ||
+              cleanLower.includes('15 days') ||
+              cleanLower.includes('15 tage') ||
               cleanLower.includes('€') ||
               cleanLower.includes('tarif') ||
-              cleanLower.includes('grilă') ||
-              cleanLower.includes('grila') ||
-              cleanLower.includes('echipamente') ||
-              cleanLower.includes('matériel') ||
               cleanLower.includes('hardware') ||
+              cleanLower.includes('matériel') ||
               cleanLower.includes('apparatuur') ||
-              cleanLower.includes('comision recurent') ||
-              cleanLower.includes('salariați') ||
               cleanLower.includes('collab') ||
-              cleanLower.includes('medew') ||
-              cleanLower.includes('mensen');
+              cleanLower.includes('medew');
             if (!isPricingOrExcluded) {
               features.push(cleanText);
             }
           }
         }
-      } else if (para.toLowerCase().includes('cu respect') || para.toLowerCase().startsWith('smart qr')) {
-        // Semnătura text brut este înlocuită de cardul executiv grafic
-      } else if (para.toLowerCase().includes('puteți testa') || para.includes('https://')) {
-        // Linkul brut este înlocuit de butonul mare CTA
-      } else if (para.toLowerCase().includes('dacă doriți') || para.toLowerCase().includes('pentru detalii') || para.toLowerCase().includes('pentru întrebări')) {
+      } else if (pLow.includes('cordialement') || pLow.includes('met vriendelijke') || pLow.includes('mit freundlichen') || pLow.includes('best regards') || pLow.startsWith('smart qr')) {
+        // Remplacé par la carte de signature
+      } else if (pLow.includes('activez') || pLow.includes('découvrez') || para.includes('https://')) {
+        // Remplacé par le bouton CTA
+      } else if (pLow.includes('pour toute') || pLow.includes('vragen') || pLow.includes('questions')) {
         closingNote = para;
       } else {
         introParagraphs.push(para);
       }
     }
 
-    // Generare carduri vizuale elegante cu iconițe vectoriale Lucide renderizate ca PNG via CDN (fără emoji-uri)
     const getIconConfig = (text, idx) => {
       const lower = text.toLowerCase();
-      if (lower.includes('kiosk') || lower.includes('tablet') || lower.includes('telefon') || lower.includes('ecran') || lower.includes('aparat') || lower.includes('terminal')) {
+      if (lower.includes('kiosk') || lower.includes('tablet') || lower.includes('smartphone') || lower.includes('terminal') || lower.includes('borne')) {
         return {
           iconName: 'tablet',
-          color: '%25232563eb', // Albastru Royal
+          color: '%25232563eb',
           bg: '#eff6ff',
           border: '#bfdbfe'
         };
@@ -1979,31 +1927,31 @@ const harveyService = {
       if (lower.includes('legal') || lower.includes('spf') || lower.includes('social') || lower.includes('dimona') || lower.includes('conform') || lower.includes('loi') || lower.includes('wet')) {
         return {
           iconName: 'shield-check',
-          color: '%2523059669', // Verde Smarald
+          color: '%2523059669',
           bg: '#ecfdf5',
           border: '#a7f3d0'
         };
       }
-      if (lower.includes('export') || lower.includes('salarii') || lower.includes('paie') || lower.includes('loon') || lower.includes('comptab') || lower.includes('excel') || lower.includes('calcul')) {
+      if (lower.includes('export') || lower.includes('paie') || lower.includes('loon') || lower.includes('payroll') || lower.includes('excel')) {
         return {
           iconName: 'file-spreadsheet',
-          color: '%25234f46e5', // Indigo
+          color: '%25234f46e5',
           bg: '#eef2ff',
           border: '#c7d2fe'
         };
       }
-      if (lower.includes('ore') || lower.includes('noapte') || lower.includes('weekend') || lower.includes('schimb') || lower.includes('timp') || lower.includes('minut')) {
+      if (lower.includes('heure') || lower.includes('uur') || lower.includes('uren') || lower.includes('hour') || lower.includes('stund') || lower.includes('temps')) {
         return {
           iconName: 'clock',
-          color: '%25230284c7', // Bleu
+          color: '%25230284c7',
           bg: '#f0f9ff',
           border: '#bae6fd'
         };
       }
-      if (lower.includes('gps') || lower.includes('teren') || lower.includes('santier') || lower.includes('locati')) {
+      if (lower.includes('gps') || lower.includes('chantier') || lower.includes('site') || lower.includes('werf')) {
         return {
           iconName: 'map-pin',
-          color: '%2523d97706', // Chihlimbar
+          color: '%2523d97706',
           bg: '#fffbeb',
           border: '#fde68a'
         };
@@ -2019,6 +1967,7 @@ const harveyService = {
       return defaults[idx % defaults.length];
     };
 
+    const keyPointLabel = { fr: 'Point clé', nl: 'Kernpunt', de: 'Kernpunkt', en: 'Key highlight' }[emailLang] || 'Point clé';
     const featureCardsHtml = features.map((f, idx) => {
       let title = '';
       let desc = f;
@@ -2027,7 +1976,7 @@ const harveyService = {
         title = parts[0].trim();
         desc = parts.slice(1).join(':').trim();
       } else {
-        title = `Punct Cheie ${idx + 1}`;
+        title = `${keyPointLabel} ${idx + 1}`;
       }
 
       const cfg = getIconConfig(f, idx);
@@ -2062,9 +2011,23 @@ const harveyService = {
       `;
     }).join('');
 
+    const posterCaption = {
+      fr: 'Borne Kiosk sur tablette à l’entrée &bull; Scan instantané en moins d’une seconde depuis tout smartphone',
+      nl: 'Kiosk-terminal op tablet aan de ingang &bull; Snel scannen met elke smartphone zonder app',
+      de: 'Tablet-Kiosk am Eingang &bull; Schneller QR-Scan in unter einer Sekunde mit jedem Smartphone',
+      en: 'Tablet Kiosk terminal at the entrance &bull; Sub-second QR scan from any smartphone'
+    }[emailLang] || 'Borne Kiosk sur tablette à l’entrée &bull; Scan instantané avec tout smartphone';
+
+    const howItWorksTitle = {
+      fr: `Comment cela fonctionne pour ${companyName} :`,
+      nl: `Hoe dit werkt voor ${companyName}:`,
+      de: `So funktioniert es für ${companyName}:`,
+      en: `How it works for ${companyName}:`
+    }[emailLang] || `Comment cela fonctionne pour ${companyName} :`;
+
     const html = `
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="${emailLang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2077,7 +2040,7 @@ const harveyService = {
       <td align="center" style="padding: 30px 14px;">
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.06);">
           
-          <!-- Header Executive Dark Gradient Compact (Identic Landing) -->
+          <!-- Header Executive Dark Gradient -->
           <tr>
             <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 18px 24px; text-align: left; border-bottom: 3px solid #2563eb;">
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -2090,13 +2053,13 @@ const harveyService = {
                             src="https://images.weserv.nl/?url=api.iconify.design/lucide/qr-code.svg?color=%2523ffffff&w=48&h=48&output=png" 
                             width="20" 
                             height="20" 
-                            alt="QR"
+                            alt="QR Time"
                             style="display: block; margin: 0 auto; width: 20px; height: 20px; border: 0;"
                           />
                         </td>
                         <td style="padding-left: 10px;">
                           <div style="font-size: 20px; font-weight: 900; color: #ffffff; letter-spacing: -0.4px; line-height: 1;">
-                            Pontaj<span style="color: #60a5fa;">.app</span>
+                            QR<span style="color: #60a5fa;">Time</span>
                           </div>
                         </td>
                       </tr>
@@ -2107,11 +2070,10 @@ const harveyService = {
             </td>
           </tr>
 
-          <!-- Corp Principal Email -->
+          <!-- Corps Principal Email -->
           <tr>
             <td style="padding: 32px 28px; color: #1e293b;">
               
-              <!-- Salut și Introducere -->
               <div style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">
                 ${greeting}
               </div>
@@ -2119,36 +2081,32 @@ const harveyService = {
                 ${introParagraphs.map(p => `<p style="margin: 0 0 12px 0;">${p}</p>`).join('')}
               </div>
 
-              <!-- Fotografie Video Prezentare (Kiosk QR pe Tabletă) -->
               <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 20px 0 24px 0;">
                 <tr>
                   <td align="center">
                     <a href="https://qrtime.be" target="_blank" style="text-decoration: none; display: inline-block;">
                       <img 
                         src="https://qrtime.be/media/qrtime-demo-poster.jpg" 
-                        alt="Salariat scanează codul QR de pe tabletă la intrare" 
+                        alt="QR Time Kiosk" 
                         width="544" 
                         style="display: block; width: 100%; max-width: 544px; height: auto; border-radius: 14px; border: 1px solid #cbd5e1; box-shadow: 0 6px 18px rgba(0,0,0,0.08); margin: 0 auto;" 
                       />
                     </a>
                     <div style="font-size: 11px; color: #64748b; margin-top: 8px; font-weight: 600; text-align: center;">
-                      Terminal Kiosk pe tabletă la intrare &bull; Scanare rapidă sub o secundă cu orice telefon
+                      ${posterCaption}
                     </div>
                   </td>
                 </tr>
               </table>
 
-              <!-- Titlu Secțiune Beneficii -->
               <div style="font-size: 13px; font-weight: 700; color: #334155; margin: 20px 0 12px 0;">
-                Cum funcționează pentru ${companyName}:
+                ${howItWorksTitle}
               </div>
 
-              <!-- Carduri Beneficii (Fără Emoji, Iconițe Stilizate Lucide) -->
               ${featureCardsHtml}
 
-              <!-- Secțiune Grilă de Tarife Transparentă Conform Grilei Oficiale -->
               ${(() => {
-                const l = (lead.language || 'ro').toLowerCase();
+                const l = ['nl', 'de', 'en'].includes(emailLang) ? emailLang : 'fr';
                 if (l === 'fr') {
                   return `
                     <div style="margin: 26px 0 18px 0; background-color: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
@@ -2349,80 +2307,36 @@ const harveyService = {
                     </div>
                   `;
                 }
-                // RO (Implicit România)
-                return `
-                  <div style="margin: 26px 0 18px 0; background-color: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);">
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 14px;">
-                      <tr>
-                        <td valign="middle">
-                          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #2563eb;">
-                            Grilă Tarifară Clară &amp; Transparentă
-                          </div>
-                          <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px;">
-                            Plătești doar pentru salariații activi
-                          </div>
-                        </td>
-                        <td align="right" valign="middle">
-                          <span style="display: inline-block; background-color: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 9999px; border: 1px solid #bbf7d0; white-space: nowrap;">
-                            15 Zile Test Gratuit
-                          </span>
-                        </td>
-                      </tr>
-                    </table>
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td width="49%" valign="top" style="background-color: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px 12px; text-align: center;">
-                          <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">1 – 50 salariați</div>
-                          <div style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 4px 0 2px 0; white-space: nowrap;"><span style="font-size: 14px; color: #94a3b8; text-decoration: line-through; margin-right: 6px; font-weight: 700;">6.00 €</span>5.00 €</div>
-                          <div style="font-size: 10.5px; font-weight: 600; color: #64748b; white-space: nowrap;">/ angajat / lună</div>
-                          <div style="font-size: 10px; color: #2563eb; font-weight: 700; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; white-space: nowrap;">Minim 50 € / lună / firmă</div>
-                        </td>
-                        <td width="2%"></td>
-                        <td width="49%" valign="top" style="background-color: #eff6ff; border: 2px solid #2563eb; border-radius: 12px; padding: 14px 12px; text-align: center;">
-                          <div style="font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase;">51+ salariați (Popular)</div>
-                          <div style="font-size: 22px; font-weight: 900; color: #1d4ed8; margin: 4px 0 2px 0; white-space: nowrap;"><span style="font-size: 14px; color: #93c5fd; text-decoration: line-through; margin-right: 6px; font-weight: 700;">5.00 €</span>4.00 €</div>
-                          <div style="font-size: 10.5px; font-weight: 600; color: #3b82f6; white-space: nowrap;">/ angajat / lună</div>
-                          <div style="font-size: 10px; color: #16a34a; font-weight: 800; margin-top: 8px; padding-top: 6px; border-top: 1px dashed #bfdbfe; white-space: nowrap;">Economisești 20% din tarif</div>
-                        </td>
-                      </tr>
-                    </table>
-                    <div style="font-size: 11px; color: #64748b; margin-top: 12px; text-align: center; line-height: 1.4;">
-                      Soluție 100% cloud &bull; Fără echipamente obligatorii &bull; Peste 150 salariați? Tarif corporate negociat
-                    </div>
-                  </div>
-                `;
               })()}
 
-              <!-- Buton Principal Call-To-Action (Landing Style) -->
+              <!-- Bouton Principal Call-To-Action -->
               <div style="text-align: center; margin: 26px 0;">
                 <a href="https://qrtime.be" target="_blank" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff !important; padding: 16px 36px; border-radius: 9999px; font-weight: 800; font-size: 15px; text-decoration: none; display: inline-block; letter-spacing: 0.2px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
                   ${(() => {
-                    const l = (lead.language || 'ro').toLowerCase();
-                    if (l === 'fr') return "Activer l'Essai Gratuit (15 Jours) &rarr;";
+                    const l = emailLang;
                     if (l === 'nl') return 'Start Gratis Proefperiode (15 Dagen) &rarr;';
                     if (l === 'de') return 'Kostenlosen Test Starten (15 Tage) &rarr;';
                     if (l === 'en') return 'Start 15-Day Free Trial &rarr;';
-                    return 'Activează Testul Gratuit (15 Zile) &rarr;';
+                    return "Activer l'Essai Gratuit (15 Jours) &rarr;";
                   })()}
                 </a>
                 <div style="font-size: 12px; color: #64748b; margin-top: 10px; font-weight: 500;">
                   ${(() => {
-                    const l = (lead.language || 'ro').toLowerCase();
-                    if (l === 'fr') return 'Sans installation &bull; Fonctionne immédiatement sur toute tablette ou smartphone';
+                    const l = emailLang;
                     if (l === 'nl') return 'Geen installatie nodig &bull; Werkt direct op elke tablet of smartphone';
                     if (l === 'de') return 'Keine Installation erforderlich &bull; Funktioniert sofort auf jedem Tablet oder Smartphone';
                     if (l === 'en') return 'No download required &bull; Works instantly on any tablet or smartphone';
-                    return 'Nu necesită descărcare &bull; Funcționează instant pe orice tabletă sau telefon';
+                    return 'Sans installation &bull; Fonctionne immédiatement sur toute tablette ou smartphone';
                   })()}
                 </div>
               </div>
 
-              <!-- Notă Încheiere -->
+              <!-- Note de clôture -->
               <div style="font-size: 13.5px; color: #475569; line-height: 1.6; margin: 24px 0 20px 0; border-left: 3px solid #2563eb; padding-left: 14px;">
                 ${closingNote}
               </div>
 
-              <!-- Card Contact Direct & WhatsApp -->
+              <!-- Carte Contact Direct -->
               <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; margin-top: 20px;">
                 <tr>
                   <td style="padding: 18px 20px;">
@@ -2453,10 +2367,7 @@ const harveyService = {
 
           <!-- Footer Legal -->
           <tr>
-            <td align="center" style="background-color: #f8fafc; padding: 22px 28px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #edf2f7; line-height: 1.6;">
-              QR Time &bull; qrtime.be &bull; Pointage QR Digital<br/>
-              Acest mesaj a fost transmis către <strong>${companyName}</strong>. Dacă nu doriți să mai primiți comunicări, puteți răspunde cu "Dezabonare".
-            </td>
+            ${buildLegalFooterHtml({ companyName, lang: emailLang, settings, unsubscribeUrl })}
           </tr>
 
         </table>
@@ -2467,16 +2378,69 @@ const harveyService = {
 </html>
     `;
 
-    return { subject, html };
+    return { subject, html, unsubscribeUrl };
   },
 
-  // Trimitere email către lead prin Brevo (cu auto-detecție email oficial dacă lipsește)
+  async recordUnsubscribe({ token = null, email = null, leadId = null, reason = 'user_opt_out', ipAddress = null }) {
+    let targetEmail = email ? String(email).trim().toLowerCase() : null;
+    let targetLeadId = leadId ? Number(leadId) : null;
+    let lang = 'fr';
+
+    if (token) {
+      const verified = verifyUnsubscribeToken(token);
+      if (!verified) {
+        const err = new Error('Lien de désabonnement invalide ou expiré.');
+        err.statusCode = 400;
+        throw err;
+      }
+      targetEmail = verified.email;
+      targetLeadId = verified.leadId || targetLeadId;
+      lang = verified.lang || 'fr';
+    }
+
+    if (!targetEmail && targetLeadId) {
+      const lr = await db.query('SELECT email, language FROM sales_leads WHERE id = $1', [targetLeadId]);
+      if (lr.rows.length > 0) {
+        const parsed = emailService.parseRecipients(lr.rows[0].email || '');
+        targetEmail = parsed[0] || null;
+        lang = lr.rows[0].language || 'fr';
+      }
+    }
+
+    if (targetEmail) {
+      const domain = targetEmail.includes('@') ? targetEmail.split('@')[1] : null;
+      await db.query(
+        `INSERT INTO sales_unsubscribes (email, domain, lead_id, reason, ip_address)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (email) DO UPDATE SET reason = EXCLUDED.reason, ip_address = COALESCE(EXCLUDED.ip_address, sales_unsubscribes.ip_address)`,
+        [targetEmail, domain, targetLeadId || null, reason, ipAddress || null]
+      );
+      await db.query(
+        `UPDATE sales_leads SET status = 'unsubscribed', unsubscribed_at = NOW(), updated_at = NOW()
+         WHERE ($1::int IS NOT NULL AND id = $1) OR LOWER(COALESCE(email, '')) LIKE $2`,
+        [targetLeadId || null, `%${targetEmail}%`]
+      );
+    } else if (targetLeadId) {
+      await db.query(
+        `UPDATE sales_leads SET status = 'unsubscribed', unsubscribed_at = NOW(), updated_at = NOW() WHERE id = $1`,
+        [targetLeadId]
+      );
+    } else {
+      const err = new Error('Aucune adresse e-mail ou identifiant de prospect valide.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    return { email: targetEmail, leadId: targetLeadId, lang };
+  },
+
+  // Envoi d'email vers un prospect via Brevo (avec détection automatique de l'email officiel si absent)
   async sendLeadEmail(leadId) {
     const leadRes = await db.query('SELECT * FROM sales_leads WHERE id = $1', [leadId]);
-    if (leadRes.rows.length === 0) throw new Error('Lead-ul nu a fost găsit');
+    if (leadRes.rows.length === 0) throw new Error('Prospect introuvable');
     const lead = leadRes.rows[0];
 
-    // Dacă lead-ul nu are încă email salvat, încercăm extragerea automată de pe website sau din directorul public verificat MX
+    // Si le prospect n'a pas encore d'email enregistré, tentative d'extraction depuis le site ou MX
     if (!lead.email || !lead.email.trim()) {
       let discoveredEmail = null;
 
@@ -2500,7 +2464,7 @@ const harveyService = {
           const sRes = await db.query('SELECT gemini_api_key FROM sales_settings ORDER BY id ASC LIMIT 1');
           const geminiKey = sRes.rows[0]?.gemini_api_key || process.env.GEMINI_API_KEY;
           if (geminiKey) {
-            const prompt = `Returnează DOAR adresa oficială publică de email de contact pentru afacerea reală "${lead.company_name}" din ${lead.city || 'România'}${lead.website ? ` (website: ${lead.website})` : ''}. Răspunde STRICT cu un obiect JSON valid: {"email": "adresa@domeniu.ro"} sau {"email": ""} dacă nu are email public cunoscut.`;
+            const prompt = `Return ONLY the official public contact email address for the real business "${lead.company_name}" in ${lead.city || 'Belgique'}${lead.website ? ` (website: ${lead.website})` : ''}. Reply STRICTLY with a valid JSON object: {"email": "contact@entreprise.be"} or {"email": ""} if no public email is known.`;
             for (const m of ['gemini-3-flash-preview', 'gemini-3.5-flash']) {
               const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${geminiKey}`, {
                 method: 'POST',
@@ -2539,47 +2503,79 @@ const harveyService = {
     }
 
     if (!lead.email || !lead.email.trim()) {
-      throw new Error(`Compania "${lead.company_name}" nu are adresă de email publică (are doar telefon/WhatsApp).`);
+      throw new Error(`L'entreprise "${lead.company_name}" ne dispose pas d'adresse e-mail publique (téléphone / WhatsApp uniquement).`);
     }
 
-    const validEmails = emailService.parseRecipients(lead.email);
+    if (lead.status === 'unsubscribed') {
+      throw new Error(`Le prospect "${lead.company_name}" est désabonné (Art. 21 RGPD) et bloqué définitivement.`);
+    }
+
+    const settingsRes = await db.query('SELECT * FROM sales_settings ORDER BY id ASC LIMIT 1');
+    const settings = settingsRes.rows[0] || {
+      sender_name: 'QR Time',
+      sender_email: 'contact@qrtime.be',
+      daily_send_limit: 25,
+      b2b_generic_only: true
+    };
+
+    const rawValidEmails = emailService.parseRecipients(lead.email);
+    if (rawValidEmails.length === 0) {
+      throw new Error(`L'adresse e-mail indiquée n'est pas valide : "${lead.email}"`);
+    }
+
+    // Vérification blacklist (sales_unsubscribes)
+    const unsubRes = await db.query(
+      'SELECT LOWER(email) AS email FROM sales_unsubscribes WHERE LOWER(email) = ANY($1::text[])',
+      [rawValidEmails]
+    );
+    const blacklisted = new Set((unsubRes.rows || []).map((r) => r.email));
+    const nonBlacklisted = rawValidEmails.filter((em) => !blacklisted.has(em));
+    if (nonBlacklisted.length === 0) {
+      throw new Error(`Adresse sur liste noire / désabonnée (Art. 21 RGPD) : ${rawValidEmails.join(', ')}`);
+    }
+
+    // Filtre belge Art. XII.13 CDE : adresses B2B génériques uniquement si activé
+    const strictB2B = settings.b2b_generic_only !== false;
+    const { allowed: validEmails, blocked } = filterCompliantRecipients(nonBlacklisted, { b2bGenericOnly: strictB2B });
     if (validEmails.length === 0) {
-      throw new Error(`Adresa de email specificată nu este validă: "${lead.email}"`);
+      const blockedList = blocked.map((b) => b.email).join(', ');
+      throw new Error(`Envoi bloqué (Art. XII.13 CDE) : aucune adresse B2B générique conforme (ex: info@, contact@). Adresses nominatives/personnelles exclues sans opt-in préalable (${blockedList}).`);
     }
 
     const wasResent = lead.status === 'sent';
     if (wasResent) {
-      console.log(`[HarveyService] Retrimitere email solicitată pentru lead #${leadId} (${lead.company_name}) către ${validEmails.join(', ')}`);
+      console.log(`[HarveyService] Renvoi d'e-mail demandé pour le prospect #${leadId} (${lead.company_name}) vers ${validEmails.join(', ')}`);
     }
 
-    const settingsRes = await db.query('SELECT * FROM sales_settings LIMIT 1');
-    const settings = settingsRes.rows[0] || { sender_name: 'QR Time', sender_email: 'contact@qrtime.be', daily_send_limit: 25 };
-
-    // Verificăm limita zilnică
+    // Vérification de la limite quotidienne
     const todayCountRes = await db.query(`
       SELECT COUNT(*) as count 
       FROM sales_leads 
       WHERE status = 'sent' AND email_sent_at >= CURRENT_DATE;
     `);
     const sentToday = parseInt(todayCountRes.rows[0]?.count || 0, 10);
-    if (sentToday >= settings.daily_send_limit) {
-      throw new Error(`Limita zilnică de ${settings.daily_send_limit} emailuri a fost atinsă pentru astăzi. Vă rugăm continuați mâine.`);
+    if (sentToday >= (settings.daily_send_limit || 25)) {
+      throw new Error(`La limite quotidienne de ${settings.daily_send_limit} e-mails a été atteinte pour aujourd'hui. Veuillez réessayer demain.`);
     }
 
-    // Generăm HTML stilizat la nivelul landing page-ului
-    const { subject, html } = this.formatLeadEmailHtml(lead, false);
+    // Génération HTML avec footer légal BCE/RGPD + lien 1-click
+    const { subject, html, unsubscribeUrl } = this.formatLeadEmailHtml({ ...lead, email: validEmails[0] }, false, settings);
 
-    // Trimitere efectivă prin Brevo către toate adresele valide (inclusiv multiple)
+    // Envoi via Brevo avec en-têtes RFC 8058 List-Unsubscribe
     const sendResult = await emailService.sendEmail({
       to: validEmails,
       subject: subject,
       html: html,
       text: lead.draft_body,
       senderName: settings.sender_name || 'QR Time',
-      senderEmail: settings.sender_email || 'contact@qrtime.be'
+      senderEmail: settings.sender_email || 'contact@qrtime.be',
+      headers: {
+        'List-Unsubscribe': `<${unsubscribeUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+      }
     });
 
-    // Actualizăm statusul
+    // Mise à jour du statut
     const updated = await db.query(`
       UPDATE sales_leads
       SET status = 'sent', email_sent_at = NOW(), updated_at = NOW()
@@ -2587,23 +2583,23 @@ const harveyService = {
       RETURNING *;
     `, [leadId]);
 
-    return { ...updated.rows[0], sendDetails: sendResult, wasResent };
+    return { ...updated.rows[0], sendDetails: sendResult, wasResent, excludedNonGeneric: blocked };
   },
 
-  // Trimitere email de test pentru previzualizare către administrator
+  // Envoi d'e-mail de test pour aperçu administrateur
   async sendTestLeadEmail(leadId, targetEmail = null) {
     const leadRes = await db.query('SELECT * FROM sales_leads WHERE id = $1', [leadId]);
-    if (leadRes.rows.length === 0) throw new Error('Lead-ul nu a fost găsit');
+    if (leadRes.rows.length === 0) throw new Error('Prospect introuvable');
     const lead = leadRes.rows[0];
 
-    const settingsRes = await db.query('SELECT * FROM sales_settings LIMIT 1');
+    const settingsRes = await db.query('SELECT * FROM sales_settings ORDER BY id ASC LIMIT 1');
     const settings = settingsRes.rows[0] || { sender_name: 'QR Time', sender_email: 'contact@qrtime.be' };
 
     const recipient = targetEmail || process.env.ADMIN_NOTIFICATION_EMAIL || 'admin@qrtime.be';
     const validRecipients = emailService.parseRecipients(recipient);
 
-    // Generăm HTML stilizat cu marcaj de test
-    const { subject, html } = this.formatLeadEmailHtml(lead, true);
+    // Génération HTML avec marquage test + footer légal
+    const { subject, html } = this.formatLeadEmailHtml(lead, true, settings);
 
     const sendResult = await emailService.sendEmail({
       to: validRecipients.length > 0 ? validRecipients : recipient,
@@ -2617,10 +2613,10 @@ const harveyService = {
     return { success: true, recipient: validRecipients.join(', ') || recipient, sendResult };
   },
 
-  // Import în lot lead-uri din CSV / Excel / text
+  // Import en lot depuis CSV / Excel / texte
   async importBulkLeads(leadsArray, campaignId = null) {
     if (!Array.isArray(leadsArray) || leadsArray.length === 0) {
-      return { success: false, message: 'Nu au fost trimise lead-uri pentru import.' };
+      return { success: false, message: "Aucun prospect envoyé pour l'importation." };
     }
 
     let imported = 0;
@@ -2632,7 +2628,7 @@ const harveyService = {
         const rawName = (lead.company_name || lead.nume_companie || lead.nume || lead.firma || '').trim();
         let email = (lead.email || '').trim().toLowerCase();
         const city = (lead.city || lead.oras || '').trim();
-        const country = (lead.country || lead.tara || 'RO').trim().toUpperCase();
+        const country = (lead.country || lead.tara || 'BE').trim().toUpperCase();
         const phone = (lead.phone || lead.telefon || '').trim();
         const industry = (lead.industry || lead.industrie || lead.nisa || 'General').trim();
         const website = (lead.website || lead.site || '').trim();
@@ -2648,7 +2644,7 @@ const harveyService = {
           continue;
         }
 
-        // Verificăm dacă există deja
+        // Vérification d'existence
         const existing = await db.query(
           'SELECT id FROM sales_leads WHERE email = $1 OR (LOWER(company_name) = LOWER($2) AND LOWER(city) = LOWER($3))',
           [email, rawName, city]
@@ -2687,7 +2683,7 @@ const harveyService = {
     return { success: true, imported, skipped, errorsCount: errors.length };
   },
 
-  // Preluare statistici și evenimente reale de tracking email din Brevo
+  // Récupération des statistiques et événements réels de suivi e-mail depuis Brevo
   async getEmailTrackingStats() {
     let apiKey = (process.env.BREVO_API_KEY || '').trim();
     if (!apiKey) {
@@ -2701,7 +2697,7 @@ const harveyService = {
     if (!apiKey) {
       return {
         success: false,
-        message: 'Lipsește cheia BREVO_API_KEY',
+        message: 'Clé BREVO_API_KEY manquante',
         summary: {
           totalDelivered: 0,
           uniqueOpens: 0,

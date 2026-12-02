@@ -15,7 +15,7 @@ const requireSuperAdmin = (req, res, next) => {
         req.user = decoded;
         return next();
       }
-      return res.status(403).json({ error: 'Acces interzis' });
+      return res.status(403).json({ error: 'Accès interdit' });
     } catch (err) {
       const isLocal = req.hostname === 'localhost' || req.hostname === '127.0.0.1' || !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
       if (isLocal) {
@@ -32,7 +32,7 @@ const requireSuperAdmin = (req, res, next) => {
     return next();
   }
 
-  return res.status(401).json({ error: 'Autentificare necesară' });
+  return res.status(401).json({ error: 'Authentification requise' });
 };
 
 /**
@@ -108,7 +108,7 @@ router.post('/track', async (req, res) => {
         browser ? browser.substring(0, 50) : null,
         screen_res ? screen_res.substring(0, 30) : null,
         clientIp.substring(0, 45),
-        (country || 'România').substring(0, 60),
+        (country || 'Belgia').substring(0, 60),
         city ? city.substring(0, 100) : null,
         JSON.stringify(metadata || {})
       ]
@@ -128,24 +128,24 @@ router.get('/overview', requireSuperAdmin, async (req, res) => {
 
     let intervalFilter = "created_at >= NOW() - INTERVAL '7 days'";
     let prevIntervalFilter = "created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days'";
-    let comparisonLabel = 'vs 7z anterioare';
-    let comparisonSubtext = 'înregistrați în cele 7 zile anterioare';
+    let comparisonLabel = 'vs 7j préc.';
+    let comparisonSubtext = 'enregistrés sur les 7 jours précédents';
 
     if (period === 'today') {
       intervalFilter = "created_at >= CURRENT_DATE";
       prevIntervalFilter = "created_at >= CURRENT_DATE - INTERVAL '1 day' AND created_at < CURRENT_DATE";
-      comparisonLabel = 'vs ieri';
-      comparisonSubtext = 'înregistrați ieri';
+      comparisonLabel = 'vs hier';
+      comparisonSubtext = 'enregistrés hier';
     } else if (period === '24h') {
       intervalFilter = "created_at >= NOW() - INTERVAL '24 hours'";
       prevIntervalFilter = "created_at >= NOW() - INTERVAL '48 hours' AND created_at < NOW() - INTERVAL '24 hours'";
-      comparisonLabel = 'vs 24h anterioare';
-      comparisonSubtext = 'înregistrați în intervalul 24h-48h';
+      comparisonLabel = 'vs 24h préc.';
+      comparisonSubtext = 'enregistrés sur les 24h-48h précédentes';
     } else if (period === '30d') {
       intervalFilter = "created_at >= NOW() - INTERVAL '30 days'";
       prevIntervalFilter = "created_at >= NOW() - INTERVAL '60 days' AND created_at < NOW() - INTERVAL '30 days'";
-      comparisonLabel = 'vs 30z anterioare';
-      comparisonSubtext = 'înregistrați în cele 30 zile anterioare';
+      comparisonLabel = 'vs 30j préc.';
+      comparisonSubtext = 'enregistrés sur les 30 jours précédents';
     }
 
     // Excludem traficul de test local și rutele operaționale (kiosk-uri, scanare QR, panouri admin)
@@ -315,7 +315,7 @@ router.get('/overview', requireSuperAdmin, async (req, res) => {
     });
   } catch (err) {
     console.error('Analytics overview error:', err);
-    res.status(500).json({ error: 'Eroare la generarea raportului de analiză' });
+    res.status(500).json({ error: 'Erreur lors de la génération du rapport d’analyse' });
   }
 });
 

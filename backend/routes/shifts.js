@@ -27,7 +27,7 @@ router.get('/', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching shifts:', error);
-    res.status(500).json({ error: 'Eroare la preluarea turelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des shifts' });
   }
 });
 
@@ -38,16 +38,15 @@ router.post('/', async (req, res) => {
     const { employee_id, date, start_time, end_time, shift_type, notes, auto_close } = req.body;
     
     if (!employee_id || !date || !start_time || !end_time) {
-      return res.status(400).json({ error: 'Toate câmpurile (angajat, data, ora start/stop) sunt obligatorii.' });
+      return res.status(400).json({ error: 'Tous les champs (employé, date, heure début/fin) sont obligatoires.' });
     }
     
-    // Verificam sa nu existe deja o tura pentru acest angajat in aceeasi zi
     const checkQuery = await db.query(
       `SELECT id FROM qrp_shifts WHERE employee_id = $1 AND date = $2`,
       [employee_id, date]
     );
     if (checkQuery.rowCount > 0) {
-      return res.status(400).json({ error: 'Acest angajat are deja o tură planificată pentru ziua selectată.' });
+      return res.status(400).json({ error: 'Cet employé a déjà un horaire planifié pour la journée sélectionnée.' });
     }
     
     const result = await db.query(
@@ -60,7 +59,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating shift:', error);
-    res.status(500).json({ error: 'Eroare la crearea turei' });
+    res.status(500).json({ error: 'Erreur lors de la création de l’horaire' });
   }
 });
 
@@ -74,7 +73,7 @@ router.post('/bulk', async (req, res) => {
     const targetDates = Array.isArray(dates) && dates.length > 0 ? dates : (date ? [date] : []);
 
     if (!Array.isArray(employee_ids) || employee_ids.length === 0 || targetDates.length === 0 || !start_time || !end_time) {
-      return res.status(400).json({ error: 'Date incomplete pentru alocarea în masă.' });
+      return res.status(400).json({ error: 'Données incomplètes pour l’attribution groupée.' });
     }
 
     await client.query('BEGIN');
@@ -115,7 +114,7 @@ router.post('/bulk', async (req, res) => {
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error in bulk assigning shifts:', error);
-    res.status(500).json({ error: 'Eroare la salvarea turelor în masă' });
+    res.status(500).json({ error: 'Erreur lors de l’enregistrement groupé des horaires' });
   } finally {
     client.release();
   }
@@ -128,7 +127,7 @@ router.post('/bulk-update', async (req, res) => {
     const { shift_ids, start_time, end_time, shift_type, notes, auto_close } = req.body;
 
     if (!Array.isArray(shift_ids) || shift_ids.length === 0 || !start_time || !end_time) {
-      return res.status(400).json({ error: 'Date incomplete pentru actualizarea în masă a turelor.' });
+      return res.status(400).json({ error: 'Données incomplètes pour la mise à jour groupée.' });
     }
 
     const result = await db.query(
@@ -147,7 +146,7 @@ router.post('/bulk-update', async (req, res) => {
     res.json({ success: true, count: result.rowCount, shifts: result.rows });
   } catch (error) {
     console.error('Error in bulk updating shifts:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea turelor în masă' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour groupée des horaires' });
   }
 });
 
@@ -180,13 +179,13 @@ router.post('/bulk-delete', async (req, res) => {
         [id, dates, employee_ids]
       );
     } else {
-      return res.status(400).json({ error: 'Parametri insuficienți pentru ștergerea în masă.' });
+      return res.status(400).json({ error: 'Paramètres insuffisants pour la suppression groupée.' });
     }
 
-    res.json({ success: true, count: result.rowCount, message: `${result.rowCount} ture au fost șterse.` });
+    res.json({ success: true, count: result.rowCount, message: `${result.rowCount} horaire(s) supprimé(s).` });
   } catch (error) {
     console.error('Error in bulk deleting shifts:', error);
-    res.status(500).json({ error: 'Eroare la ștergerea turelor în masă' });
+    res.status(500).json({ error: 'Erreur lors de la suppression groupée des horaires' });
   }
 });
 
@@ -197,16 +196,15 @@ router.put('/:shiftId', async (req, res) => {
     const { employee_id, date, start_time, end_time, shift_type, notes, auto_close } = req.body;
     
     if (!employee_id || !date || !start_time || !end_time) {
-      return res.status(400).json({ error: 'Toate câmpurile (angajat, data, ora start/stop) sunt obligatorii.' });
+      return res.status(400).json({ error: 'Tous les champs (employé, date, heure début/fin) sont obligatoires.' });
     }
     
-    // Verificam sa nu existe deja o tura pentru acest angajat in aceeasi zi (excluzand tura curenta)
     const checkQuery = await db.query(
       `SELECT id FROM qrp_shifts WHERE employee_id = $1 AND date = $2 AND id != $3`,
       [employee_id, date, shiftId]
     );
     if (checkQuery.rowCount > 0) {
-      return res.status(400).json({ error: 'Acest angajat are deja o tură planificată pentru ziua selectată.' });
+      return res.status(400).json({ error: 'Cet employé a déjà un horaire planifié pour la journée sélectionnée.' });
     }
     
     const result = await db.query(
@@ -218,13 +216,13 @@ router.put('/:shiftId', async (req, res) => {
     );
     
     if (result.rowCount === 0) {
-      return res.status(404).json({ error: 'Tura nu a fost găsită' });
+      return res.status(404).json({ error: 'Horaire introuvable' });
     }
     
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error updating shift:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea turei' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour de l’horaire' });
   }
 });
 
@@ -239,13 +237,13 @@ router.delete('/:shiftId', async (req, res) => {
     );
     
     if (result.rowCount === 0) {
-      return res.status(404).json({ error: 'Tura nu a fost găsită' });
+      return res.status(404).json({ error: 'Horaire introuvable' });
     }
     
-    res.json({ success: true, message: 'Tura ștearsă cu succes' });
+    res.json({ success: true, message: 'Horaire supprimé avec succès' });
   } catch (error) {
     console.error('Error deleting shift:', error);
-    res.status(500).json({ error: 'Eroare la ștergerea turei' });
+    res.status(500).json({ error: 'Erreur lors de la suppression de l’horaire' });
   }
 });
 

@@ -1,20 +1,335 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Calendar, Clock, Check, Search, Filter, FileSpreadsheet, Edit3, Trash2, 
-  Sun, Moon, Eye, EyeOff, Users, CheckSquare, Square, X, AlertCircle, 
-  ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight 
+import {
+  Calendar, Clock, Check, Search, FileSpreadsheet, Edit3, Trash2,
+  Sun, Moon, Users, CheckSquare, Square, X, AlertCircle,
+  ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import ConfirmModal from '../../../components/ConfirmModal';
+import { useTranslation } from '../../../utils/i18n.jsx';
+
+const SHIFTS_TBL_COPY = {
+  fr: {
+    locale: 'fr-BE',
+    loadErr: 'Erreur lors du chargement des postes',
+    delRemovedErr: 'Erreur lors de la suppression des employés retirés du poste.',
+    updateErr: 'Erreur lors de la mise à jour du poste.',
+    saveOk: 'Le poste a été enregistré avec succès !',
+    bulkUpdateErr: 'Erreur lors de la mise à jour en masse des postes',
+    bulkUpdateOk: (sCount, gCount) => `${sCount} affectations (dans ${gCount} groupes) mises à jour !`,
+    dupErr: 'Erreur lors de la duplication des postes',
+    dupOk: (dateStr, count) => `Le poste a été dupliqué le ${dateStr} pour ${count} employés.`,
+    delErr: 'Erreur lors de la suppression des postes',
+    delOk: (n) => `${n} affectations supprimées avec succès.`,
+    excelNum: 'N°',
+    excelDate: 'Date',
+    excelRange: 'Créneau horaire',
+    excelType: 'Type',
+    excelCount: 'Nb employés',
+    excelEmployees: 'Employés',
+    excelNotes: 'Notes',
+    excelSheet: 'Tableau Postes',
+    excelFilePrefix: 'Tableau_Postes',
+    excelOk: 'Le fichier Excel a été téléchargé avec succès !',
+    title: 'Tableau des postes planifiés',
+    subtitle: 'Visualisez, modifiez ou supprimez vos postes individuellement ou en masse.',
+    periodToday: 'Aujourd’hui',
+    periodWeek: 'Cette semaine',
+    periodMonth: 'Ce mois-ci',
+    periodCustom: 'Période personnalisée',
+    toSeparator: 'au',
+    selectedGroupsCount: (n) => `${n} ${n === 1 ? 'poste sélectionné' : 'postes sélectionnés'}`,
+    selectedGroupsHint: 'Modifiez les horaires en masse ou supprimez la sélection en un clic.',
+    bulkEditBtn: 'Modifier heures en masse',
+    deleteCountBtn: (n) => `Supprimer (${n})`,
+    cancelBtn: 'Annuler',
+    searchPh: 'Rechercher par nom, NISS ou note...',
+    ofTotal: (f, t) => `${f} sur ${t}`,
+    allEmpsOpt: (n) => `Tous les employés (${n})`,
+    allRolesOpt: (n) => `Toutes les fonctions (${n})`,
+    exportExcelBtn: 'Exporter Excel',
+    loadingShifts: 'Chargement des postes...',
+    emptyShifts: 'Aucun poste enregistré pour ces critères.',
+    emptyHint: 'Modifiez la période ou réinitialisez la recherche.',
+    selectAllTitle: 'Tout sélectionner',
+    deselectAllTitle: 'Tout désélectionner',
+    thNum: 'N°',
+    thDate: 'Date',
+    thRange: 'Horaire',
+    thType: 'Type',
+    thEmps: 'Employés',
+    thNotes: 'Notes',
+    thActions: 'Actions',
+    autoBadgeTitle: 'Fermeture automatique à la fin du poste',
+    autoBadge: 'Auto',
+    dayLabel: 'Jour',
+    nightLabel: 'Nuit',
+    empSingular: 'Employé',
+    empPlural: 'Employés',
+    editShiftTitle: 'Modifier le poste',
+    dupShiftTitle: 'Dupliquer le poste',
+    delShiftTitle: 'Supprimer le poste',
+    rowsPerPageLbl: 'Lignes par page :',
+    showingRange: (s, e, t) => `Affichage ${s}–${e} sur ${t}`,
+    prevPageTitle: 'Page précédente',
+    nextPageTitle: 'Page suivante',
+    modalEditTitle: (d) => `Modifier le poste (${d})`,
+    startTimeLbl: 'Heure de début',
+    endTimeLbl: 'Heure de fin',
+    shiftTypeLbl: 'Type de poste',
+    dayShiftBtn: 'Poste de jour',
+    nightShiftBtn: 'Poste de nuit',
+    autoCloseTitle: 'Fermeture automatique en fin de poste',
+    autoCloseDescSingle: (t) => `Enregistre automatiquement la sortie à ${t} si l’employé n’a pas scanné.`,
+    yes: 'Oui',
+    no: 'Non',
+    notesOptLbl: 'Notes (Optionnel)',
+    empsInShiftLbl: 'Employés sur ce poste',
+    empNumFallback: (id) => `Employé #${id}`,
+    removeEmpTitle: 'Retirer l’employé de ce poste',
+    allRemovedWarn: 'Tous les employés ont été retirés. Le poste sera supprimé.',
+    savingBtn: 'Enregistrement...',
+    saveBtn: 'Enregistrer',
+    bulkModalTitle: (n) => `Modifier les horaires de ${n} postes`,
+    newStartLbl: 'Nouvelle heure début',
+    newEndLbl: 'Nouvelle heure fin',
+    autoCloseDescBulk: (t, n) => `Enregistre la sortie à ${t} pour les ${n} groupes sélectionnés.`,
+    newNotesLbl: 'Nouvelles notes (Optionnel)',
+    newNotesPh: 'Appliqué à tous les postes sélectionnés',
+    applyingBtn: 'Application...',
+    applyToCountBtn: (n) => `Appliquer à ${n} postes`,
+    confirmBulkTitle: (n) => `Supprimer ${n} postes`,
+    confirmSingleTitle: 'Supprimer le poste',
+    confirmBulkMsg: (n) => `Voulez-vous vraiment supprimer les ${n} postes sélectionnés ? Cette action est irréversible.`,
+    confirmSingleMsg: 'Voulez-vous vraiment supprimer ce poste ? Cette action est irréversible.',
+    confirmBulkBtn: (n) => `Supprimer ${n} postes`,
+    confirmSingleBtn: 'Supprimer le poste',
+    dupModalTitle: 'Dupliquer le poste',
+    dupModalDescPre: 'Le poste du',
+    dupModalDescMid: 'avec',
+    dupModalDescEnd: 'sera copié à une nouvelle date.',
+    chooseNewDateLbl: 'Choisir la nouvelle date',
+    duplicatingBtn: 'Duplication...',
+    duplicateBtn: 'Dupliquer le poste'
+  },
+  nl: {
+    locale: 'nl-BE',
+    loadErr: 'Fout bij het laden van de diensten',
+    delRemovedErr: 'Fout bij verwijderen van werknemers uit de dienst.',
+    updateErr: 'Fout bij het bijwerken van de dienst.',
+    saveOk: 'Dienst succesvol opgeslagen!',
+    bulkUpdateErr: 'Fout bij het in bulk bijwerken van diensten',
+    bulkUpdateOk: (sCount, gCount) => `${sCount} individuele diensten (uit ${gCount} groepen) bijgewerkt!`,
+    dupErr: 'Fout bij het dupliceren van diensten',
+    dupOk: (dateStr, count) => `Dienst gedupliceerd naar ${dateStr} voor ${count} medewerkers.`,
+    delErr: 'Fout bij het verwijderen van diensten',
+    delOk: (n) => `${n} diensten succesvol verwijderd.`,
+    excelNum: 'Nr.',
+    excelDate: 'Datum',
+    excelRange: 'Tijdslot',
+    excelType: 'Type',
+    excelCount: 'Aantal medew.',
+    excelEmployees: 'Medewerkers',
+    excelNotes: 'Opmerkingen',
+    excelSheet: 'Dienstentabel',
+    excelFilePrefix: 'Dienstentabel',
+    excelOk: 'Excel-bestand succesvol gedownload!',
+    title: 'Tabel geplande diensten',
+    subtitle: 'Bekijk, bewerk of verwijder diensten individueel of in bulk.',
+    periodToday: 'Vandaag',
+    periodWeek: 'Deze week',
+    periodMonth: 'Deze maand',
+    periodCustom: 'Aangepast bereik',
+    toSeparator: 'tot',
+    selectedGroupsCount: (n) => `${n} ${n === 1 ? 'dienst geselecteerd' : 'diensten geselecteerd'}`,
+    selectedGroupsHint: 'Pas tijden in bulk aan of verwijder geselecteerde diensten met één klik.',
+    bulkEditBtn: 'Uren in bulk wijzigen',
+    deleteCountBtn: (n) => `Verwijderen (${n})`,
+    cancelBtn: 'Annuleren',
+    searchPh: 'Zoek op naam, rijksregister of notitie...',
+    ofTotal: (f, t) => `${f} van ${t}`,
+    allEmpsOpt: (n) => `Alle medewerkers (${n})`,
+    allRolesOpt: (n) => `Alle functies (${n})`,
+    exportExcelBtn: 'Exporteer Excel',
+    loadingShifts: 'Diensten laden...',
+    emptyShifts: 'Geen diensten gevonden voor de geselecteerde filters.',
+    emptyHint: 'Pas de periode of zoekfilters aan.',
+    selectAllTitle: 'Alles selecteren',
+    deselectAllTitle: 'Alles deselecteren',
+    thNum: 'Nr.',
+    thDate: 'Datum',
+    thRange: 'Tijdslot',
+    thType: 'Type dienst',
+    thEmps: 'Medewerkers',
+    thNotes: 'Notities',
+    thActions: 'Acties',
+    autoBadgeTitle: 'Automatisch sluiten op eindtijd',
+    autoBadge: 'Auto',
+    dayLabel: 'Dag',
+    nightLabel: 'Nacht',
+    empSingular: 'Werknemer',
+    empPlural: 'Werknemers',
+    editShiftTitle: 'Dienst bewerken',
+    dupShiftTitle: 'Dienst dupliceren',
+    delShiftTitle: 'Dienst verwijderen',
+    rowsPerPageLbl: 'Rijen per pagina:',
+    showingRange: (s, e, t) => `${s}–${e} van ${t} weergegeven`,
+    prevPageTitle: 'Vorige pagina',
+    nextPageTitle: 'Volgende pagina',
+    modalEditTitle: (d) => `Dienst bewerken (${d})`,
+    startTimeLbl: 'Begintijd',
+    endTimeLbl: 'Eindtijd',
+    shiftTypeLbl: 'Type dienst',
+    dayShiftBtn: 'Dagdienst',
+    nightShiftBtn: 'Nachtdienst',
+    autoCloseTitle: 'Automatisch sluiten op eindtijd',
+    autoCloseDescSingle: (t) => `Registreert automatisch uitklokken om ${t} als de medewerker niet gescand heeft.`,
+    yes: 'Ja',
+    no: 'Nee',
+    notesOptLbl: 'Opmerkingen (Optioneel)',
+    empsInShiftLbl: 'Medewerkers in deze dienst',
+    empNumFallback: (id) => `Werknemer #${id}`,
+    removeEmpTitle: 'Medewerker verwijderen uit dienst',
+    allRemovedWarn: 'Alle medewerkers verwijderd. Deze dienst wordt gewist.',
+    savingBtn: 'Opslaan...',
+    saveBtn: 'Opslaan',
+    bulkModalTitle: (n) => `Tijden wijzigen voor ${n} diensten`,
+    newStartLbl: 'Nieuwe begintijd',
+    newEndLbl: 'Nieuwe eindtijd',
+    autoCloseDescBulk: (t, n) => `Registreert uitklokken om ${t} voor alle ${n} geselecteerde diensten.`,
+    newNotesLbl: 'Nieuwe notities (Optioneel)',
+    newNotesPh: 'Wordt toegepast op alle geselecteerde diensten',
+    applyingBtn: 'Toepassen...',
+    applyToCountBtn: (n) => `Toepassen op ${n} diensten`,
+    confirmBulkTitle: (n) => `${n} diensten verwijderen`,
+    confirmSingleTitle: 'Dienst verwijderen',
+    confirmBulkMsg: (n) => `Weet u zeker dat u alle ${n} geselecteerde diensten wilt verwijderen? Dit is onomkeerbaar.`,
+    confirmSingleMsg: 'Weet u zeker dat u deze dienst wilt verwijderen? Dit is onomkeerbaar.',
+    confirmBulkBtn: (n) => `${n} diensten verwijderen`,
+    confirmSingleBtn: 'Dienst verwijderen',
+    dupModalTitle: 'Dienst dupliceren',
+    dupModalDescPre: 'De dienst van',
+    dupModalDescMid: 'met',
+    dupModalDescEnd: 'wordt gekopieerd naar een nieuwe datum.',
+    chooseNewDateLbl: 'Kies nieuwe datum',
+    duplicatingBtn: 'Dupliceren...',
+    duplicateBtn: 'Dienst dupliceren'
+  },
+  en: {
+    locale: 'en-GB',
+    loadErr: 'Error loading shifts',
+    delRemovedErr: 'Error removing employees from shift.',
+    updateErr: 'Error updating shift.',
+    saveOk: 'Shift saved successfully!',
+    bulkUpdateErr: 'Error bulk updating shifts',
+    bulkUpdateOk: (sCount, gCount) => `${sCount} individual shifts (from ${gCount} groups) updated!`,
+    dupErr: 'Error duplicating shift',
+    dupOk: (dateStr, count) => `Shift duplicated to ${dateStr} for ${count} employees.`,
+    delErr: 'Error deleting shifts',
+    delOk: (n) => `${n} shifts deleted successfully.`,
+    excelNum: 'No.',
+    excelDate: 'Shift Date',
+    excelRange: 'Time Slot',
+    excelType: 'Shift Type',
+    excelCount: 'Staff Count',
+    excelEmployees: 'Employees',
+    excelNotes: 'Notes',
+    excelSheet: 'Scheduled Shifts',
+    excelFilePrefix: 'Scheduled_Shifts',
+    excelOk: 'Excel file downloaded successfully!',
+    title: 'Scheduled Shifts Table',
+    subtitle: 'View, bulk-edit, duplicate, or delete shift schedules.',
+    periodToday: 'Today',
+    periodWeek: 'This Week',
+    periodMonth: 'This Month',
+    periodCustom: 'Custom Range',
+    toSeparator: 'to',
+    selectedGroupsCount: (n) => `${n} ${n === 1 ? 'shift selected' : 'shifts selected'}`,
+    selectedGroupsHint: 'Edit hours in bulk or delete selected shifts in one click.',
+    bulkEditBtn: 'Bulk Edit Hours',
+    deleteCountBtn: (n) => `Delete (${n})`,
+    cancelBtn: 'Cancel',
+    searchPh: 'Search by name, ID, or notes...',
+    ofTotal: (f, t) => `${f} of ${t}`,
+    allEmpsOpt: (n) => `All Employees (${n})`,
+    allRolesOpt: (n) => `All Roles (${n})`,
+    exportExcelBtn: 'Export Excel',
+    loadingShifts: 'Loading shifts...',
+    emptyShifts: 'No shifts found matching selected filters.',
+    emptyHint: 'Try changing the date period or resetting search.',
+    selectAllTitle: 'Select all',
+    deselectAllTitle: 'Deselect all',
+    thNum: 'No.',
+    thDate: 'Date',
+    thRange: 'Schedule',
+    thType: 'Type',
+    thEmps: 'Employees',
+    thNotes: 'Notes',
+    thActions: 'Actions',
+    autoBadgeTitle: 'Shift auto-closes at end time',
+    autoBadge: 'Auto',
+    dayLabel: 'Day',
+    nightLabel: 'Night',
+    empSingular: 'Employee',
+    empPlural: 'Employees',
+    editShiftTitle: 'Edit shift',
+    dupShiftTitle: 'Duplicate shift',
+    delShiftTitle: 'Delete shift',
+    rowsPerPageLbl: 'Rows per page:',
+    showingRange: (s, e, t) => `Showing ${s}–${e} of ${t}`,
+    prevPageTitle: 'Previous page',
+    nextPageTitle: 'Next page',
+    modalEditTitle: (d) => `Edit Shift (${d})`,
+    startTimeLbl: 'Start Time',
+    endTimeLbl: 'End Time',
+    shiftTypeLbl: 'Shift Type',
+    dayShiftBtn: 'Day Shift',
+    nightShiftBtn: 'Night Shift',
+    autoCloseTitle: 'Auto-close at shift end',
+    autoCloseDescSingle: (t) => `Automatically logs clock-out at ${t} if the employee forgets to scan out.`,
+    yes: 'Yes',
+    no: 'No',
+    notesOptLbl: 'Notes (Optional)',
+    empsInShiftLbl: 'Employees in this shift',
+    empNumFallback: (id) => `Employee #${id}`,
+    removeEmpTitle: 'Remove employee from shift',
+    allRemovedWarn: 'All employees removed. This shift will be deleted.',
+    savingBtn: 'Saving...',
+    saveBtn: 'Save',
+    bulkModalTitle: (n) => `Update Hours for ${n} Shifts`,
+    newStartLbl: 'New Start Time',
+    newEndLbl: 'New End Time',
+    autoCloseDescBulk: (t, n) => `Auto-logs clock-out at ${t} for all ${n} selected shifts.`,
+    newNotesLbl: 'New Notes (Optional)',
+    newNotesPh: 'Applied to all selected shifts',
+    applyingBtn: 'Applying...',
+    applyToCountBtn: (n) => `Apply to ${n} Shifts`,
+    confirmBulkTitle: (n) => `Delete ${n} Shifts`,
+    confirmSingleTitle: 'Delete Shift',
+    confirmBulkMsg: (n) => `Are you sure you want to delete all ${n} selected shifts? This action cannot be undone.`,
+    confirmSingleMsg: 'Are you sure you want to delete this shift? This action cannot be undone.',
+    confirmBulkBtn: (n) => `Delete ${n} Shifts`,
+    confirmSingleBtn: 'Delete Shift',
+    dupModalTitle: 'Duplicate Shift',
+    dupModalDescPre: 'The shift on',
+    dupModalDescMid: 'with',
+    dupModalDescEnd: 'will be copied to a new date.',
+    chooseNewDateLbl: 'Choose New Date',
+    duplicatingBtn: 'Duplicating...',
+    duplicateBtn: 'Duplicate Shift'
+  }
+};
 
 export default function ShiftsTable({ tenant, themeColor }) {
+  const { language, t } = useTranslation();
+  const c = SHIFTS_TBL_COPY[language] || SHIFTS_TBL_COPY.fr;
+
   const [shifts, setShifts] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Filtre
-  const [periodType, setPeriodType] = useState('THIS_MONTH'); // TODAY, THIS_WEEK, THIS_MONTH, CUSTOM
+  const [periodType, setPeriodType] = useState('THIS_MONTH');
   const getTodayStr = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -37,10 +352,8 @@ export default function ShiftsTable({ tenant, themeColor }) {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('ALL');
   const [selectedRole, setSelectedRole] = useState('ALL');
 
-  // Selectie multipla (grupuri de ture)
   const [selectedGroupIds, setSelectedGroupIds] = useState([]);
 
-  // Modal editare tură grupată
   const [editingGroup, setEditingGroup] = useState(null);
   const [editStartTime, setEditStartTime] = useState('09:00');
   const [editEndTime, setEditEndTime] = useState('17:30');
@@ -50,12 +363,10 @@ export default function ShiftsTable({ tenant, themeColor }) {
   const [editShiftIdsToKeep, setEditShiftIdsToKeep] = useState([]);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  // Modal duplicare tură
   const [duplicateGroup, setDuplicateGroup] = useState(null);
   const [duplicateDate, setDuplicateDate] = useState('');
   const [isSavingDuplicate, setIsSavingDuplicate] = useState(false);
 
-  // Modal modificare in masa (Bulk Edit)
   const [bulkEditModalOpen, setBulkEditModalOpen] = useState(false);
   const [bulkStartTime, setBulkStartTime] = useState('09:00');
   const [bulkEndTime, setBulkEndTime] = useState('17:30');
@@ -64,13 +375,11 @@ export default function ShiftsTable({ tenant, themeColor }) {
   const [bulkNotes, setBulkNotes] = useState('');
   const [isSavingBulk, setIsSavingBulk] = useState(false);
 
-  // Modal confirmare stergere
-  const [groupToDelete, setGroupToDelete] = useState(null); // the group object or 'BULK'
+  const [groupToDelete, setGroupToDelete] = useState(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
 
-  // Sortare & Paginare
-  const [sortField, setSortField] = useState('date'); // date, name, role, hours
-  const [sortDirection, setSortDirection] = useState('desc'); // asc, desc
+  const [sortField, setSortField] = useState('date');
+  const [sortDirection, setSortDirection] = useState('desc');
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -79,7 +388,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Calculare interval de date pe baza perioadei selectate
   const getDateRange = () => {
     const today = new Date();
     if (periodType === 'TODAY') {
@@ -125,8 +433,8 @@ export default function ShiftsTable({ tenant, themeColor }) {
         setShifts(await shiftsRes.json());
       }
     } catch (err) {
-      console.error('Eroare incarcare ture:', err);
-      showToast('Eroare la încărcarea turelor', 'error');
+      console.error('Error loading shifts:', err);
+      showToast(c.loadErr, 'error');
     } finally {
       setLoading(false);
     }
@@ -138,14 +446,25 @@ export default function ShiftsTable({ tenant, themeColor }) {
     setCurrentPage(1);
   }, [periodType, customStartDate, customEndDate, tenant.id]);
 
-  // Harta angajați id -> emp
+  useEffect(() => {
+    if ((!editingGroup && !duplicateGroup && !bulkEditModalOpen) || confirmModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (editingGroup) setEditingGroup(null);
+        if (duplicateGroup) setDuplicateGroup(null);
+        if (bulkEditModalOpen) setBulkEditModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editingGroup, duplicateGroup, bulkEditModalOpen, confirmModalOpen]);
+
   const employeeMap = useMemo(() => {
     const map = new Map();
     employees.forEach(e => map.set(e.id, e));
     return map;
   }, [employees]);
 
-  // Roluri disponibile
   const availableRoles = useMemo(() => {
     const roles = new Set();
     employees.forEach(e => {
@@ -156,9 +475,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
     return Array.from(roles).sort();
   }, [employees]);
 
-    // Filtrare & Sortare Grupuri de Ture
   const filteredGroups = useMemo(() => {
-    // 1. Group all shifts
     const groupsMap = new Map();
     shifts.forEach(s => {
       const emp = employeeMap.get(s.employee_id) || {};
@@ -181,15 +498,14 @@ export default function ShiftsTable({ tenant, themeColor }) {
       group.employees.push({
         shift_id: s.id,
         employee_id: s.employee_id,
-        emp: emp,
+        emp,
         seen_at: s.seen_at
       });
     });
 
-    // 2. Filter groups
     let result = Array.from(groupsMap.values()).filter(group => {
       const query = searchQuery.toLowerCase();
-      const matchesSearch = query === '' || group.employees.some(e => 
+      const matchesSearch = query === '' || group.employees.some(e =>
         `${e.emp.first_name || ''} ${e.emp.last_name || ''}`.toLowerCase().includes(query) ||
         (e.emp.cnp || '').toLowerCase().includes(query)
       ) || (group.notes || '').toLowerCase().includes(query);
@@ -200,7 +516,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
       return matchesSearch && matchesEmp && matchesRole;
     });
 
-    // 3. Sort groups
     result.sort((a, b) => {
       let comparison = 0;
       if (sortField === 'date') {
@@ -216,14 +531,12 @@ export default function ShiftsTable({ tenant, themeColor }) {
     return result;
   }, [shifts, employeeMap, searchQuery, selectedEmployeeId, selectedRole, sortField, sortDirection]);
 
-  // Paginare
   const totalRecords = filteredGroups.length;
   const totalPages = Math.ceil(totalRecords / rowsPerPage) || 1;
   const validPage = Math.min(currentPage, totalPages);
   const startIndex = (validPage - 1) * rowsPerPage;
   const currentGroups = filteredGroups.slice(startIndex, startIndex + rowsPerPage);
 
-    // Gestionare selectie multipla
   const handleToggleSelectAll = () => {
     if (selectedGroupIds.length === filteredGroups.length && filteredGroups.length > 0) {
       setSelectedGroupIds([]);
@@ -233,12 +546,11 @@ export default function ShiftsTable({ tenant, themeColor }) {
   };
 
   const handleToggleGroup = (groupId) => {
-    setSelectedGroupIds(prev => 
+    setSelectedGroupIds(prev =>
       prev.includes(groupId) ? prev.filter(id => id !== groupId) : [...prev, groupId]
     );
   };
 
-  // Sortare coloană
   const handleSort = (field) => {
     if (sortField === field) {
       setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -248,7 +560,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
     }
   };
 
-  // Deschidere modal editare tură grupată
   const openEditModal = (group) => {
     setEditingGroup(group);
     setEditStartTime(group.start_time?.substring(0, 5) || '09:00');
@@ -259,7 +570,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
     setEditShiftIdsToKeep(group.shift_ids);
   };
 
-  // Salvare editare tură grupată (prin bulk-update)
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingGroup) return;
@@ -267,20 +577,17 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
     try {
       const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-      
       const removedIds = editingGroup.shift_ids.filter(id => !editShiftIdsToKeep.includes(id));
-      
-      // Delete removed ones
+
       if (removedIds.length > 0) {
         const delResponse = await fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts/bulk-delete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ shift_ids: removedIds })
         });
-        if (!delResponse.ok) throw new Error('Eroare la ștergerea angajaților eliminați din tură.');
+        if (!delResponse.ok) throw new Error(c.delRemovedErr);
       }
 
-      // Update remaining ones
       if (editShiftIdsToKeep.length > 0) {
         const updateResponse = await fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts/bulk-update`, {
           method: 'POST',
@@ -294,10 +601,10 @@ export default function ShiftsTable({ tenant, themeColor }) {
             notes: editNotes || null
           })
         });
-        if (!updateResponse.ok) throw new Error('Eroare la actualizarea turei.');
+        if (!updateResponse.ok) throw new Error(c.updateErr);
       }
 
-      showToast('Tura a fost salvată cu succes!');
+      showToast(c.saveOk);
       setEditingGroup(null);
       await fetchShiftsAndEmployees();
     } catch (err) {
@@ -307,7 +614,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
     }
   };
 
-  // Salvare modificare in masa (Bulk Update) multiple grupuri
   const handleSaveBulkUpdate = async (e) => {
     e.preventDefault();
     if (selectedGroupIds.length === 0) return;
@@ -334,10 +640,10 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Eroare la actualizarea turelor în masă');
+        throw new Error(data.error || c.bulkUpdateErr);
       }
 
-      showToast(`${shiftIdsToUpdate.length} ture individuale (din ${selectedGroupIds.length} grupuri) au fost actualizate!`);
+      showToast(c.bulkUpdateOk(shiftIdsToUpdate.length, selectedGroupIds.length));
       setBulkEditModalOpen(false);
       setSelectedGroupIds([]);
       await fetchShiftsAndEmployees();
@@ -348,7 +654,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
     }
   };
 
-  // Salvare Duplicare Grup
   const handleSaveDuplicate = async (e) => {
     e.preventDefault();
     if (!duplicateGroup || !duplicateDate) return;
@@ -362,7 +667,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          employee_ids: employee_ids,
+          employee_ids,
           date: duplicateDate,
           start_time: duplicateGroup.start_time,
           end_time: duplicateGroup.end_time,
@@ -373,10 +678,10 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Eroare la duplicarea turelor');
+        throw new Error(data.error || c.dupErr);
       }
 
-      showToast(`Tura a fost duplicată pe ${duplicateDate} pentru ${employee_ids.length} angajați.`);
+      showToast(c.dupOk(duplicateDate, employee_ids.length));
       setDuplicateGroup(null);
       setDuplicateDate('');
       await fetchShiftsAndEmployees();
@@ -387,10 +692,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
     }
   };
 
-  // Executare stergere (grup individual sau bulk grupuri)
   const executeDelete = async () => {
     const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-    
+
     let shiftIdsToDelete = [];
     if (groupToDelete === 'BULK') {
       shiftIdsToDelete = filteredGroups
@@ -411,11 +715,11 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Eroare la ștergerea turelor');
+        throw new Error(data.error || c.delErr);
       }
 
-      showToast(`${shiftIdsToDelete.length} ture individuale au fost șterse cu succes.`);
-      
+      showToast(c.delOk(shiftIdsToDelete.length));
+
       if (groupToDelete === 'BULK') {
         setSelectedGroupIds([]);
       }
@@ -428,42 +732,40 @@ export default function ShiftsTable({ tenant, themeColor }) {
     }
   };
 
-    // Export Excel conform Design System
   const handleExportExcel = () => {
     const exportRows = filteredGroups.map((g, idx) => {
       const d = new Date(g.date);
-      const dateFormatted = d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      const angajati = g.employees.map(e => `${e.emp.first_name || ''} ${e.emp.last_name || ''}`).join(', ');
+      const dateFormatted = d.toLocaleDateString(c.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const staffNames = g.employees.map(e => `${e.emp.first_name || ''} ${e.emp.last_name || ''}`.trim()).join(', ');
 
       return {
-        'Nr. Crt.': idx + 1,
-        'Data Turei': dateFormatted,
-        'Interval Orar': `${g.start_time?.substring(0, 5)} - ${g.end_time?.substring(0, 5)}`,
-        'Tip Tură': g.shift_type === 'DAY' ? 'Zi' : 'Noapte',
-        'Nr. Angajați': g.employees.length,
-        'Angajați': angajati,
-        'Observații': g.notes || ''
+        [c.excelNum]: idx + 1,
+        [c.excelDate]: dateFormatted,
+        [c.excelRange]: `${g.start_time?.substring(0, 5)} - ${g.end_time?.substring(0, 5)}`,
+        [c.excelType]: g.shift_type === 'DAY' ? c.dayLabel : c.nightLabel,
+        [c.excelCount]: g.employees.length,
+        [c.excelEmployees]: staffNames,
+        [c.excelNotes]: g.notes || ''
       };
     });
 
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Tabel Ture Grupate');
-    XLSX.writeFile(workbook, `Tabel_Ture_Grupate_${getTodayStr()}.xlsx`);
-    showToast('Fișierul Excel a fost descărcat cu succes!');
+    XLSX.utils.book_append_sheet(workbook, worksheet, c.excelSheet);
+    XLSX.writeFile(workbook, `${c.excelFilePrefix}_${getTodayStr()}.xlsx`);
+    showToast(c.excelOk);
   };
 
   const formatDateCell = (dateStr) => {
     if (!dateStr) return '-';
     const d = new Date(dateStr);
-    const dayName = d.toLocaleDateString('ro-RO', { weekday: 'short' });
-    const formatted = d.toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' });
+    const dayName = d.toLocaleDateString(c.locale, { weekday: 'short' });
+    const formatted = d.toLocaleDateString(c.locale, { day: '2-digit', month: 'short', year: 'numeric' });
     return `${dayName}, ${formatted}`;
   };
 
   return (
     <div className="space-y-6 w-full">
-      {/* Toast Notificare */}
       {toastMessage && (
         <div className="fixed top-6 right-6 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
           <div className={`px-5 py-3 rounded-full text-sm font-bold shadow-xl flex items-center gap-2.5 text-white ${
@@ -475,65 +777,52 @@ export default function ShiftsTable({ tenant, themeColor }) {
         </div>
       )}
 
-      {/* 1. Header Card cu Filtre de Perioadă */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Calendar className="text-primary-600 dark:text-primary-400" size={24} />
-              Tabel Ture Planificate
-            </h2>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
-              Vizualizează, editează sau șterge individual și în masă turele din sistem.
-            </p>
-          </div>
-
-          {/* Comutator Perioadă */}
-          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 shadow-inner">
+      <div className="ui-card rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2 w-full justify-between">
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 shadow-inner flex-wrap">
               <button
                 type="button"
                 onClick={() => setPeriodType('TODAY')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   periodType === 'TODAY'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Azi
+                {c.periodToday}
               </button>
               <button
                 type="button"
                 onClick={() => setPeriodType('THIS_WEEK')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   periodType === 'THIS_WEEK'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Săptămâna aceasta
+                {c.periodWeek}
               </button>
               <button
                 type="button"
                 onClick={() => setPeriodType('THIS_MONTH')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   periodType === 'THIS_MONTH'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Luna aceasta
+                {c.periodMonth}
               </button>
               <button
                 type="button"
                 onClick={() => setPeriodType('CUSTOM')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   periodType === 'CUSTOM'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Interval Personalizat
+                {c.periodCustom}
               </button>
             </div>
 
@@ -543,76 +832,71 @@ export default function ShiftsTable({ tenant, themeColor }) {
                   type="date"
                   value={customStartDate}
                   onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="px-3 h-9 text-xs font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-1 focus:ring-primary-500 outline-none"
+                  className="px-3 h-9 text-base sm:text-xs font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-1 focus:ring-primary-500 outline-none"
                 />
-                <span className="text-slate-400 text-xs font-bold">până la</span>
+                <span className="text-slate-400 text-xs font-bold">{c.toSeparator}</span>
                 <input
                   type="date"
                   value={customEndDate}
                   onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="px-3 h-9 text-xs font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-1 focus:ring-primary-500 outline-none"
+                  className="px-3 h-9 text-base sm:text-xs font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-1 focus:ring-primary-500 outline-none"
                 />
               </div>
             )}
           </div>
-        </div>
       </div>
 
-      {/* 2. Panou Acțiuni Multiple (Apare când sunt bifate ture) */}
       {selectedGroupIds.length > 0 && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border-2 border-primary-500/40 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center font-black text-sm">
+            <div className="ui-accent-badge w-8 h-8 rounded-full flex items-center justify-center font-black text-sm tabular-nums shrink-0">
               {selectedGroupIds.length}
             </div>
             <div>
               <div className="font-bold text-slate-900 dark:text-white text-sm">
-                {selectedGroupIds.length} {selectedGroupIds.length === 1 ? 'tură selectată' : 'ture selectate'}
+                {c.selectedGroupsCount(selectedGroupIds.length)}
               </div>
               <div className="text-xs text-slate-500">
-                Poți modifica orele în masă sau șterge turele selectate dintr-un singur click.
+                {c.selectedGroupsHint}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
             <button
               type="button"
               onClick={() => setBulkEditModalOpen(true)}
-              className="flex-1 sm:flex-initial h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2"
-              style={{ backgroundColor: themeColor }}
+              className="ui-btn-primary flex-1 sm:flex-initial h-10 px-5 text-xs font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Clock size={15} />
-              Modifică Ore în Masă
+              <span>{c.bulkEditBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
-                setShiftToDelete('BULK');
+                setGroupToDelete('BULK');
                 setConfirmModalOpen(true);
               }}
-              className="flex-1 sm:flex-initial h-10 px-4 rounded-full bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 text-xs font-bold border border-red-200 dark:border-red-900 transition-colors flex items-center justify-center gap-1.5"
+              className="flex-1 sm:flex-initial h-10 px-4 rounded-full bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 text-xs font-bold border border-red-200 dark:border-red-900 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trash2 size={15} />
-              Șterge ({selectedGroupIds.length})
+              <span>{c.deleteCountBtn(selectedGroupIds.length)}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setSelectedShiftIds([])}
-              className="h-10 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors"
+              onClick={() => setSelectedGroupIds([])}
+              className="h-10 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Anulează
+              {c.cancelBtn}
             </button>
           </div>
         </div>
       )}
 
-      {/* 3. Toolbar Tabel: Căutare cu contor, Filtru Angajat, Filtru Rol, Buton Export Excel */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          {/* Căutare cu contor interior conform regulii din design/SKILL.md */}
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
@@ -622,18 +906,16 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Caută după nume sau CNP..."
-              className="w-full pl-10 pr-24 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={c.searchPh}
+              className="w-full pl-10 pr-24 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
-            {/* Contor rezultate interior — apare doar când se tastează */}
             {searchQuery.trim() !== '' && (
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none transition-opacity duration-200">
-                {filteredGroups.length} din {shifts.length}
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none transition-opacity duration-200 tabular-nums">
+                {c.ofTotal(filteredGroups.length, shifts.length)}
               </span>
             )}
           </div>
 
-          {/* Filtru Angajat */}
           <div className="relative">
             <select
               value={selectedEmployeeId}
@@ -641,9 +923,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 setSelectedEmployeeId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-4 pr-8 h-10 text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
+              className="px-4 pr-8 h-10 text-base sm:text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
             >
-              <option value="ALL">Toți Angajații ({employees.length})</option>
+              <option value="ALL">{c.allEmpsOpt(employees.length)}</option>
               {employees.map(emp => (
                 <option key={emp.id} value={emp.id}>
                   {emp.first_name} {emp.last_name}
@@ -653,7 +935,6 @@ export default function ShiftsTable({ tenant, themeColor }) {
             <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Filtru Rol */}
           <div className="relative">
             <select
               value={selectedRole}
@@ -661,9 +942,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 setSelectedRole(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-4 pr-8 h-10 text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
+              className="px-4 pr-8 h-10 text-base sm:text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
             >
-              <option value="ALL">Toate Rolurile ({availableRoles.length})</option>
+              <option value="ALL">{c.allRolesOpt(availableRoles.length)}</option>
               {availableRoles.map(role => (
                 <option key={role} value={role}>{role}</option>
               ))}
@@ -672,27 +953,25 @@ export default function ShiftsTable({ tenant, themeColor }) {
           </div>
         </div>
 
-        {/* Buton Export Excel (verde) */}
         <button
           onClick={handleExportExcel}
-          className="h-10 px-5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 shrink-0"
+          className="h-10 px-5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <FileSpreadsheet size={16} />
-          Export Excel
+          <span>{c.exportExcelBtn}</span>
         </button>
       </div>
 
-      {/* 4. Tabelul Principal de Ture */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400">
-            <div className="text-sm font-bold animate-pulse">Se încarcă turele...</div>
+            <div className="text-sm font-bold animate-pulse">{c.loadingShifts}</div>
           </div>
         ) : filteredGroups.length === 0 ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400">
             <Clock size={36} className="mx-auto mb-3 text-slate-400 opacity-60" />
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Nu există ture înregistrate pentru filtrele selectate.</p>
-            <p className="text-xs mt-1 text-slate-400">Schimbă perioada sau resetează căutarea.</p>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{c.emptyShifts}</p>
+            <p className="text-xs mt-1 text-slate-400">{c.emptyHint}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -703,8 +982,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                     <button
                       type="button"
                       onClick={handleToggleSelectAll}
-                      className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center"
-                      title={selectedGroupIds.length === filteredGroups.length && filteredGroups.length > 0 ? 'Deselectează toate' : 'Selectează toate'}
+                      aria-label={selectedGroupIds.length === filteredGroups.length && filteredGroups.length > 0 ? c.deselectAllTitle : c.selectAllTitle}
+                      className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center cursor-pointer"
+                      title={selectedGroupIds.length === filteredGroups.length && filteredGroups.length > 0 ? c.deselectAllTitle : c.selectAllTitle}
                     >
                       {selectedGroupIds.length > 0 && selectedGroupIds.length === filteredGroups.length ? (
                         <CheckSquare size={18} className="text-primary-600" />
@@ -713,37 +993,37 @@ export default function ShiftsTable({ tenant, themeColor }) {
                       )}
                     </button>
                   </th>
-                  <th className="py-3 px-3 w-16 text-center">Nr. Crt.</th>
-                  <th 
+                  <th className="py-3 px-3 w-16 text-center">{c.thNum}</th>
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('date')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Data Turei</span>
+                      <span>{c.thDate}</span>
                       <ArrowUpDown size={12} className={sortField === 'date' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
-                  <th 
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('hours')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Interval Orar</span>
+                      <span>{c.thRange}</span>
                       <ArrowUpDown size={12} className={sortField === 'hours' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
-                  <th className="py-3 px-4 text-center">Tip Tură</th>
-                  <th 
+                  <th className="py-3 px-4 text-center">{c.thType}</th>
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('count')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Angajați</span>
+                      <span>{c.thEmps}</span>
                       <ArrowUpDown size={12} className={sortField === 'count' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
-                  <th className="py-3 px-4">Observații</th>
-                  <th className="py-3 px-4 text-right">Acțiuni</th>
+                  <th className="py-3 px-4">{c.thNotes}</th>
+                  <th className="py-3 px-4 text-right">{c.thActions}</th>
                 </tr>
               </thead>
 
@@ -753,17 +1033,18 @@ export default function ShiftsTable({ tenant, themeColor }) {
                   const rowNumber = startIndex + idx + 1;
 
                   return (
-                    <tr 
+                    <tr
                       key={group.id}
                       className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group ${
-                        isSelected ? 'bg-primary-50/20 dark:bg-primary-950/20' : ''
+                        isSelected ? 'bg-[var(--tenant-accent-soft)]' : ''
                       }`}
                     >
                       <td className="py-3 px-4 text-center">
                         <button
                           type="button"
                           onClick={() => handleToggleGroup(group.id)}
-                          className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center mx-auto"
+                          aria-label={group.id}
+                          className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center mx-auto cursor-pointer"
                         >
                           {isSelected ? (
                             <CheckSquare size={18} className="text-primary-600" />
@@ -772,69 +1053,69 @@ export default function ShiftsTable({ tenant, themeColor }) {
                           )}
                         </button>
                       </td>
-                      <td className="py-3 px-3 text-center text-xs font-bold text-slate-400">
+                      <td className="py-3 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">
                         {rowNumber}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <span className="text-xs font-bold text-slate-900 dark:text-white">
                           {formatDateCell(group.date)}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-black text-slate-800 dark:text-white">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-black text-slate-800 dark:text-white whitespace-nowrap shrink-0 tabular-nums">
                           <Clock size={12} className="text-slate-400" />
                           <span>{group.start_time?.substring(0, 5)} - {group.end_time?.substring(0, 5)}</span>
                           {group.auto_close && (
-                            <span 
-                              className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.2 rounded border border-blue-200/60 dark:border-blue-800/60"
-                              title="Tura se închide automat la sfârșitul programului"
+                            <span
+                              className="ui-accent-badge text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0"
+                              title={c.autoBadgeTitle}
                             >
-                              Auto
+                              {c.autoBadge}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
                         {group.shift_type === 'DAY' ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-                            <Sun size={14} /> Zi
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0">
+                            <Sun size={14} /> {c.dayLabel}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                            <Moon size={14} /> Noapte
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0">
+                            <Moon size={14} /> {c.nightLabel}
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2 group-hover/tooltip cursor-pointer relative" title={group.employees.map(e => `${e.emp.first_name} ${e.emp.last_name}`).join('\n')}>
-                           <div className="flex -space-x-2">
-                              {group.employees.slice(0, 3).map((e, i) => (
-                                 <div key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[9px] font-black overflow-hidden">
-                                   {e.emp.avatar_path && !e.emp.avatar_path.includes('default-avatar') ? (
-                                     <img 
-                                      src={e.emp.avatar_path.startsWith('http') ? e.emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${e.emp.avatar_path}`} 
-                                      alt="" 
-                                      className="w-full h-full object-cover" 
-                                      onError={(evt) => { 
-                                        evt.target.style.display = 'none'; 
-                                        if (evt.target.nextElementSibling) evt.target.nextElementSibling.style.display = 'inline';
-                                      }}
-                                     />
-                                   ) : null}
-                                   <span style={e.emp.avatar_path && !e.emp.avatar_path.includes('default-avatar') ? { display: 'none' } : {}}>
-                                     {`${e.emp.first_name?.[0] || '?'}${e.emp.last_name?.[0] || ''}`.toUpperCase()}
-                                   </span>
-                                 </div>
-                              ))}
-                              {group.employees.length > 3 && (
-                                 <div className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-500">
-                                   +{group.employees.length - 3}
-                                 </div>
-                              )}
-                           </div>
-                           <span className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-2">
-                             {group.employees.length} {group.employees.length === 1 ? 'Angajat' : 'Angajați'}
-                           </span>
+                          <div className="flex -space-x-2 shrink-0">
+                            {group.employees.slice(0, 3).map((e, i) => (
+                              <div key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[9px] font-black overflow-hidden">
+                                {e.emp.avatar_path && !e.emp.avatar_path.includes('default-avatar') ? (
+                                  <img
+                                    src={e.emp.avatar_path.startsWith('http') ? e.emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${e.emp.avatar_path}`}
+                                    alt=""
+                                    className="w-full h-full object-cover"
+                                    onError={(evt) => {
+                                      evt.target.style.display = 'none';
+                                      if (evt.target.nextElementSibling) evt.target.nextElementSibling.style.display = 'inline';
+                                    }}
+                                  />
+                                ) : null}
+                                <span style={e.emp.avatar_path && !e.emp.avatar_path.includes('default-avatar') ? { display: 'none' } : {}}>
+                                  {`${e.emp.first_name?.[0] || '?'}${e.emp.last_name?.[0] || ''}`.toUpperCase()}
+                                </span>
+                              </div>
+                            ))}
+                            {group.employees.length > 3 && (
+                              <div className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-500 tabular-nums">
+                                +{group.employees.length - 3}
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 ml-2 whitespace-nowrap shrink-0 tabular-nums">
+                            {group.employees.length} {group.employees.length === 1 ? c.empSingular : c.empPlural}
+                          </span>
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -847,16 +1128,18 @@ export default function ShiftsTable({ tenant, themeColor }) {
                           <button
                             type="button"
                             onClick={() => openEditModal(group)}
-                            className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary-600 transition-colors"
-                            title="Editează tura"
+                            aria-label={c.editShiftTitle}
+                            className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary-600 transition-colors cursor-pointer"
+                            title={c.editShiftTitle}
                           >
                             <Edit3 size={15} />
                           </button>
                           <button
                             type="button"
                             onClick={() => setDuplicateGroup(group)}
-                            className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-600 transition-colors"
-                            title="Duplică tura"
+                            aria-label={c.dupShiftTitle}
+                            className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[var(--tenant-accent-text)] transition-colors cursor-pointer"
+                            title={c.dupShiftTitle}
                           >
                             <FileSpreadsheet size={15} />
                           </button>
@@ -866,8 +1149,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                               setGroupToDelete(group);
                               setConfirmModalOpen(true);
                             }}
-                            className="p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-400 hover:text-red-600 transition-colors"
-                            title="Șterge tura"
+                            aria-label={c.delShiftTitle}
+                            className="p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                            title={c.delShiftTitle}
                           >
                             <Trash2 size={15} />
                           </button>
@@ -881,50 +1165,49 @@ export default function ShiftsTable({ tenant, themeColor }) {
           </div>
         )}
 
-        {/* 5. Footer Paginare conform Design System (stânga jos obligatoriu) */}
         {!loading && filteredGroups.length > 0 && (
           <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            {/* Stânga: Selector număr rânduri */}
             <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-              <span>Rânduri pe pagină:</span>
+              <span className="whitespace-nowrap">{c.rowsPerPageLbl}</span>
               <select
                 value={rowsPerPage}
                 onChange={(e) => {
                   setRowsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="px-2 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
+                className="px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-base sm:text-xs font-bold focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
               </select>
-              <span className="ml-2 font-medium text-slate-500">
-                Se afișează {totalRecords === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + rowsPerPage, totalRecords)} din {totalRecords}
+              <span className="ml-2 font-medium text-slate-500 tabular-nums whitespace-nowrap">
+                {c.showingRange(totalRecords === 0 ? 0 : startIndex + 1, Math.min(startIndex + rowsPerPage, totalRecords), totalRecords)}
               </span>
             </div>
 
-            {/* Dreapta: Paginare */}
             <div className="flex items-center gap-1">
               <button
                 disabled={validPage <= 1}
+                aria-label={c.prevPageTitle}
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                title="Pagina precedentă"
+                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                title={c.prevPageTitle}
               >
                 <ChevronLeft size={16} />
               </button>
-              
-              <span className="px-3 py-1 font-bold text-slate-700 dark:text-white">
+
+              <span className="px-3 py-1 font-bold text-slate-700 dark:text-white tabular-nums">
                 {validPage} / {totalPages}
               </span>
 
               <button
                 disabled={validPage >= totalPages}
+                aria-label={c.nextPageTitle}
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                title="Pagina următoare"
+                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                title={c.nextPageTitle}
               >
                 <ChevronRight size={16} />
               </button>
@@ -933,18 +1216,22 @@ export default function ShiftsTable({ tenant, themeColor }) {
         )}
       </div>
 
-      {/* 6. Modal Editare Tură */}
       {editingGroup && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 duration-150">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setEditingGroup(null); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
               <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <Edit3 size={18} style={{ color: themeColor }} />
-                Editează Tura ({formatDateCell(editingGroup.date)})
+                <Edit3 size={18} className="ui-accent-text shrink-0" />
+                <span>{c.modalEditTitle(formatDateCell(editingGroup.date))}</span>
               </h3>
-              <button 
+              <button
+                type="button"
+                aria-label={t('close')}
                 onClick={() => setEditingGroup(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -954,70 +1241,69 @@ export default function ShiftsTable({ tenant, themeColor }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Ora Început
+                    {c.startTimeLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={editStartTime}
                     onChange={(e) => setEditStartTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Ora Sfârșit
+                    {c.endTimeLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={editEndTime}
                     onChange={(e) => setEditEndTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Tip Tură
+                  {c.shiftTypeLbl}
                 </label>
                 <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700 h-10">
                   <button
                     type="button"
                     onClick={() => setEditShiftType('DAY')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       editShiftType === 'DAY' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Sun size={14} /> Tură de Zi
+                    <Sun size={14} /> <span>{c.dayShiftBtn}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditShiftType('NIGHT')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
-                      editShiftType === 'NIGHT' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      editShiftType === 'NIGHT' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Moon size={14} /> Tură de Noapte
+                    <Moon size={14} /> <span>{c.nightShiftBtn}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Închidere automată la final de tură */}
               <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-800 dark:text-white block">
-                      Închidere automată la final de tură
+                      {c.autoCloseTitle}
                     </label>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Înregistrează automat pontajul de ieșire la ora de sfârșit ({editEndTime || '--:--'}) dacă angajatul nu a scanat la plecare.
+                      {c.autoCloseDescSingle(editEndTime || '--:--')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                      {editAutoClose ? 'Da' : 'Nu'}
+                      {editAutoClose ? c.yes : c.no}
                     </span>
                     <button
                       type="button"
@@ -1025,9 +1311,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                       aria-checked={editAutoClose}
                       onClick={() => setEditAutoClose(prev => !prev)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        editAutoClose ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'
+                        editAutoClose ? '' : 'bg-slate-300 dark:bg-slate-600'
                       }`}
-                      style={editAutoClose ? { backgroundColor: themeColor || '#2563eb' } : {}}
+                      style={editAutoClose ? { backgroundColor: 'var(--tenant-accent)' } : undefined}
                     >
                       <span
                         aria-hidden="true"
@@ -1042,37 +1328,38 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Observații (Opțional)
+                  {c.notesOptLbl}
                 </label>
                 <input
                   type="text"
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
-                  className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                  className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Angajați în această tură
+                  {c.empsInShiftLbl}
                 </label>
-                <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 space-y-1">
+                <div className="max-h-32 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 space-y-1">
                   {editingGroup.employees?.map(e => {
                     const isKept = editShiftIdsToKeep.includes(e.shift_id);
-                    if (!isKept) return null; // ascundem din lista pt feedback vizual
+                    if (!isKept) return null;
                     const empName = (e.emp?.first_name || e.emp?.last_name)
                       ? `${e.emp?.first_name || ''} ${e.emp?.last_name || ''}`.trim()
-                      : `Angajat #${e.employee_id || e.shift_id}`;
+                      : c.empNumFallback(e.employee_id || e.shift_id);
                     return (
-                      <div key={e.shift_id} className="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-1.5 rounded-md shadow-xs border border-slate-100 dark:border-slate-700">
+                      <div key={e.shift_id} className="flex justify-between items-center bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl shadow-xs border border-slate-100 dark:border-slate-700">
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
                           {empName}
                         </span>
                         <button
                           type="button"
                           onClick={() => setEditShiftIdsToKeep(prev => prev.filter(id => id !== e.shift_id))}
-                          className="text-slate-400 hover:text-red-500 transition-colors p-1"
-                          title="Scoate angajatul din tură"
+                          aria-label={c.removeEmpTitle}
+                          className="text-slate-400 hover:text-red-500 transition-colors p-1 cursor-pointer"
+                          title={c.removeEmpTitle}
                         >
                           <X size={14} />
                         </button>
@@ -1080,7 +1367,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
                     );
                   })}
                   {editShiftIdsToKeep.length === 0 && (
-                    <div className="text-xs text-red-500 font-bold p-2 text-center">Toți angajații au fost scoși. Tura va fi ștearsă.</div>
+                    <div className="text-xs text-red-500 font-bold p-2 text-center">{c.allRemovedWarn}</div>
                   )}
                 </div>
               </div>
@@ -1089,18 +1376,17 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 <button
                   type="button"
                   onClick={() => setEditingGroup(null)}
-                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors"
+                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Anulează
+                  {c.cancelBtn}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingEdit}
-                  className="flex-1 h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary flex-1 h-10 px-5 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={16} />
-                  {isSavingEdit ? 'Se salvează...' : 'Salvează'}
+                  <span>{isSavingEdit ? c.savingBtn : c.saveBtn}</span>
                 </button>
               </div>
             </form>
@@ -1108,18 +1394,22 @@ export default function ShiftsTable({ tenant, themeColor }) {
         </div>
       )}
 
-      {/* 7. Modal Modificare Ore în Masă (Bulk Edit) */}
       {bulkEditModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 duration-150">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setBulkEditModalOpen(false); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
               <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <Clock size={18} style={{ color: themeColor }} />
-                Modificare Ore pentru {selectedGroupIds.length} Ture
+                <Clock size={18} className="ui-accent-text shrink-0" />
+                <span>{c.bulkModalTitle(selectedGroupIds.length)}</span>
               </h3>
-              <button 
+              <button
+                type="button"
+                aria-label={t('close')}
                 onClick={() => setBulkEditModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1129,70 +1419,69 @@ export default function ShiftsTable({ tenant, themeColor }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Noua Oră Început
+                    {c.newStartLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={bulkStartTime}
                     onChange={(e) => setBulkStartTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Noua Oră Sfârșit
+                    {c.newEndLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={bulkEndTime}
                     onChange={(e) => setBulkEndTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Tip Tură
+                  {c.shiftTypeLbl}
                 </label>
                 <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700 h-10">
                   <button
                     type="button"
                     onClick={() => setBulkShiftType('DAY')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       bulkShiftType === 'DAY' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Sun size={14} /> Tură de Zi
+                    <Sun size={14} /> <span>{c.dayShiftBtn}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setBulkShiftType('NIGHT')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
-                      bulkShiftType === 'NIGHT' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      bulkShiftType === 'NIGHT' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Moon size={14} /> Tură de Noapte
+                    <Moon size={14} /> <span>{c.nightShiftBtn}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Închidere automată la final de tură (Bulk) */}
               <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-800 dark:text-white block">
-                      Închidere automată la final de tură
+                      {c.autoCloseTitle}
                     </label>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Înregistrează automat pontajul de ieșire la ora de sfârșit ({bulkEndTime || '--:--'}) pentru toate cele {selectedGroupIds.length} ture selectate.
+                      {c.autoCloseDescBulk(bulkEndTime || '--:--', selectedGroupIds.length)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                      {bulkAutoClose ? 'Da' : 'Nu'}
+                      {bulkAutoClose ? c.yes : c.no}
                     </span>
                     <button
                       type="button"
@@ -1200,9 +1489,9 @@ export default function ShiftsTable({ tenant, themeColor }) {
                       aria-checked={bulkAutoClose}
                       onClick={() => setBulkAutoClose(prev => !prev)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        bulkAutoClose ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'
+                        bulkAutoClose ? '' : 'bg-slate-300 dark:bg-slate-600'
                       }`}
-                      style={bulkAutoClose ? { backgroundColor: themeColor || '#2563eb' } : {}}
+                      style={bulkAutoClose ? { backgroundColor: 'var(--tenant-accent)' } : undefined}
                     >
                       <span
                         aria-hidden="true"
@@ -1217,14 +1506,14 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Observații Noi (Opțional)
+                  {c.newNotesLbl}
                 </label>
                 <input
                   type="text"
                   value={bulkNotes}
                   onChange={(e) => setBulkNotes(e.target.value)}
-                  placeholder="Se aplică tuturor turelor selectate"
-                  className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                  placeholder={c.newNotesPh}
+                  className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                 />
               </div>
 
@@ -1232,18 +1521,17 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 <button
                   type="button"
                   onClick={() => setBulkEditModalOpen(false)}
-                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors"
+                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Anulează
+                  {c.cancelBtn}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingBulk}
-                  className="flex-1 h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary flex-1 h-10 px-5 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={16} />
-                  {isSavingBulk ? 'Se aplică...' : `Aplică la ${selectedGroupIds.length} Ture`}
+                  <span>{isSavingBulk ? c.applyingBtn : c.applyToCountBtn(selectedGroupIds.length)}</span>
                 </button>
               </div>
             </form>
@@ -1251,35 +1539,39 @@ export default function ShiftsTable({ tenant, themeColor }) {
         </div>
       )}
 
-      {/* 8. Modal Confirmare Ștergere */}
       <ConfirmModal
         isOpen={confirmModalOpen}
         onClose={() => {
           setConfirmModalOpen(false);
-          setShiftToDelete(null);
+          setGroupToDelete(null);
         }}
         onConfirm={executeDelete}
-        title={groupToDelete === 'BULK' ? `Ștergere ${selectedGroupIds.length} Ture` : 'Ștergere Tură'}
+        title={groupToDelete === 'BULK' ? c.confirmBulkTitle(selectedGroupIds.length) : c.confirmSingleTitle}
         message={
           groupToDelete === 'BULK'
-            ? `Ești sigur că vrei să ștergi toate cele ${selectedGroupIds.length} ture selectate? Această acțiune este ireversibilă.`
-            : 'Ești sigur că vrei să ștergi această tură? Această acțiune este ireversibilă.'
+            ? c.confirmBulkMsg(selectedGroupIds.length)
+            : c.confirmSingleMsg
         }
-        confirmText={groupToDelete === 'BULK' ? `Șterge ${selectedGroupIds.length} Ture` : 'Șterge Tura'}
+        confirmText={groupToDelete === 'BULK' ? c.confirmBulkBtn(selectedGroupIds.length) : c.confirmSingleBtn}
         isDanger={true}
       />
-      {/* 9. Modal Duplicare Tura */}
+
       {duplicateGroup && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 duration-150">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setDuplicateGroup(null); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
               <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <FileSpreadsheet size={18} style={{ color: themeColor }} />
-                Duplicare Tură
+                <FileSpreadsheet size={18} className="ui-accent-text shrink-0" />
+                <span>{c.dupModalTitle}</span>
               </h3>
-              <button 
+              <button
+                type="button"
+                aria-label={t('close')}
                 onClick={() => setDuplicateGroup(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1287,20 +1579,19 @@ export default function ShiftsTable({ tenant, themeColor }) {
 
             <form onSubmit={handleSaveDuplicate} className="p-6 space-y-4">
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                Tura din <strong>{formatDateCell(duplicateGroup.date)}</strong> ({duplicateGroup.start_time?.substring(0, 5)} - {duplicateGroup.end_time?.substring(0, 5)}) 
-                cu <strong>{duplicateGroup.employees.length} angajați</strong> va fi copiată la o dată nouă.
+                {c.dupModalDescPre} <strong>{formatDateCell(duplicateGroup.date)}</strong> ({duplicateGroup.start_time?.substring(0, 5)} - {duplicateGroup.end_time?.substring(0, 5)}) {c.dupModalDescMid} <strong>{duplicateGroup.employees.length} {duplicateGroup.employees.length === 1 ? c.empSingular : c.empPlural}</strong> {c.dupModalDescEnd}
               </p>
-              
+
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Alege Data Nouă
+                  {c.chooseNewDateLbl}
                 </label>
                 <input
                   type="date"
                   required
                   value={duplicateDate}
                   onChange={(e) => setDuplicateDate(e.target.value)}
-                  className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                  className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                 />
               </div>
 
@@ -1308,18 +1599,17 @@ export default function ShiftsTable({ tenant, themeColor }) {
                 <button
                   type="button"
                   onClick={() => setDuplicateGroup(null)}
-                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors"
+                  className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Anulează
+                  {c.cancelBtn}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingDuplicate}
-                  className="flex-1 h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary flex-1 h-10 px-5 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={16} />
-                  {isSavingDuplicate ? 'Se duplică...' : 'Duplică Tura'}
+                  <span>{isSavingDuplicate ? c.duplicatingBtn : c.duplicateBtn}</span>
                 </button>
               </div>
             </form>

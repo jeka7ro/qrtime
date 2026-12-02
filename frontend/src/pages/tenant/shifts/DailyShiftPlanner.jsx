@@ -1,14 +1,344 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Calendar, Clock, Check, ChevronLeft, ChevronRight, Search, 
-  Filter, FileSpreadsheet, Edit3, Trash2, Sun, Moon, Eye, EyeOff, 
+import {
+  Calendar, Clock, Check, ChevronLeft, ChevronRight, Search,
+  FileSpreadsheet, Edit3, Trash2, Sun, Moon, Eye, EyeOff,
   Users, CheckSquare, Square, X, AlertCircle, ArrowUpDown, ChevronDown,
   Layers
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { useTranslation } from '../../../utils/i18n.jsx';
 
-export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRequest }) {
-  // 1. Data selectată (format YYYY-MM-DD local)
+const PLANNER_COPY = {
+  fr: {
+    locale: 'fr-BE',
+    weekdaysShort: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+    presetShift2: 'Poste 2',
+    presetNight: 'Nuit',
+    loadErr: 'Erreur lors du chargement des données',
+    selectTimesErr: 'Sélectionnez les heures de début et de fin !',
+    selectDayErr: 'Sélectionnez au moins un jour du calendrier !',
+    bulkAssignErr: 'Erreur lors de la planification en masse',
+    bulkAssignOk: (s, e, count) => `Horaire (${s} - ${e}) appliqué avec succès (${count} créneaux créés) !`,
+    bulkDelErr: 'Erreur lors de la suppression des horaires',
+    bulkDelOk: 'Les employés sélectionnés ont été marqués comme étant de repos.',
+    timesRequiredErr: 'Les heures de début et de fin sont obligatoires',
+    saveShiftErr: 'Erreur lors de l’enregistrement du poste',
+    saveShiftOk: (name, s, e) => `L’horaire de ${name} a été mis à jour (${s} - ${e}) !`,
+    delShiftErr: 'Erreur lors de la suppression du poste',
+    delShiftOk: 'Poste supprimé. L’employé est marqué en repos.',
+    excelNum: 'N°',
+    excelName: 'Nom & Prénom',
+    excelId: 'NISS / ID',
+    excelRole: 'Fonction / Rôle',
+    excelNoRole: 'Sans fonction',
+    excelDate: 'Date',
+    excelSchedule: 'Horaire de travail',
+    excelOff: 'Repos / Non planifié',
+    excelType: 'Type de poste',
+    excelDay: 'Jour',
+    excelNight: 'Nuit',
+    excelSeen: 'Consulté par l’employé',
+    excelYes: 'Oui',
+    excelNo: 'Non',
+    excelNotes: 'Notes',
+    excelSheet: 'Planificateur',
+    excelFilePrefix: 'Planificateur_Postes',
+    excelOk: 'Le fichier Excel a été téléchargé avec succès !',
+    workModeLbl: 'Mode de travail',
+    titleSingle: 'Planification pour une journée',
+    titleMulti: 'Planification multiple (sur plusieurs jours)',
+    btnSingleDay: 'Créer un jour',
+    btnMultiDay: 'Créer plusieurs jours',
+    prevDayTitle: 'Jour précédent',
+    todayBtn: 'Aujourd’hui',
+    nextDayTitle: 'Jour suivant',
+    totalLbl: 'Total :',
+    scheduledLbl: 'Planifiés :',
+    offLbl: 'Repos :',
+    btnFullWeek: 'Toute la semaine',
+    btnWorkDays: 'Lundi - Vendredi',
+    btnWeekend: 'Week-end',
+    btnClearDates: 'Tout désélectionner',
+    selectedDaysCount: (n) => `${n} ${n === 1 ? 'jour sélectionné' : 'jours sélectionnés'} :`,
+    moreDaysSuffix: (n) => ` + ${n} autres`,
+    bulkAssignTitle: (empN, isMulti, dayN) =>
+      `Attribuer un horaire commun à ${empN} ${empN === 1 ? 'employé' : 'employés'}${isMulti ? ` sur ${dayN} ${dayN === 1 ? 'jour' : 'jours'}` : ''}`,
+    bulkAssignSub: 'Choisissez les horaires et validez pour enregistrer tous les employés sélectionnés.',
+    clearSelectionBtn: 'Tout désélectionner',
+    presetsLbl: 'Modèles rapides :',
+    startTimeLbl: 'Heure de début',
+    endTimeLbl: 'Heure de fin',
+    shiftTypeLbl: 'Type de poste',
+    dayTitle: 'Poste de jour',
+    nightTitle: 'Poste de nuit',
+    autoCloseTitle: 'Fermeture automatique en fin de poste :',
+    autoCloseDesc: (t) => `Enregistre automatiquement la sortie à ${t} si l’employé n’a pas scanné au départ.`,
+    yes: 'Oui',
+    no: 'Non',
+    applying: 'Application...',
+    validateMultiBtn: (eN, dN) => `Valider (${eN} employés × ${dN} jours)`,
+    validateSingleBtn: (eN) => `Valider (${eN})`,
+    markOffTitle: 'Marquer les employés sélectionnés en repos',
+    markOffBtn: 'Repos',
+    searchPh: 'Rechercher par nom ou NISS...',
+    ofTotal: (f, t) => `${f} sur ${t}`,
+    allRolesOpt: (n) => `Toutes les fonctions (${n})`,
+    allEmpsOpt: (n) => `Tous les employés (${n})`,
+    scheduledOpt: (n) => `Planifiés (${n})`,
+    offOpt: (n) => `Repos / Non planifiés (${n})`,
+    exportExcelBtn: 'Exporter Excel',
+    loadingList: 'Chargement de la liste des employés pour la date sélectionnée...',
+    emptyList: 'Aucun employé trouvé selon les filtres appliqués.',
+    emptyResetHint: 'Essayez de réinitialiser la recherche ou les filtres.',
+    selectAllTitle: 'Tout sélectionner',
+    deselectAllTitle: 'Tout désélectionner',
+    thNum: 'N°',
+    thEmp: 'Employé',
+    thRole: 'Fonction / Rôle',
+    thSchedule: (d) => `Horaire (${d})`,
+    thAdjust: 'Ajustement individuel',
+    idPrefix: 'NISS',
+    clickToEditTitle: 'Cliquer pour modifier l’horaire',
+    autoBadge: 'Auto',
+    autoBadgeTitle: 'Fermeture automatique à la fin du poste',
+    seenTitle: 'Consulté par l’employé',
+    unseenTitle: 'Non consulté par l’employé',
+    editHoursBtn: 'Modifier heures',
+    rowsPerPageLbl: 'Lignes par page :',
+    showingRange: (s, e, t) => `Affichage ${s}–${e} sur ${t}`,
+    prevPageTitle: 'Page précédente',
+    nextPageTitle: 'Page suivante',
+    empFallback: 'Employé',
+    modalPresetsLbl: 'Raccourcis :',
+    notesOptLbl: 'Notes (Optionnel)',
+    notesPh: 'Ex : Arrivée différée, événement spécial',
+    savingBtn: 'Enregistrement...',
+    saveHoursBtn: 'Enregistrer les heures',
+    markEmpOffBtn: 'Marquer en repos',
+    cancelBtn: 'Annuler'
+  },
+  nl: {
+    locale: 'nl-BE',
+    weekdaysShort: ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'],
+    presetShift2: 'Ploeg 2',
+    presetNight: 'Nacht',
+    loadErr: 'Fout bij het laden van de planningsgegevens',
+    selectTimesErr: 'Selecteer begin- en eindtijd!',
+    selectDayErr: 'Selecteer minstens één dag in de kalender!',
+    bulkAssignErr: 'Fout bij bulk-planning van diensten',
+    bulkAssignOk: (s, e, count) => `Dienst (${s} - ${e}) succesvol toegepast (${count} diensten aangemaakt)!`,
+    bulkDelErr: 'Fout bij vrijgeven van diensten',
+    bulkDelOk: 'Geselecteerde werknemers zijn gemarkeerd als vrij.',
+    timesRequiredErr: 'Begin- en eindtijd zijn verplicht',
+    saveShiftErr: 'Fout bij opslaan van dienst',
+    saveShiftOk: (name, s, e) => `Dienst voor ${name} bijgewerkt (${s} - ${e})!`,
+    delShiftErr: 'Fout bij verwijderen van dienst',
+    delShiftOk: 'Dienst verwijderd. Werknemer staat gemarkeerd als vrij.',
+    excelNum: 'Nr.',
+    excelName: 'Voor- & Achternaam',
+    excelId: 'Rijksregister / ID',
+    excelRole: 'Functie / Rol',
+    excelNoRole: 'Geen functie',
+    excelDate: 'Datum',
+    excelSchedule: 'Werkschema',
+    excelOff: 'Vrij / Niet gepland',
+    excelType: 'Type dienst',
+    excelDay: 'Dag',
+    excelNight: 'Nacht',
+    excelSeen: 'Bekeken door medewerker',
+    excelYes: 'Ja',
+    excelNo: 'Nee',
+    excelNotes: 'Notities',
+    excelSheet: 'Dienstenplanner',
+    excelFilePrefix: 'Dienstenplanner',
+    excelOk: 'Excel-bestand succesvol gedownload!',
+    workModeLbl: 'Werkmodus',
+    titleSingle: 'Planning voor één dag',
+    titleMulti: 'Meervoudige planning (meerdere dagen)',
+    btnSingleDay: 'Eén dag maken',
+    btnMultiDay: 'Meerdere dagen',
+    prevDayTitle: 'Vorige dag',
+    todayBtn: 'Vandaag',
+    nextDayTitle: 'Volgende dag',
+    totalLbl: 'Totaal:',
+    scheduledLbl: 'Ingepland:',
+    offLbl: 'Vrij:',
+    btnFullWeek: 'Hele week',
+    btnWorkDays: 'Maandag - Vrijdag',
+    btnWeekend: 'Weekend',
+    btnClearDates: 'Alles wissen',
+    selectedDaysCount: (n) => `${n} ${n === 1 ? 'dag geselecteerd' : 'dagen geselecteerd'}:`,
+    moreDaysSuffix: (n) => ` + ${n} andere`,
+    bulkAssignTitle: (empN, isMulti, dayN) =>
+      `Gemeenschappelijk rooster toewijzen aan ${empN} ${empN === 1 ? 'medewerker' : 'medewerkers'}${isMulti ? ` voor ${dayN} ${dayN === 1 ? 'dag' : 'dagen'}` : ''}`,
+    bulkAssignSub: 'Kies de gewenste tijden en bevestig om de dienst voor alle geselecteerde personen op te slaan.',
+    clearSelectionBtn: 'Alles deselecteren',
+    presetsLbl: 'Snelle voorinstellingen:',
+    startTimeLbl: 'Begintijd',
+    endTimeLbl: 'Eindtijd',
+    shiftTypeLbl: 'Type dienst',
+    dayTitle: 'Dagdienst',
+    nightTitle: 'Nachtdienst',
+    autoCloseTitle: 'Automatisch sluiten aan einde dienst:',
+    autoCloseDesc: (t) => `Registreert automatisch uitklokken om ${t} als de medewerker niet heeft gescand bij vertrek.`,
+    yes: 'Ja',
+    no: 'Nee',
+    applying: 'Toepassen...',
+    validateMultiBtn: (eN, dN) => `Bevestigen (${eN} medewerkers × ${dN} dagen)`,
+    validateSingleBtn: (eN) => `Bevestigen (${eN})`,
+    markOffTitle: 'Geselecteerde medewerkers als vrij markeren',
+    markOffBtn: 'Vrij',
+    searchPh: 'Zoek op naam of rijksregisternr...',
+    ofTotal: (f, t) => `${f} van ${t}`,
+    allRolesOpt: (n) => `Alle functies (${n})`,
+    allEmpsOpt: (n) => `Alle medewerkers (${n})`,
+    scheduledOpt: (n) => `Ingepland (${n})`,
+    offOpt: (n) => `Vrij / Niet gepland (${n})`,
+    exportExcelBtn: 'Exporteer Excel',
+    loadingList: 'Werknemerslijst laden voor de geselecteerde datum...',
+    emptyList: 'Geen medewerkers gevonden met de gekozen filters.',
+    emptyResetHint: 'Probeer de zoekopdracht of filters te resetten.',
+    selectAllTitle: 'Alles selecteren',
+    deselectAllTitle: 'Alles deselecteren',
+    thNum: 'Nr.',
+    thEmp: 'Werknemer',
+    thRole: 'Functie / Rol',
+    thSchedule: (d) => `Werkschema (${d})`,
+    thAdjust: 'Individuele aanpassing',
+    idPrefix: 'ID',
+    clickToEditTitle: 'Klik om tijden aan te passen',
+    autoBadge: 'Auto',
+    autoBadgeTitle: 'Dienst wordt automatisch gesloten op eindtijd',
+    seenTitle: 'Bekeken door medewerker',
+    unseenTitle: 'Niet bekeken door medewerker',
+    editHoursBtn: 'Uren wijzigen',
+    rowsPerPageLbl: 'Rijen per pagina:',
+    showingRange: (s, e, t) => `${s}–${e} van ${t} weergegeven`,
+    prevPageTitle: 'Vorige pagina',
+    nextPageTitle: 'Volgende pagina',
+    empFallback: 'Werknemer',
+    modalPresetsLbl: 'Snelle keuzes:',
+    notesOptLbl: 'Opmerkingen (Optioneel)',
+    notesPh: 'Bv. Latere aankomst, speciaal evenement',
+    savingBtn: 'Opslaan...',
+    saveHoursBtn: 'Uren opslaan',
+    markEmpOffBtn: 'Markeer als vrij',
+    cancelBtn: 'Annuleren'
+  },
+  en: {
+    locale: 'en-GB',
+    weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    presetShift2: 'Shift 2',
+    presetNight: 'Night',
+    loadErr: 'Error loading schedule data',
+    selectTimesErr: 'Select both start and end times!',
+    selectDayErr: 'Select at least one day on the calendar!',
+    bulkAssignErr: 'Error assigning bulk shifts',
+    bulkAssignOk: (s, e, count) => `Shift (${s} - ${e}) applied successfully (${count} shifts created)!`,
+    bulkDelErr: 'Error clearing shifts',
+    bulkDelOk: 'Selected employees have been marked as off.',
+    timesRequiredErr: 'Start and end times are required',
+    saveShiftErr: 'Error saving shift',
+    saveShiftOk: (name, s, e) => `Shift for ${name} updated (${s} - ${e})!`,
+    delShiftErr: 'Error deleting shift',
+    delShiftOk: 'Shift deleted. Employee is marked as off.',
+    excelNum: 'No.',
+    excelName: 'Full Name',
+    excelId: 'National ID / NISS',
+    excelRole: 'Job Role',
+    excelNoRole: 'No role',
+    excelDate: 'Date',
+    excelSchedule: 'Work Schedule',
+    excelOff: 'Off / Unscheduled',
+    excelType: 'Shift Type',
+    excelDay: 'Day',
+    excelNight: 'Night',
+    excelSeen: 'Viewed by Employee',
+    excelYes: 'Yes',
+    excelNo: 'No',
+    excelNotes: 'Notes',
+    excelSheet: 'Shift Planner',
+    excelFilePrefix: 'Shift_Planner',
+    excelOk: 'Excel file downloaded successfully!',
+    workModeLbl: 'Planning mode',
+    titleSingle: 'Single-day Shift Planning',
+    titleMulti: 'Multi-day Shift Planning',
+    btnSingleDay: 'Single Day',
+    btnMultiDay: 'Multi-Day',
+    prevDayTitle: 'Previous day',
+    todayBtn: 'Today',
+    nextDayTitle: 'Next day',
+    totalLbl: 'Total:',
+    scheduledLbl: 'Scheduled:',
+    offLbl: 'Off:',
+    btnFullWeek: 'Full Week',
+    btnWorkDays: 'Mon - Fri',
+    btnWeekend: 'Weekend',
+    btnClearDates: 'Clear All',
+    selectedDaysCount: (n) => `${n} ${n === 1 ? 'day selected' : 'days selected'}:`,
+    moreDaysSuffix: (n) => ` + ${n} more`,
+    bulkAssignTitle: (empN, isMulti, dayN) =>
+      `Assign Shared Schedule for ${empN} ${empN === 1 ? 'employee' : 'employees'}${isMulti ? ` across ${dayN} ${dayN === 1 ? 'day' : 'days'}` : ''}`,
+    bulkAssignSub: 'Pick desired hours and confirm to save shifts for everyone selected.',
+    clearSelectionBtn: 'Clear selection',
+    presetsLbl: 'Quick Presets:',
+    startTimeLbl: 'Start Time',
+    endTimeLbl: 'End Time',
+    shiftTypeLbl: 'Shift Type',
+    dayTitle: 'Day Shift',
+    nightTitle: 'Night Shift',
+    autoCloseTitle: 'Auto-close at shift end:',
+    autoCloseDesc: (t) => `Automatically logs clock-out at ${t} if the employee forgets to scan out.`,
+    yes: 'Yes',
+    no: 'No',
+    applying: 'Applying...',
+    validateMultiBtn: (eN, dN) => `Confirm (${eN} staff × ${dN} days)`,
+    validateSingleBtn: (eN) => `Confirm (${eN})`,
+    markOffTitle: 'Mark selected employees as off',
+    markOffBtn: 'Set Off',
+    searchPh: 'Search by name or ID...',
+    ofTotal: (f, t) => `${f} of ${t}`,
+    allRolesOpt: (n) => `All Roles (${n})`,
+    allEmpsOpt: (n) => `All Employees (${n})`,
+    scheduledOpt: (n) => `Scheduled (${n})`,
+    offOpt: (n) => `Off / Unscheduled (${n})`,
+    exportExcelBtn: 'Export Excel',
+    loadingList: 'Loading employee list for selected date...',
+    emptyList: 'No employees match the active filters.',
+    emptyResetHint: 'Try resetting your search or filters.',
+    selectAllTitle: 'Select all',
+    deselectAllTitle: 'Deselect all',
+    thNum: 'No.',
+    thEmp: 'Employee',
+    thRole: 'Job Role',
+    thSchedule: (d) => `Schedule (${d})`,
+    thAdjust: 'Adjust',
+    idPrefix: 'ID',
+    clickToEditTitle: 'Click to edit shift hours',
+    autoBadge: 'Auto',
+    autoBadgeTitle: 'Shift auto-closes at scheduled end time',
+    seenTitle: 'Viewed by employee',
+    unseenTitle: 'Not yet viewed',
+    editHoursBtn: 'Edit Hours',
+    rowsPerPageLbl: 'Rows per page:',
+    showingRange: (s, e, t) => `Showing ${s}–${e} of ${t}`,
+    prevPageTitle: 'Previous page',
+    nextPageTitle: 'Next page',
+    empFallback: 'Employee',
+    modalPresetsLbl: 'Quick Presets:',
+    notesOptLbl: 'Notes (Optional)',
+    notesPh: 'e.g. Late arrival approved, special event',
+    savingBtn: 'Saving...',
+    saveHoursBtn: 'Save Hours',
+    markEmpOffBtn: 'Mark as Off',
+    cancelBtn: 'Cancel'
+  }
+};
+
+export default function DailyShiftPlanner({ tenant, themeColor }) {
+  const { language, t } = useTranslation();
+  const c = PLANNER_COPY[language] || PLANNER_COPY.fr;
+
   const getTodayStr = () => {
     const d = new Date();
     const yyyy = d.getFullYear();
@@ -18,7 +348,7 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   };
 
   const [selectedDate, setSelectedDate] = useState(getTodayStr());
-  const [dateMode, setDateMode] = useState('single'); // 'single' | 'multiple'
+  const [dateMode, setDateMode] = useState('single');
   const [selectedDates, setSelectedDates] = useState([getTodayStr()]);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [employees, setEmployees] = useState([]);
@@ -26,10 +356,8 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState(null);
 
-  // 2. Selectie multipla
   const [selectedEmpIds, setSelectedEmpIds] = useState([]);
 
-  // 3. Formular alocare in masa (Bulk Bar)
   const [bulkStartTime, setBulkStartTime] = useState('09:00');
   const [bulkEndTime, setBulkEndTime] = useState('17:30');
   const [bulkShiftType, setBulkShiftType] = useState('DAY');
@@ -37,7 +365,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   const [bulkNotes, setBulkNotes] = useState('');
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
-  // 4. Modal editare individuala angajat
   const [individualModalOpen, setIndividualModalOpen] = useState(false);
   const [individualEmp, setIndividualEmp] = useState(null);
   const [individualShift, setIndividualShift] = useState(null);
@@ -48,31 +375,27 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   const [indNotes, setIndNotes] = useState('');
   const [indSubmitting, setIndSubmitting] = useState(false);
 
-  // 5. Cautare, Filtre, Sortare & Paginare conform regulilor din design/SKILL.md
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState('ALL');
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL'); // ALL, SCHEDULED, OFF
-  const [sortField, setSortField] = useState('name'); // 'name', 'role', 'status'
-  const [sortDirection, setSortDirection] = useState('asc'); // 'asc', 'desc'
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL');
+  const [sortField, setSortField] = useState('name');
+  const [sortDirection, setSortDirection] = useState('asc');
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Preseturi rapide de ore pentru HORECA & business
   const SHIFT_PRESETS = [
     { label: '08:00 - 16:00 (8h)', start: '08:00', end: '16:00', type: 'DAY' },
     { label: '09:00 - 17:30 (8.5h)', start: '09:00', end: '17:30', type: 'DAY' },
     { label: '10:00 - 22:00 (12h)', start: '10:00', end: '22:00', type: 'DAY' },
-    { label: '14:00 - 22:30 (Tura 2)', start: '14:00', end: '22:30', type: 'DAY' },
-    { label: '20:00 - 04:00 (Noapte)', start: '20:00', end: '04:00', type: 'NIGHT' }
+    { label: `14:00 - 22:30 (${c.presetShift2})`, start: '14:00', end: '22:30', type: 'DAY' },
+    { label: `20:00 - 04:00 (${c.presetNight})`, start: '20:00', end: '04:00', type: 'NIGHT' }
   ];
 
-  // Afisare notificare temporara (Toast auto-dismiss)
   const showToast = (message, type = 'success') => {
     setToastMessage({ message, type });
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Preluare date angajati si ture pentru ziua selectata
   const fetchDayData = async () => {
     setLoading(true);
     try {
@@ -91,8 +414,8 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
         setDailyShifts(shiftsData);
       }
     } catch (err) {
-      console.error('Eroare incarcare date planificator:', err);
-      showToast('Eroare la încărcarea datelor', 'error');
+      console.error('Error loading planner data:', err);
+      showToast(c.loadErr, 'error');
     } finally {
       setLoading(false);
     }
@@ -100,10 +423,18 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
   useEffect(() => {
     fetchDayData();
-    setSelectedEmpIds([]); // Resetam selectia la schimbarea datei
+    setSelectedEmpIds([]);
   }, [selectedDate, tenant.id]);
 
-  // Navigare data
+  useEffect(() => {
+    if (!individualModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIndividualModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [individualModalOpen]);
+
   const handlePrevDay = () => {
     const d = new Date(selectedDate + 'T00:00:00');
     d.setDate(d.getDate() - 1);
@@ -126,19 +457,17 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     setSelectedDate(getTodayStr());
   };
 
-  // Formatare eticheta data selectata in limba romana
   const formatSelectedDateHuman = () => {
     if (!selectedDate) return '';
     const d = new Date(selectedDate + 'T00:00:00');
-    const dayName = d.toLocaleDateString('ro-RO', { weekday: 'long' });
+    const dayName = d.toLocaleDateString(c.locale, { weekday: 'long' });
     const capitalizedDay = dayName.charAt(0).toUpperCase() + dayName.slice(1);
     const dayNumber = d.getDate();
-    const monthName = d.toLocaleDateString('ro-RO', { month: 'long' });
+    const monthName = d.toLocaleDateString(c.locale, { month: 'long' });
     const year = d.getFullYear();
     return `${capitalizedDay}, ${dayNumber} ${monthName} ${year}`;
   };
 
-  // Extragere roluri unice pentru filtru
   const availableRoles = useMemo(() => {
     const roles = new Set();
     employees.forEach(emp => {
@@ -149,7 +478,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     return Array.from(roles).sort();
   }, [employees]);
 
-  // Mapare employee_id -> shift pentru data selectata
   const shiftMap = useMemo(() => {
     const map = new Map();
     dailyShifts.forEach(shift => {
@@ -158,13 +486,12 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     return map;
   }, [dailyShifts]);
 
-  // Filtrare si sortare angajati
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {
       const fullName = `${emp.first_name || ''} ${emp.last_name || ''}`.toLowerCase();
-      const cnp = (emp.cnp || '').toLowerCase();
-      const matchesSearch = fullName.includes(searchQuery.toLowerCase()) || cnp.includes(searchQuery.toLowerCase());
-      
+      const idVal = (emp.cnp || '').toLowerCase();
+      const matchesSearch = fullName.includes(searchQuery.toLowerCase()) || idVal.includes(searchQuery.toLowerCase());
+
       const matchesRole = selectedRole === 'ALL' || (emp.job_title || '').trim() === selectedRole;
 
       const hasShift = shiftMap.has(emp.id);
@@ -178,11 +505,11 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
       if (sortField === 'name') {
         const nameA = `${a.first_name || ''} ${a.last_name || ''}`.toLowerCase();
         const nameB = `${b.first_name || ''} ${b.last_name || ''}`.toLowerCase();
-        comparison = nameA.localeCompare(nameB, 'ro');
+        comparison = nameA.localeCompare(nameB, c.locale);
       } else if (sortField === 'role') {
         const roleA = (a.job_title || '').toLowerCase();
         const roleB = (b.job_title || '').toLowerCase();
-        comparison = roleA.localeCompare(roleB, 'ro');
+        comparison = roleA.localeCompare(roleB, c.locale);
       } else if (sortField === 'status') {
         const shiftA = shiftMap.get(a.id);
         const shiftB = shiftMap.get(b.id);
@@ -192,20 +519,17 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
       }
       return sortDirection === 'asc' ? comparison : -comparison;
     });
-  }, [employees, searchQuery, selectedRole, selectedStatusFilter, sortField, sortDirection, shiftMap]);
+  }, [employees, searchQuery, selectedRole, selectedStatusFilter, sortField, sortDirection, shiftMap, c.locale]);
 
-  // Paginare
   const totalRecords = filteredEmployees.length;
   const totalPages = Math.ceil(totalRecords / rowsPerPage) || 1;
   const validPage = Math.min(currentPage, totalPages);
   const startIndex = (validPage - 1) * rowsPerPage;
   const currentEmployees = filteredEmployees.slice(startIndex, startIndex + rowsPerPage);
 
-  // Statistici rapide acoperire zi
   const scheduledCount = employees.filter(emp => shiftMap.has(emp.id)).length;
   const offCount = Math.max(0, employees.length - scheduledCount);
 
-  // Gestionare selectie multipla
   const handleToggleSelectAll = () => {
     if (selectedEmpIds.length === filteredEmployees.length && filteredEmployees.length > 0) {
       setSelectedEmpIds([]);
@@ -215,20 +539,17 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   };
 
   const handleToggleSelectEmployee = (empId) => {
-    setSelectedEmpIds(prev => 
+    setSelectedEmpIds(prev =>
       prev.includes(empId) ? prev.filter(id => id !== empId) : [...prev, empId]
     );
   };
 
-  // Aplicare preset in formularul de Bulk
   const applyPresetToBulk = (preset) => {
     setBulkStartTime(preset.start);
     setBulkEndTime(preset.end);
     setBulkShiftType(preset.type);
   };
 
-  // Salvare in masa (Bulk Assign)
-  // Helper navigare calendar lunar
   const prevCalendarMonth = () => {
     setCalendarMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
   };
@@ -237,14 +558,13 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     setCalendarMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   };
 
-  // Zilele lunii curente pentru calendarul interactiv
   const calendarDays = useMemo(() => {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
 
-    const startDayOfWeek = (firstDay.getDay() + 6) % 7; // Lun=0...Dum=6
+    const startDayOfWeek = (firstDay.getDay() + 6) % 7;
     const totalDays = lastDay.getDate();
 
     const days = [];
@@ -259,14 +579,13 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
   }, [calendarMonth]);
 
   const toggleSelectDate = (dateStr) => {
-    setSelectedDates(prev => 
+    setSelectedDates(prev =>
       prev.includes(dateStr)
         ? (prev.length > 1 ? prev.filter(d => d !== dateStr) : prev)
         : [...prev, dateStr].sort()
     );
   };
 
-  // Preseturi rapide de selecție date
   const selectCurrentWeekDays = () => {
     const today = new Date();
     const day = today.getDay();
@@ -309,16 +628,15 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     setSelectedDates(dates);
   };
 
-  // Salvare in masa (Bulk Assign)
   const handleBulkAssign = async () => {
     if (selectedEmpIds.length === 0) return;
     if (!bulkStartTime || !bulkEndTime) {
-      showToast('Selectează ora de început și sfârșit!', 'error');
+      showToast(c.selectTimesErr, 'error');
       return;
     }
 
     if (dateMode === 'multiple' && selectedDates.length === 0) {
-      showToast('Selectează cel puțin o zi din calendar!', 'error');
+      showToast(c.selectDayErr, 'error');
       return;
     }
 
@@ -348,11 +666,11 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || 'Eroare la alocarea turelor în masă');
+        throw new Error(errData.error || c.bulkAssignErr);
       }
 
       const totalCreated = dateMode === 'multiple' ? selectedEmpIds.length * selectedDates.length : selectedEmpIds.length;
-      showToast(`Tura (${bulkStartTime} - ${bulkEndTime}) a fost aplicată cu succes (${totalCreated} ture create)!`);
+      showToast(c.bulkAssignOk(bulkStartTime, bulkEndTime, totalCreated));
       setSelectedEmpIds([]);
       await fetchDayData();
     } catch (err) {
@@ -363,7 +681,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     }
   };
 
-  // Stergere in masa (Marcheaza ca Zi Libera)
   const handleBulkDelete = async () => {
     if (selectedEmpIds.length === 0) return;
 
@@ -388,10 +705,10 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || 'Eroare la eliberarea turelor');
+        throw new Error(errData.error || c.bulkDelErr);
       }
 
-      showToast(`Angajații selectați au fost marcați ca liberi.`);
+      showToast(c.bulkDelOk);
       setSelectedEmpIds([]);
       await fetchDayData();
     } catch (err) {
@@ -402,7 +719,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     }
   };
 
-  // Deschidere modal editare individuala
   const openIndividualEdit = (employee) => {
     const shift = shiftMap.get(employee.id);
     setIndividualEmp(employee);
@@ -423,12 +739,11 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     setIndividualModalOpen(true);
   };
 
-  // Salvare tura individuala
   const handleSaveIndividualShift = async (e) => {
     e.preventDefault();
     if (!individualEmp) return;
     if (!indStartTime || !indEndTime) {
-      showToast('Orele de start și sfârșit sunt obligatorii', 'error');
+      showToast(c.timesRequiredErr, 'error');
       return;
     }
 
@@ -445,7 +760,7 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
         notes: indNotes || null
       };
 
-      const url = individualShift 
+      const url = individualShift
         ? `${baseUrl}/api/tenants/${tenant.id}/shifts/${individualShift.id}`
         : `${baseUrl}/api/tenants/${tenant.id}/shifts`;
 
@@ -457,10 +772,10 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || 'Eroare la salvarea turei');
+        throw new Error(errData.error || c.saveShiftErr);
       }
 
-      showToast(`Tura pentru ${individualEmp.first_name} ${individualEmp.last_name} a fost actualizată (${indStartTime} - ${indEndTime})!`);
+      showToast(c.saveShiftOk(`${individualEmp.first_name} ${individualEmp.last_name}`.trim(), indStartTime, indEndTime));
       setIndividualModalOpen(false);
       await fetchDayData();
     } catch (err) {
@@ -471,7 +786,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     }
   };
 
-  // Stergere tura individuala (marcare ca liber)
   const handleDeleteIndividualShift = async () => {
     if (!individualShift) return;
 
@@ -484,10 +798,10 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || 'Eroare la ștergerea turei');
+        throw new Error(errData.error || c.delShiftErr);
       }
 
-      showToast(`Tura a fost ștearsă. Angajatul este marcat ca liber.`);
+      showToast(c.delShiftOk);
       setIndividualModalOpen(false);
       await fetchDayData();
     } catch (err) {
@@ -498,31 +812,29 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
     }
   };
 
-  // Export Excel
   const handleExportExcel = () => {
     const exportRows = filteredEmployees.map((emp, index) => {
       const shift = shiftMap.get(emp.id);
       return {
-        'Nr. Crt.': index + 1,
-        'Nume & Prenume': `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
-        'CNP': emp.cnp || '',
-        'Funcție / Rol': emp.job_title || 'Fără funcție',
-        'Data': selectedDate,
-        'Program de Lucru': shift ? `${shift.start_time.substring(0, 5)} - ${shift.end_time.substring(0, 5)}` : 'Liber / Neplanificat',
-        'Tip Tură': shift ? (shift.shift_type === 'DAY' ? 'Zi' : 'Noapte') : '-',
-        'Vizualizat de Angajat': shift ? (shift.seen_at ? 'Da' : 'Nu') : '-',
-        'Observații': shift?.notes || ''
+        [c.excelNum]: index + 1,
+        [c.excelName]: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
+        [c.excelId]: emp.cnp || '',
+        [c.excelRole]: emp.job_title || c.excelNoRole,
+        [c.excelDate]: selectedDate,
+        [c.excelSchedule]: shift ? `${shift.start_time.substring(0, 5)} - ${shift.end_time.substring(0, 5)}` : c.excelOff,
+        [c.excelType]: shift ? (shift.shift_type === 'DAY' ? c.excelDay : c.excelNight) : '-',
+        [c.excelSeen]: shift ? (shift.seen_at ? c.excelYes : c.excelNo) : '-',
+        [c.excelNotes]: shift?.notes || ''
       };
     });
 
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Planificator Ture');
-    XLSX.writeFile(workbook, `Planificator_Ture_${selectedDate}.xlsx`);
-    showToast('Fișierul Excel a fost descărcat cu succes!');
+    XLSX.utils.book_append_sheet(workbook, worksheet, c.excelSheet);
+    XLSX.writeFile(workbook, `${c.excelFilePrefix}_${selectedDate}.xlsx`);
+    showToast(c.excelOk);
   };
 
-  // Toggle sortare
   const handleSort = (field) => {
     if (sortField === field) {
       setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -534,7 +846,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
   return (
     <div className="space-y-6 w-full">
-      {/* Toast Notificare */}
       {toastMessage && (
         <div className="fixed top-6 right-6 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
           <div className={`px-5 py-3 rounded-full text-sm font-bold shadow-xl flex items-center gap-2.5 text-white ${
@@ -546,79 +857,75 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
         </div>
       )}
 
-      {/* 1. Selectorul de Dată: Mod O Singură Zi vs Mod Zile Multiple (Calendar) */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4">
-        {/* Antet Card Dată cu 2 Butoane Distincte de Planificare */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Mod de lucru
+                {c.workModeLbl}
               </span>
             </div>
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5">
-              {dateMode === 'single' ? 'Planificare pentru o singură zi' : 'Planificare tură multiplă (pe mai multe zile)'}
+              {dateMode === 'single' ? c.titleSingle : c.titleMulti}
             </h3>
           </div>
 
-          {/* Butoane Selector Mod Planificare: rounded-full pill, identice cu filtrele */}
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => setDateMode('single')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all border shadow-xs ${
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all border shadow-xs whitespace-nowrap shrink-0 cursor-pointer ${
                 dateMode === 'single'
-                  ? 'text-white border-transparent shadow-xs'
+                  ? 'ui-accent-solid border-transparent'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
-              style={dateMode === 'single' ? { backgroundColor: themeColor || '#2563eb' } : {}}
             >
               <Calendar size={14} />
-              <span>Creează o zi</span>
+              <span>{c.btnSingleDay}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDateMode('multiple')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all border shadow-xs ${
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full font-bold text-xs transition-all border shadow-xs whitespace-nowrap shrink-0 cursor-pointer ${
                 dateMode === 'multiple'
-                  ? 'text-white border-transparent shadow-xs'
+                  ? 'ui-accent-solid border-transparent'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
-              style={dateMode === 'multiple' ? { backgroundColor: themeColor || '#2563eb' } : {}}
             >
               <Layers size={14} />
-              <span>Creează tură multiplă</span>
+              <span>{c.btnMultiDay}</span>
             </button>
           </div>
         </div>
 
-        {/* Mod 1: O Singură Zi */}
         {dateMode === 'single' ? (
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
               <div className="inline-flex items-center bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 p-1 shadow-inner">
-                <button 
-                  onClick={handlePrevDay} 
-                  className="p-2 hover:bg-white dark:hover:bg-slate-700 rounded-full transition-colors text-slate-600 dark:text-slate-300"
-                  title="Ziua precedentă"
+                <button
+                  onClick={handlePrevDay}
+                  aria-label={c.prevDayTitle}
+                  className="p-2 hover:bg-white dark:hover:bg-slate-700 rounded-full transition-colors text-slate-600 dark:text-slate-300 cursor-pointer"
+                  title={c.prevDayTitle}
                 >
                   <ChevronLeft size={18} />
                 </button>
-                <button 
+                <button
                   onClick={handleSetToday}
-                  className={`px-3 py-1 text-xs font-bold rounded-full transition-colors ${
-                    selectedDate === getTodayStr() 
-                      ? 'bg-primary-600 text-white shadow-xs' 
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    selectedDate === getTodayStr()
+                      ? 'ui-accent-solid shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  Azi
+                  {c.todayBtn}
                 </button>
-                <button 
-                  onClick={handleNextDay} 
-                  className="p-2 hover:bg-white dark:hover:bg-slate-700 rounded-full transition-colors text-slate-600 dark:text-slate-300"
-                  title="Ziua următoare"
+                <button
+                  onClick={handleNextDay}
+                  aria-label={c.nextDayTitle}
+                  className="p-2 hover:bg-white dark:hover:bg-slate-700 rounded-full transition-colors text-slate-600 dark:text-slate-300 cursor-pointer"
+                  title={c.nextDayTitle}
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -629,7 +936,7 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer"
+                  className="px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer"
                 />
               </div>
 
@@ -639,38 +946,39 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
             </div>
 
             <div className="flex items-center gap-3 w-full lg:w-auto justify-start lg:justify-end flex-wrap">
-              <div className="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+              <div className="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0">
                 <Users size={14} className="text-slate-400" />
-                <span>Total: <strong className="text-slate-900 dark:text-white">{employees.length}</strong></span>
+                <span>{c.totalLbl} <strong className="text-slate-900 dark:text-white tabular-nums">{employees.length}</strong></span>
               </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+              <div className="px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap shrink-0">
                 <Clock size={14} className="text-emerald-600" />
-                <span>Planificați: <strong>{scheduledCount}</strong></span>
+                <span>{c.scheduledLbl} <strong className="tabular-nums">{scheduledCount}</strong></span>
               </div>
-              <div className="px-3.5 py-1.5 rounded-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400">
-                <span>Liberi: <strong>{offCount}</strong></span>
+              <div className="px-3.5 py-1.5 rounded-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap shrink-0">
+                <span>{c.offLbl} <strong className="tabular-nums">{offCount}</strong></span>
               </div>
             </div>
           </div>
         ) : (
-          /* Mod 2: Zile Multiple - Calendar Interactiv */
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label="Previous month"
                   onClick={prevCalendarMonth}
-                  className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                  className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                 >
                   <ChevronLeft size={18} />
                 </button>
                 <span className="font-black text-slate-800 dark:text-white text-base min-w-[170px] text-center">
-                  {calendarMonth.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }).toUpperCase()}
+                  {calendarMonth.toLocaleDateString(c.locale, { month: 'long', year: 'numeric' }).toUpperCase()}
                 </span>
                 <button
                   type="button"
+                  aria-label="Next month"
                   onClick={nextCalendarMonth}
-                  className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                  className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -680,44 +988,39 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 <button
                   type="button"
                   onClick={selectCurrentWeekDays}
-                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Toată Săptămâna
+                  {c.btnFullWeek}
                 </button>
                 <button
                   type="button"
                   onClick={selectWorkDays}
-                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Luni - Vineri
+                  {c.btnWorkDays}
                 </button>
                 <button
                   type="button"
                   onClick={selectWeekendDays}
-                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                  className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Weekend
+                  {c.btnWeekend}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedDates([])}
-                  className="px-3 py-1 rounded-full text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 transition-colors"
+                  className="px-3 py-1 rounded-full text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Deselectează Tot
+                  {c.btnClearDates}
                 </button>
               </div>
             </div>
 
-            {/* Grila Calendarului Interactiv Lunar */}
-            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-800/30 p-2">
+            <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-slate-50/50 dark:bg-slate-800/30 p-2">
               <div className="grid grid-cols-7 gap-1 text-center font-bold text-[11px] uppercase tracking-wider text-slate-400 py-1 border-b border-slate-200 dark:border-slate-700 mb-1">
-                <div>Lun</div>
-                <div>Mar</div>
-                <div>Mie</div>
-                <div>Joi</div>
-                <div>Vin</div>
-                <div className="text-amber-600">Sâm</div>
-                <div className="text-amber-600">Dum</div>
+                {c.weekdaysShort.map((wd, idx) => (
+                  <div key={idx} className={idx >= 5 ? 'text-amber-600' : ''}>{wd}</div>
+                ))}
               </div>
 
               <div className="grid grid-cols-7 gap-1">
@@ -734,17 +1037,16 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                       key={item.dateStr}
                       type="button"
                       onClick={() => toggleSelectDate(item.dateStr)}
-                      className={`h-10 sm:h-12 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition-all relative ${
+                      className={`h-10 sm:h-12 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition-all relative cursor-pointer ${
                         isSelected
-                          ? 'bg-primary-600 text-white shadow-xs scale-[0.98]'
+                          ? 'ui-accent-solid shadow-xs scale-[0.98]'
                           : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700/60'
                       }`}
-                      style={isSelected ? { backgroundColor: themeColor } : {}}
                     >
-                      <span>{item.dayNumber}</span>
+                      <span className="tabular-nums">{item.dayNumber}</span>
                       {isToday && (
-                        <span className={`text-[8px] font-black uppercase tracking-tighter ${isSelected ? 'text-white' : 'text-primary-600 dark:text-primary-400'}`}>
-                          Azi
+                        <span className={`text-[8px] font-black uppercase tracking-tighter ${isSelected ? 'opacity-90' : 'ui-accent-text'}`}>
+                          {c.todayBtn}
                         </span>
                       )}
                     </button>
@@ -753,52 +1055,47 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
               </div>
             </div>
 
-            {/* Sumar zile selectate */}
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 pt-1">
               <span className="font-bold">
-                {selectedDates.length} {selectedDates.length === 1 ? 'zi selectată' : 'zile selectate'}:
+                {c.selectedDaysCount(selectedDates.length)}
               </span>
               <span className="font-medium text-slate-500 truncate max-w-lg">
-                {selectedDates.slice(0, 8).map(d => new Date(d + 'T00:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })).join(', ')}
-                {selectedDates.length > 8 ? ` + încă ${selectedDates.length - 8}` : ''}
+                {selectedDates.slice(0, 8).map(d => new Date(d + 'T00:00:00').toLocaleDateString(c.locale, { day: 'numeric', month: 'short' })).join(', ')}
+                {selectedDates.length > 8 ? c.moreDaysSuffix(selectedDates.length - 8) : ''}
               </span>
             </div>
           </div>
         )}
       </div>
 
-      {/* 2. Panoul de Alocare în Masă (Apare când sunt angajați selectați) */}
       {selectedEmpIds.length > 0 && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border-2 border-primary-500/40 dark:border-primary-500/30 p-4 sm:p-6 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex flex-col space-y-4">
-            {/* Header panou bulk */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center font-black text-sm">
+                <div className="ui-accent-badge w-8 h-8 rounded-full flex items-center justify-center font-black text-sm tabular-nums shrink-0">
                   {selectedEmpIds.length}
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                    Alocare Program Comun pentru {selectedEmpIds.length} {selectedEmpIds.length === 1 ? 'angajat' : 'angajați'}
-                    {dateMode === 'multiple' && ` pe ${selectedDates.length} ${selectedDates.length === 1 ? 'zi' : 'zile'}`}
+                    {c.bulkAssignTitle(selectedEmpIds.length, dateMode === 'multiple', selectedDates.length)}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Alege orele dorite și apasă pe validare pentru a salva tura pentru toți cei selectați.
+                    {c.bulkAssignSub}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedEmpIds([])}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white px-3 py-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white px-3 py-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Deselectează toți
+                {c.clearSelectionBtn}
               </button>
             </div>
 
-            {/* Presets rapide HORECA */}
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                Preseturi Rapide Program:
+                {c.presetsLbl}
               </span>
               <div className="flex flex-wrap gap-2">
                 {SHIFT_PRESETS.map((preset, idx) => {
@@ -808,9 +1105,9 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                       key={idx}
                       type="button"
                       onClick={() => applyPresetToBulk(preset)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border whitespace-nowrap shrink-0 cursor-pointer ${
                         isCurrent
-                          ? 'bg-primary-600 text-white border-primary-600 shadow-xs'
+                          ? 'ui-accent-solid border-[var(--tenant-accent)] shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -821,80 +1118,75 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
               </div>
             </div>
 
-            {/* Controale ore & Validare */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-1">
-              {/* Ora Inceput */}
               <div className="md:col-span-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Ora Început
+                  {c.startTimeLbl}
                 </label>
                 <input
                   type="time"
                   value={bulkStartTime}
                   onChange={(e) => setBulkStartTime(e.target.value)}
-                  className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
+                  className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
                 />
               </div>
 
-              {/* Ora Sfarsit */}
               <div className="md:col-span-3">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Ora Sfârșit
+                  {c.endTimeLbl}
                 </label>
                 <input
                   type="time"
                   value={bulkEndTime}
                   onChange={(e) => setBulkEndTime(e.target.value)}
-                  className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
+                  className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
                 />
               </div>
 
-              {/* Tip Tura (Zi / Noapte) */}
               <div className="md:col-span-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Tip Tură
+                  {c.shiftTypeLbl}
                 </label>
                 <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700 h-10">
                   <button
                     type="button"
                     onClick={() => setBulkShiftType('DAY')}
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       bulkShiftType === 'DAY'
                         ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
-                    title="Tură de Zi"
+                    title={c.dayTitle}
                   >
-                    <Sun size={14} /> Zi
+                    <Sun size={14} /> <span>{c.excelDay}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setBulkShiftType('NIGHT')}
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       bulkShiftType === 'NIGHT'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
-                    title="Tură de Noapte"
+                    title={c.nightTitle}
                   >
-                    <Moon size={14} /> Noapte
+                    <Moon size={14} /> <span>{c.excelNight}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Toggle Inchidere Automata (Bulk) */}
               <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/40 px-4 py-2.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    Închidere automată la final de tură:
+                    {c.autoCloseTitle}
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Înregistrează automat ieșirea la ora {bulkEndTime || '--:--'} dacă angajatul nu a scanat la plecare.
+                    {c.autoCloseDesc(bulkEndTime || '--:--')}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    {bulkAutoClose ? 'Da' : 'Nu'}
+                    {bulkAutoClose ? c.yes : c.no}
                   </span>
                   <button
                     type="button"
@@ -902,9 +1194,9 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                     aria-checked={bulkAutoClose}
                     onClick={() => setBulkAutoClose(prev => !prev)}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      bulkAutoClose ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'
+                      bulkAutoClose ? '' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
-                    style={bulkAutoClose ? { backgroundColor: themeColor || '#2563eb' } : {}}
+                    style={bulkAutoClose ? { backgroundColor: 'var(--tenant-accent)' } : undefined}
                   >
                     <span
                       aria-hidden="true"
@@ -916,31 +1208,31 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 </div>
               </div>
 
-              {/* Butoane Actiune */}
               <div className="md:col-span-4 flex items-center gap-2">
                 <button
                   type="button"
                   disabled={bulkSubmitting}
                   onClick={handleBulkAssign}
-                  className="flex-1 h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary flex-1 h-10 px-5 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={16} />
-                  {bulkSubmitting 
-                    ? 'Se aplică...' 
-                    : dateMode === 'multiple'
-                      ? `Validează (${selectedEmpIds.length} angajați × ${selectedDates.length} zile)`
-                      : `Validează (${selectedEmpIds.length})`}
+                  <span>
+                    {bulkSubmitting
+                      ? c.applying
+                      : dateMode === 'multiple'
+                        ? c.validateMultiBtn(selectedEmpIds.length, selectedDates.length)
+                        : c.validateSingleBtn(selectedEmpIds.length)}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   disabled={bulkSubmitting}
                   onClick={handleBulkDelete}
-                  className="h-10 px-4 rounded-full bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 dark:bg-slate-800 dark:hover:bg-red-950/40 dark:text-slate-300 dark:hover:text-red-400 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors"
-                  title="Marchează angajații selectați ca liberi"
+                  className="h-10 px-4 rounded-full bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 dark:bg-slate-800 dark:hover:bg-red-950/40 dark:text-slate-300 dark:hover:text-red-400 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title={c.markOffTitle}
                 >
-                  Liber
+                  {c.markOffBtn}
                 </button>
               </div>
             </div>
@@ -948,10 +1240,8 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
         </div>
       )}
 
-      {/* 3. Toolbar Tabel: Cautare cu contor, Filtru Rol, Filtru Status & Export Excel */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          {/* Căutare cu contor interior conform regulii din design/SKILL.md */}
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
@@ -961,18 +1251,16 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Caută după nume sau CNP..."
-              className="w-full pl-10 pr-24 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={c.searchPh}
+              className="w-full pl-10 pr-24 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
-            {/* Contor rezultate interior — apare doar când se tastează */}
             {searchQuery.trim() !== '' && (
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none transition-opacity duration-200">
-                {filteredEmployees.length} din {employees.length}
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none transition-opacity duration-200 tabular-nums">
+                {c.ofTotal(filteredEmployees.length, employees.length)}
               </span>
             )}
           </div>
 
-          {/* Filtru Funcție / Rol */}
           <div className="relative">
             <select
               value={selectedRole}
@@ -980,9 +1268,9 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 setSelectedRole(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-4 pr-8 h-10 text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
+              className="px-4 pr-8 h-10 text-base sm:text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
             >
-              <option value="ALL">Toate Rolurile ({availableRoles.length})</option>
+              <option value="ALL">{c.allRolesOpt(availableRoles.length)}</option>
               {availableRoles.map(role => (
                 <option key={role} value={role}>{role}</option>
               ))}
@@ -990,7 +1278,6 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
             <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
 
-          {/* Filtru Status Planificare */}
           <div className="relative">
             <select
               value={selectedStatusFilter}
@@ -998,50 +1285,48 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 setSelectedStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-4 pr-8 h-10 text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
+              className="px-4 pr-8 h-10 text-base sm:text-sm font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500 outline-none transition-all shadow-xs cursor-pointer appearance-none"
             >
-              <option value="ALL">Toți Angajații ({employees.length})</option>
-              <option value="SCHEDULED">Planificați ({scheduledCount})</option>
-              <option value="OFF">Liberi / Neplanificați ({offCount})</option>
+              <option value="ALL">{c.allEmpsOpt(employees.length)}</option>
+              <option value="SCHEDULED">{c.scheduledOpt(scheduledCount)}</option>
+              <option value="OFF">{c.offOpt(offCount)}</option>
             </select>
             <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
         </div>
 
-        {/* Buton Export Excel (verde conform Design System) */}
         <button
           onClick={handleExportExcel}
-          className="h-10 px-5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 shrink-0"
+          className="h-10 px-5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <FileSpreadsheet size={16} />
-          Export Excel
+          <span>{c.exportExcelBtn}</span>
         </button>
       </div>
 
-      {/* 4. Tabelul Principal al Angajaților */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400">
-            <div className="text-sm font-bold animate-pulse">Se încarcă lista angajaților pentru data selectată...</div>
+            <div className="text-sm font-bold animate-pulse">{c.loadingList}</div>
           </div>
         ) : filteredEmployees.length === 0 ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400">
             <Users size={36} className="mx-auto mb-3 text-slate-400 opacity-60" />
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Niciun angajat găsit conform filtrelor aplicate.</p>
-            <p className="text-xs mt-1 text-slate-400">Încearcă să resetezi căutarea sau filtrele.</p>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{c.emptyList}</p>
+            <p className="text-xs mt-1 text-slate-400">{c.emptyResetHint}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {/* Select All Checkbox */}
                   <th className="py-3 px-4 w-10 text-center">
                     <button
                       type="button"
                       onClick={handleToggleSelectAll}
-                      className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center"
-                      title={selectedEmpIds.length === filteredEmployees.length ? 'Deselectează toți' : 'Selectează toți'}
+                      aria-label={selectedEmpIds.length === filteredEmployees.length ? c.deselectAllTitle : c.selectAllTitle}
+                      className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center cursor-pointer"
+                      title={selectedEmpIds.length === filteredEmployees.length ? c.deselectAllTitle : c.selectAllTitle}
                     >
                       {selectedEmpIds.length > 0 && selectedEmpIds.length === filteredEmployees.length ? (
                         <CheckSquare size={18} className="text-primary-600" />
@@ -1051,44 +1336,39 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                     </button>
                   </th>
 
-                  {/* Nr. Crt. */}
-                  <th className="py-3 px-3 w-16 text-center">Nr. Crt.</th>
+                  <th className="py-3 px-3 w-16 text-center">{c.thNum}</th>
 
-                  {/* Angajat */}
-                  <th 
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('name')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Angajat</span>
+                      <span>{c.thEmp}</span>
                       <ArrowUpDown size={12} className={sortField === 'name' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
 
-                  {/* Funcție */}
-                  <th 
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('role')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Funcție / Rol</span>
+                      <span>{c.thRole}</span>
                       <ArrowUpDown size={12} className={sortField === 'role' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
 
-                  {/* Program în Ziua Selectată */}
-                  <th 
+                  <th
                     className="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors"
                     onClick={() => handleSort('status')}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Program Lucru ({selectedDate})</span>
+                      <span>{c.thSchedule(selectedDate)}</span>
                       <ArrowUpDown size={12} className={sortField === 'status' ? 'text-primary-600' : 'opacity-40'} />
                     </div>
                   </th>
 
-                  {/* Modificare Individuală */}
-                  <th className="py-3 px-4 text-right">Ajustare Individuală</th>
+                  <th className="py-3 px-4 text-right">{c.thAdjust}</th>
                 </tr>
               </thead>
 
@@ -1099,18 +1379,18 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                   const rowNumber = startIndex + idx + 1;
 
                   return (
-                    <tr 
+                    <tr
                       key={emp.id}
                       className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group ${
-                        isSelected ? 'bg-primary-50/20 dark:bg-primary-950/20' : ''
+                        isSelected ? 'bg-[var(--tenant-accent-soft)]' : ''
                       }`}
                     >
-                      {/* Checkbox */}
                       <td className="py-3 px-4 text-center">
                         <button
                           type="button"
                           onClick={() => handleToggleSelectEmployee(emp.id)}
-                          className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center mx-auto"
+                          aria-label={emp.first_name || 'Select'}
+                          className="p-1 hover:text-primary-600 transition-colors text-slate-400 flex items-center justify-center mx-auto cursor-pointer"
                         >
                           {isSelected ? (
                             <CheckSquare size={18} className="text-primary-600" />
@@ -1120,22 +1400,20 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                         </button>
                       </td>
 
-                      {/* Nr. Crt. */}
-                      <td className="py-3 px-3 text-center text-xs font-bold text-slate-400">
+                      <td className="py-3 px-3 text-center text-xs font-bold text-slate-400 tabular-nums">
                         {rowNumber}
                       </td>
 
-                      {/* Angajat: Avatar, Nume, CNP */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-black text-slate-600 dark:text-slate-300 shrink-0 overflow-hidden">
                             {emp.avatar_path && !emp.avatar_path.includes('default-avatar') ? (
-                              <img 
-                                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`} 
-                                alt="" 
-                                className="w-full h-full object-cover" 
-                                onError={(e) => { 
-                                  e.target.style.display = 'none'; 
+                              <img
+                                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`}
+                                alt=""
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
                                   if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'inline';
                                 }}
                               />
@@ -1150,50 +1428,46 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                             </div>
                             {emp.cnp && (
                               <div className="text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums mt-0.5">
-                                CNP: {emp.cnp}
+                                {c.idPrefix}: {emp.cnp}
                               </div>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      {/* Funcție / Rol */}
                       <td className="py-3 px-4">
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                          {emp.job_title || 'Fără funcție'}
+                          {emp.job_title || c.excelNoRole}
                         </span>
                       </td>
 
-                      {/* Program în Ziua Selectată */}
                       <td className="py-3 px-4">
                         {shift ? (
-                          <div 
+                          <div
                             onClick={() => openIndividualEdit(emp)}
-                            className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-primary-400 dark:hover:border-primary-500 cursor-pointer transition-all shadow-2xs group/chip"
-                            title="Click pentru a modifica orele"
+                            className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-primary-400 dark:hover:border-primary-500 cursor-pointer transition-all shadow-2xs group/chip whitespace-nowrap shrink-0"
+                            title={c.clickToEditTitle}
                           >
-                            <span className="text-xs font-black text-slate-800 dark:text-white">
+                            <span className="text-xs font-black text-slate-800 dark:text-white tabular-nums">
                               {shift.start_time.substring(0, 5)} - {shift.end_time.substring(0, 5)}
                             </span>
 
-                            {/* Zi / Noapte */}
                             {shift.shift_type === 'DAY' ? (
-                              <Sun size={13} className="text-amber-500" title="Tură de zi" />
+                              <Sun size={13} className="text-amber-500" title={c.dayTitle} />
                             ) : (
-                              <Moon size={13} className="text-indigo-500" title="Tură de noapte" />
+                              <Moon size={13} className="text-slate-500 dark:text-slate-300" title={c.nightTitle} />
                             )}
 
                             {shift.auto_close && (
-                              <span 
-                                className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.2 rounded border border-blue-200/60 dark:border-blue-800/60"
-                                title="Tura se închide automat la sfârșitul programului"
+                              <span
+                                className="ui-accent-badge text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0"
+                                title={c.autoBadgeTitle}
                               >
-                                Auto
+                                {c.autoBadge}
                               </span>
                             )}
 
-                            {/* Indicator vizualizat */}
-                            <div title={shift.seen_at ? "Vizualizat de angajat" : "Nevizualizat de angajat"}>
+                            <div title={shift.seen_at ? c.seenTitle : c.unseenTitle}>
                               {shift.seen_at ? (
                                 <Eye size={13} className="text-emerald-500" />
                               ) : (
@@ -1203,26 +1477,25 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
 
                             {shift.notes && (
                               <span className="text-[10px] text-slate-400 italic max-w-[120px] truncate">
-                                • {shift.notes}
+                                &bull; {shift.notes}
                               </span>
                             )}
                           </div>
                         ) : (
                           <span className="text-xs font-medium text-slate-400 italic">
-                            Liber / Neplanificat
+                            {c.excelOff}
                           </span>
                         )}
                       </td>
 
-                      {/* Acțiune: Buton Modifică Ore */}
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => openIndividualEdit(emp)}
-                          className="h-8 px-3.5 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-700 hover:border-primary-500 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary-600 dark:hover:text-primary-400 transition-all shadow-2xs inline-flex items-center gap-1.5"
+                          className="h-8 px-3.5 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-700 hover:border-primary-500 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary-600 dark:hover:text-primary-400 transition-all shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <Edit3 size={13} />
-                          <span>Modifică Ore</span>
+                          <span>{c.editHoursBtn}</span>
                         </button>
                       </td>
                     </tr>
@@ -1233,50 +1506,49 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
           </div>
         )}
 
-        {/* 5. Footer Tabel: Paginare conform regulii stricte (rânduri/pagină NUMAI stânga jos) */}
         {!loading && filteredEmployees.length > 0 && (
           <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            {/* Stânga: Selectare număr rânduri pe pagină */}
             <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-              <span>Rânduri pe pagină:</span>
+              <span className="whitespace-nowrap">{c.rowsPerPageLbl}</span>
               <select
                 value={rowsPerPage}
                 onChange={(e) => {
                   setRowsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="px-2 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
+                className="px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-base sm:text-xs font-bold focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
               </select>
-              <span className="ml-2 font-medium text-slate-500">
-                Se afișează {totalRecords === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + rowsPerPage, totalRecords)} din {totalRecords}
+              <span className="ml-2 font-medium text-slate-500 tabular-nums whitespace-nowrap">
+                {c.showingRange(totalRecords === 0 ? 0 : startIndex + 1, Math.min(startIndex + rowsPerPage, totalRecords), totalRecords)}
               </span>
             </div>
 
-            {/* Dreapta: Navigare pagini */}
             <div className="flex items-center gap-1">
               <button
                 disabled={validPage <= 1}
+                aria-label={c.prevPageTitle}
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                title="Pagina precedentă"
+                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                title={c.prevPageTitle}
               >
                 <ChevronLeft size={16} />
               </button>
-              
-              <span className="px-3 py-1 font-bold text-slate-700 dark:text-white">
+
+              <span className="px-3 py-1 font-bold text-slate-700 dark:text-white tabular-nums">
                 {validPage} / {totalPages}
               </span>
 
               <button
                 disabled={validPage >= totalPages}
+                aria-label={c.nextPageTitle}
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                title="Pagina următoare"
+                className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                title={c.nextPageTitle}
               >
                 <ChevronRight size={16} />
               </button>
@@ -1285,21 +1557,24 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
         )}
       </div>
 
-      {/* 6. Modal Modificare Individuală a Orelor pentru un Angajat */}
       {individualModalOpen && individualEmp && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 duration-150">
-            {/* Header Modal */}
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIndividualModalOpen(false);
+          }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-black text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
                   {individualEmp.avatar_path && !individualEmp.avatar_path.includes('default-avatar') ? (
-                    <img 
-                      src={individualEmp.avatar_path.startsWith('http') ? individualEmp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${individualEmp.avatar_path}`} 
-                      alt="" 
-                      className="w-full h-full object-cover" 
-                      onError={(e) => { 
-                        e.target.style.display = 'none'; 
+                    <img
+                      src={individualEmp.avatar_path.startsWith('http') ? individualEmp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${individualEmp.avatar_path}`}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
                         if (e.target.nextElementSibling) e.target.nextElementSibling.style.display = 'inline';
                       }}
                     />
@@ -1308,29 +1583,28 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                     {`${individualEmp.first_name?.[0] || '?'}${individualEmp.last_name?.[0] || ''}`.toUpperCase()}
                   </span>
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base text-slate-900 dark:text-white truncate">
                     {individualEmp.first_name} {individualEmp.last_name}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {individualEmp.job_title || 'Angajat'} • {formatSelectedDateHuman()}
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {individualEmp.job_title || c.empFallback} &bull; {formatSelectedDateHuman()}
                   </p>
                 </div>
               </div>
-              <button 
+              <button
+                aria-label={t('close')}
                 onClick={() => setIndividualModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Formular Modal */}
             <form onSubmit={handleSaveIndividualShift} className="p-6 space-y-4">
-              {/* Presets rapide in modal */}
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                  Preseturi Rapide:
+                  {c.modalPresetsLbl}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {SHIFT_PRESETS.map((preset, idx) => (
@@ -1342,7 +1616,7 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                         setIndEndTime(preset.end);
                         setIndShiftType(preset.type);
                       }}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                      className="px-2.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
                     >
                       {preset.start} - {preset.end}
                     </button>
@@ -1350,80 +1624,77 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 </div>
               </div>
 
-              {/* Ore Start / Stop */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Ora Început
+                    {c.startTimeLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={indStartTime}
                     onChange={(e) => setIndStartTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                    Ora Sfârșit
+                    {c.endTimeLbl}
                   </label>
                   <input
                     type="time"
                     required
                     value={indEndTime}
                     onChange={(e) => setIndEndTime(e.target.value)}
-                    className="w-full px-4 h-10 text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
+                    className="w-full px-4 h-10 text-base sm:text-sm font-bold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
                   />
                 </div>
               </div>
 
-              {/* Tip Tură */}
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Tipul Turei
+                  {c.shiftTypeLbl}
                 </label>
                 <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700 h-10">
                   <button
                     type="button"
                     onClick={() => setIndShiftType('DAY')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       indShiftType === 'DAY'
                         ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Sun size={14} /> Tură de Zi
+                    <Sun size={14} /> <span>{c.dayTitle}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIndShiftType('NIGHT')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       indShiftType === 'NIGHT'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Moon size={14} /> Tură de Noapte
+                    <Moon size={14} /> <span>{c.nightTitle}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Închidere automată la final de tură */}
               <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-800 dark:text-white block">
-                      Închidere automată la final de tură
+                      {c.autoCloseTitle}
                     </label>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Înregistrează automat pontajul de ieșire la ora de sfârșit ({indEndTime || '--:--'}) dacă angajatul nu a scanat la plecare.
+                      {c.autoCloseDesc(indEndTime || '--:--')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                      {indAutoClose ? 'Da' : 'Nu'}
+                      {indAutoClose ? c.yes : c.no}
                     </span>
                     <button
                       type="button"
@@ -1431,9 +1702,9 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                       aria-checked={indAutoClose}
                       onClick={() => setIndAutoClose(prev => !prev)}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        indAutoClose ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-600'
+                        indAutoClose ? '' : 'bg-slate-300 dark:bg-slate-600'
                       }`}
-                      style={indAutoClose ? { backgroundColor: themeColor || '#2563eb' } : {}}
+                      style={indAutoClose ? { backgroundColor: 'var(--tenant-accent)' } : undefined}
                     >
                       <span
                         aria-hidden="true"
@@ -1446,30 +1717,27 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                 </div>
               </div>
 
-              {/* Observații */}
               <div>
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                  Observații (Opțional)
+                  {c.notesOptLbl}
                 </label>
                 <input
                   type="text"
                   value={indNotes}
                   onChange={(e) => setIndNotes(e.target.value)}
-                  placeholder="Ex: Sosire întârziată, eveniment special"
-                  className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none shadow-xs"
+                  placeholder={c.notesPh}
+                  className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-[var(--tenant-accent-border)] outline-none shadow-xs"
                 />
               </div>
 
-              {/* Butoane Acțiune Modal */}
               <div className="pt-3 flex flex-col gap-2">
                 <button
                   type="submit"
                   disabled={indSubmitting}
-                  className="w-full h-10 px-5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="ui-btn-primary w-full h-10 px-5 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check size={16} />
-                  {indSubmitting ? 'Se salvează...' : 'Salvează Orele'}
+                  <span>{indSubmitting ? c.savingBtn : c.saveHoursBtn}</span>
                 </button>
 
                 <div className="flex gap-2">
@@ -1478,18 +1746,18 @@ export default function DailyShiftPlanner({ tenant, themeColor, onCalendarViewRe
                       type="button"
                       disabled={indSubmitting}
                       onClick={handleDeleteIndividualShift}
-                      className="flex-1 h-10 px-4 rounded-full bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 text-xs font-bold border border-red-200 dark:border-red-900 transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 h-10 px-4 rounded-full bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 text-xs font-bold border border-red-200 dark:border-red-900 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Trash2 size={14} />
-                      Marchează ca Liber
+                      <span>{c.markEmpOffBtn}</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setIndividualModalOpen(false)}
-                    className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors"
+                    className="flex-1 h-10 px-4 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Anulează
+                    {c.cancelBtn}
                   </button>
                 </div>
               </div>

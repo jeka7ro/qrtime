@@ -77,6 +77,7 @@ router.get('/stats', checkAdmin, async (req, res) => {
     const pendingRes = await db.query("SELECT COUNT(*) FROM sales_leads WHERE status = 'pending_review'");
     const sentTodayRes = await db.query("SELECT COUNT(*) FROM sales_leads WHERE status = 'sent' AND email_sent_at >= CURRENT_DATE");
     const convertedRes = await db.query("SELECT COUNT(*) FROM sales_leads WHERE status = 'converted'");
+    const unsubRes = await db.query("SELECT COUNT(*) FROM sales_leads WHERE status = 'unsubscribed'");
 
     res.json({
       success: true,
@@ -84,7 +85,8 @@ router.get('/stats', checkAdmin, async (req, res) => {
         totalLeads: parseInt(totalRes.rows[0]?.count || 0, 10),
         pendingReview: parseInt(pendingRes.rows[0]?.count || 0, 10),
         sentToday: parseInt(sentTodayRes.rows[0]?.count || 0, 10),
-        converted: parseInt(convertedRes.rows[0]?.count || 0, 10)
+        converted: parseInt(convertedRes.rows[0]?.count || 0, 10),
+        unsubscribed: parseInt(unsubRes.rows[0]?.count || 0, 10)
       }
     });
   } catch (err) {
@@ -165,7 +167,7 @@ router.post('/search', checkAdmin, async (req, res) => {
   try {
     const { niche, city, niches, cities, country, limit, mapCenter, bbox, googlePlacesApiKey } = req.body;
     const leads = await harveyService.searchRealLeads({
-      niche: niche || 'restaurante',
+      niche: niche || 'restaurants',
       city: city || 'Bruxelles',
       niches: Array.isArray(niches) ? niches : null,
       cities: Array.isArray(cities) ? cities : null,
@@ -178,8 +180,8 @@ router.post('/search', checkAdmin, async (req, res) => {
 
     const isGoogle = leads.some(l => l.source === 'google_places' || l.source === 'google_maps');
     let message = isGoogle 
-      ? `Au fost identificate și salvate ${leads.length} companii noi prin Google Maps Directory & Web Enrichment.`
-      : `Au fost identificate și salvate ${leads.length} companii noi cu date verificate.`;
+      ? `${leads.length} nouvelles entreprises identifiées et enregistrées via Google Maps & enrichissement web.`
+      : `${leads.length} nouvelles entreprises vérifiées identifiées et enregistrées.`;
     let responseLeads = leads;
 
     if (leads.length === 0) {
@@ -198,8 +200,8 @@ router.post('/search', checkAdmin, async (req, res) => {
       const existingRes = await db.query(query, params);
       responseLeads = existingRes.rows;
       message = responseLeads.length > 0
-        ? 'Companiile din această zonă existau deja în listă și au fost reîncărcate.'
-        : 'Nu au fost găsite companii noi în zona specificată.';
+        ? 'Les entreprises de cette zone figuraient déjà dans la liste et ont été rechargées.'
+        : 'Aucune nouvelle entreprise trouvée dans la zone sélectionnée.';
     }
 
     res.json({
@@ -208,17 +210,17 @@ router.post('/search', checkAdmin, async (req, res) => {
       leads: responseLeads
     });
   } catch (err) {
-    console.error('Eroare căutare companii Harvey:', err);
+    console.error('Erreur recherche entreprises Harvey:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads/bulk-send — Trimitere sau retrimitere în lot pentru lead-urile selectate
+// POST /api/admin/harvey/leads/bulk-send — Envoi ou renvoi groupé
 router.post('/leads/bulk-send', checkAdmin, async (req, res) => {
   try {
     const { leadIds } = req.body;
     if (!Array.isArray(leadIds) || leadIds.length === 0) {
-      return res.status(400).json({ success: false, message: 'Nu a fost selectat niciun lead' });
+      return res.status(400).json({ success: false, message: 'Aucun prospect sélectionné' });
     }
 
     const results = { sent: 0, resent: 0, failed: 0, errors: [] };
@@ -232,48 +234,48 @@ router.post('/leads/bulk-send', checkAdmin, async (req, res) => {
         }
       } catch (err) {
         results.failed++;
-        results.errors.push(`Lead #${id}: ${err.message}`);
+        results.errors.push(`Prospect #${id} : ${err.message}`);
       }
     }
 
     const parts = [];
-    if (results.sent > 0) parts.push(`${results.sent} trimise`);
-    if (results.resent > 0) parts.push(`${results.resent} retrimise`);
-    const summaryStr = parts.join(', ') || '0 emailuri';
+    if (results.sent > 0) parts.push(`${results.sent} envoyé(s)`);
+    if (results.resent > 0) parts.push(`${results.resent} renvoyé(s)`);
+    const summaryStr = parts.join(', ') || '0 e-mail';
 
     res.json({
       success: true,
-      message: `Finalizat cu succes: ${summaryStr}.${results.failed > 0 ? ` Eșuate: ${results.failed}.` : ''}`,
+      message: `Opération terminée : ${summaryStr}.${results.failed > 0 ? ` Échecs : ${results.failed}.` : ''}`,
       results
     });
   } catch (err) {
-    console.error('Eroare bulk send:', err);
+    console.error('Erreur bulk send:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads/bulk-delete — Ștergere în lot
+// POST /api/admin/harvey/leads/bulk-delete — Suppression groupée
 router.post('/leads/bulk-delete', checkAdmin, async (req, res) => {
   try {
     const { leadIds } = req.body;
     if (!Array.isArray(leadIds) || leadIds.length === 0) {
-      return res.status(400).json({ success: false, message: 'Nu a fost selectat niciun lead' });
+      return res.status(400).json({ success: false, message: 'Aucun prospect sélectionné' });
     }
 
     await db.query('DELETE FROM sales_leads WHERE id = ANY($1)', [leadIds]);
-    res.json({ success: true, message: `Au fost șterse ${leadIds.length} lead-uri.` });
+    res.json({ success: true, message: `${leadIds.length} prospect(s) supprimé(s).` });
   } catch (err) {
-    console.error('Eroare bulk delete:', err);
+    console.error('Erreur bulk delete:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads/bulk-generate-pitch — Regenerare pitch în lot
+// POST /api/admin/harvey/leads/bulk-generate-pitch — Régénération groupée
 router.post('/leads/bulk-generate-pitch', checkAdmin, async (req, res) => {
   try {
     const { leadIds, pitchFocus } = req.body;
     if (!Array.isArray(leadIds) || leadIds.length === 0) {
-      return res.status(400).json({ success: false, message: 'Nu a fost selectat niciun lead' });
+      return res.status(400).json({ success: false, message: 'Aucun prospect sélectionné' });
     }
 
     for (const id of leadIds) {
@@ -282,20 +284,20 @@ router.post('/leads/bulk-generate-pitch', checkAdmin, async (req, res) => {
       } catch (e) {}
     }
 
-    res.json({ success: true, message: `Au fost regenerate pitch-urile pentru ${leadIds.length} companii.` });
+    res.json({ success: true, message: `Messages régénérés pour ${leadIds.length} entreprises.` });
   } catch (err) {
-    console.error('Eroare bulk generate:', err);
+    console.error('Erreur bulk generate:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads — Adăugare manuală de lead
+// POST /api/admin/harvey/leads — Ajout manuel de prospect
 router.post('/leads', checkAdmin, async (req, res) => {
   try {
     const { companyName, cui, city, address, website, email, phone, contactPerson, industry, notes } = req.body;
 
     if (!companyName) {
-      return res.status(400).json({ success: false, message: 'Numele companiei este obligatoriu' });
+      return res.status(400).json({ success: false, message: 'Le nom de l’entreprise est obligatoire' });
     }
 
     const enrichName = companyName;
@@ -310,13 +312,12 @@ router.post('/leads', checkAdmin, async (req, res) => {
       RETURNING *;
     `, [enrichName, cui, enrichCity, enrichAddress, website, email, phone, contactPerson, industry || 'general', notes]);
 
-    // Generăm automat pitch-ul inițial
     const lead = insertRes.rows[0];
     const withPitch = await harveyService.generateLeadPitch(lead.id);
 
     res.json({ success: true, lead: withPitch });
   } catch (err) {
-    console.error('Eroare creare lead Harvey:', err);
+    console.error('Erreur création prospect Harvey:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -348,7 +349,7 @@ router.put('/leads/:id', checkAdmin, async (req, res) => {
 
     res.json({ success: true, lead: updated.rows[0] });
   } catch (err) {
-    console.error('Eroare update lead Harvey:', err);
+    console.error('Erreur mise à jour prospect Harvey:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -360,7 +361,7 @@ router.delete('/leads/:id', checkAdmin, async (req, res) => {
     await db.query('DELETE FROM sales_leads WHERE id = $1', [id]);
     res.json({ success: true });
   } catch (err) {
-    console.error('Eroare ștergere lead Harvey:', err);
+    console.error('Erreur suppression prospect Harvey:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -373,7 +374,7 @@ router.post('/leads/:id/generate-pitch', checkAdmin, async (req, res) => {
     const updated = await harveyService.generateLeadPitch(id, { customNotes, pitchFocus, language });
     res.json({ success: true, lead: updated });
   } catch (err) {
-    console.error('Eroare generare pitch Claude:', err);
+    console.error('Erreur génération pitch:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -386,45 +387,63 @@ router.post('/leads/:id/send', checkAdmin, async (req, res) => {
     const count = updated.sendDetails?.count || 1;
     const recipientsList = updated.sendDetails?.recipients || [];
     const message = count > 1
-      ? `Email expediat cu succes către toate cele ${count} adrese (${recipientsList.join(', ')})!`
-      : `Emailul a fost trimis cu succes prin Brevo${recipientsList[0] ? ` către ${recipientsList[0]}` : ''}!`;
+      ? `E-mail envoyé avec succès aux ${count} adresses (${recipientsList.join(', ')}) !`
+      : `L’e-mail a été envoyé avec succès via Brevo${recipientsList[0] ? ` à ${recipientsList[0]}` : ''} !`;
 
     res.json({ success: true, message, lead: updated });
   } catch (err) {
-    console.error('Eroare trimitere email lead:', err);
+    console.error('Erreur envoi e-mail prospect:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads/:id/test-send — Trimite test către adresa administratorului
+// POST /api/admin/harvey/leads/:id/test-send
 router.post('/leads/:id/test-send', checkAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { testEmail } = req.body;
     const result = await harveyService.sendTestLeadEmail(id, testEmail);
-    res.json({ success: true, message: `Email de test trimis cu succes către ${result.recipient}!`, recipient: result.recipient });
+    res.json({ success: true, message: `E-mail de test envoyé avec succès à ${result.recipient} !`, recipient: result.recipient });
   } catch (err) {
-    console.error('Eroare trimitere email test lead:', err);
+    console.error('Erreur envoi e-mail de test:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/leads/:id/convert — Conversie lead în tenant
+// POST /api/admin/harvey/leads/:id/unsubscribe — Opt-out manuel / Liste noire (Art. 21 RGPD)
+router.post('/leads/:id/unsubscribe', checkAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const reason = (req.body?.reason || 'manual_admin_opt_out').trim();
+    const record = await harveyService.recordUnsubscribe({ leadId: id, reason });
+    res.json({
+      success: true,
+      message: record.email
+        ? `${record.email} ajouté à la liste noire (Art. 21 RGPD).`
+        : 'Prospect marqué comme désabonné (Art. 21 RGPD).',
+      record
+    });
+  } catch (err) {
+    console.error('Erreur désabonnement manuel prospect:', err);
+    res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/admin/harvey/leads/:id/convert — Conversion en client tenant
 router.post('/leads/:id/convert', checkAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { subdomain } = req.body;
 
     const leadRes = await db.query('SELECT * FROM sales_leads WHERE id = $1', [id]);
-    if (leadRes.rows.length === 0) return res.status(404).json({ success: false, message: 'Lead inexistent' });
+    if (leadRes.rows.length === 0) return res.status(404).json({ success: false, message: 'Prospect introuvable' });
     const lead = leadRes.rows[0];
 
-    // Marcăm lead-ul ca fiind convertit
     await db.query("UPDATE sales_leads SET status = 'converted', updated_at = NOW() WHERE id = $1", [id]);
 
     res.json({
       success: true,
-      message: 'Lead-ul a fost marcat ca și convertit.',
+      message: 'Le prospect a été marqué comme converti.',
       tenantData: {
         nume_firma: lead.company_name,
         cui: lead.cui || '',
@@ -436,22 +455,22 @@ router.post('/leads/:id/convert', checkAdmin, async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Eroare convert lead:', err);
+    console.error('Erreur conversion prospect:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// POST /api/admin/harvey/import — Import în lot CSV / Excel / Text
+// POST /api/admin/harvey/import — Import groupé CSV / Excel / Texte
 router.post('/import', checkAdmin, async (req, res) => {
   try {
     const { leads, campaignId } = req.body;
     if (!Array.isArray(leads) || leads.length === 0) {
-      return res.status(400).json({ success: false, message: 'Trimiteți o listă de lead-uri validă (array).' });
+      return res.status(400).json({ success: false, message: 'Veuillez fournir une liste de prospects valide (tableau).' });
     }
     const result = await harveyService.importBulkLeads(leads, campaignId);
     res.json(result);
   } catch (err) {
-    console.error('Eroare import lead-uri Harvey:', err);
+    console.error('Erreur import prospects Harvey:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });

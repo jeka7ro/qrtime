@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching leaves:', error);
-    res.status(500).json({ error: 'Eroare la preluarea cererilor de concediu' });
+    res.status(500).json({ error: 'Erreur lors du chargement des demandes de congé' });
   }
 });
 
@@ -28,7 +28,7 @@ router.post('/', async (req, res) => {
     const { employee_id, start_date, end_date, leave_type } = req.body;
     
     if (!employee_id || !start_date || !end_date || !leave_type) {
-      return res.status(400).json({ error: 'Toate câmpurile sunt obligatorii.' });
+      return res.status(400).json({ error: 'Tous les champs sont obligatoires.' });
     }
     
     const result = await db.query(
@@ -41,7 +41,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating leave:', error);
-    res.status(500).json({ error: 'Eroare la crearea cererii' });
+    res.status(500).json({ error: 'Erreur lors de la création de la demande' });
   }
 });
 
@@ -52,7 +52,7 @@ router.put('/:leaveId/status', async (req, res) => {
     const { status } = req.body;
     
     if (!['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
-      return res.status(400).json({ error: 'Status invalid.' });
+      return res.status(400).json({ error: 'Statut invalide.' });
     }
 
     const result = await db.query(
@@ -62,13 +62,12 @@ router.put('/:leaveId/status', async (req, res) => {
 
     const leave = result.rows[0];
 
-    // Dacă este cerere de modificare tură și a fost aprobată, mutăm automat tura pe noua dată
+    // Si la demande concerne un changement de shift et est approuvée, déplacement automatique
     if (status === 'APPROVED' && leave.leave_type === 'SHIFT_CHANGE') {
       try {
         const origDate = leave.start_date;
         const targetDate = leave.end_date;
         if (origDate && targetDate) {
-          // Găsim tura angajatului de la data inițială
           const shiftRes = await db.query(
             `SELECT id FROM qrp_shifts 
              WHERE tenant_id = $1 AND employee_id = $2 AND date = $3 
@@ -77,7 +76,6 @@ router.put('/:leaveId/status', async (req, res) => {
           );
           if (shiftRes.rows.length > 0) {
             const shiftId = shiftRes.rows[0].id;
-            // Mutăm tura pe noua dată și resetăm seen_at = NULL
             await db.query(
               `UPDATE qrp_shifts 
                SET date = $1, seen_at = NULL 
@@ -87,7 +85,7 @@ router.put('/:leaveId/status', async (req, res) => {
           }
         }
       } catch (shiftErr) {
-        console.error('Eroare la mutarea automată a turei:', shiftErr);
+        console.error('Erreur lors du déplacement automatique du shift :', shiftErr);
       }
     }
     try {
@@ -95,24 +93,24 @@ router.put('/:leaveId/status', async (req, res) => {
       if (empRes.rows.length > 0 && empRes.rows[0].phone) {
         const emp = empRes.rows[0];
         const whatsappService = require('../services/whatsappService');
-        const statusText = status === 'APPROVED' ? 'aprobată' : 'respinsă';
+        const statusText = status === 'APPROVED' ? 'approuvée' : 'refusée';
         
-        let message = `Bună ${emp.first_name},\nCererea ta (${leave.leave_type === 'SHIFT_CHANGE' ? 'Modificare Tură' : 'Concediu'}) a fost *${statusText}*.`;
+        let message = `Bonjour ${emp.first_name},\nVotre demande (${leave.leave_type === 'SHIFT_CHANGE' ? 'Changement de shift' : 'Congé'}) a été *${statusText}*.`;
         
         if (status === 'APPROVED' && leave.leave_type === 'SHIFT_CHANGE') {
-          message += '\n\nVerifică aplicația pentru a vedea noul tău program.';
+          message += '\n\nConsultez votre portail pour voir votre nouvel horaire.';
         }
         
         await whatsappService.sendMessage(id, emp.phone, message);
       }
     } catch (waError) {
-      console.error('Nu am putut trimite notificarea WhatsApp:', waError);
+      console.error('Impossible d’envoyer la notification WhatsApp :', waError);
     }
     
     res.json(leave);
   } catch (error) {
     console.error('Error updating leave status:', error);
-    res.status(500).json({ error: 'Eroare la actualizarea statusului' });
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du statut' });
   }
 });
 
@@ -124,7 +122,7 @@ router.delete('/:leaveId', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting leave:', error);
-    res.status(500).json({ error: 'Eroare la stergere' });
+    res.status(500).json({ error: 'Erreur lors de la suppression' });
   }
 });
 

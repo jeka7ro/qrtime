@@ -11,26 +11,93 @@ import { useLanguage } from '../utils/i18n.jsx';
 import { getEmployeesLabels } from './employeesLabels.js';
 
 const EXPORT_COLUMNS = [
-  { id: 'full_name', label: 'Nume și Prenume' },
-  { id: 'employee_code', label: 'Cod Angajat' },
-  { id: 'pin_code', label: 'Cod PIN Pontaj' },
-  { id: 'job_title', label: 'Funcție / Rol COR' },
-  { id: 'cnp', label: 'CNP' },
-  { id: 'birth_date', label: 'Data Nașterii' },
-  { id: 'phone', label: 'Număr Telefon' },
-  { id: 'email', label: 'Email' },
-  { id: 'address', label: 'Adresă Domiciliu' },
-  { id: 'location_name', label: 'Punct de Lucru / Locație' },
-  { id: 'work_schedule', label: 'Normă Lucru' },
-  { id: 'salary', label: 'Salariu' },
-  { id: 'contract_start_date', label: 'Data Început Contract' },
-  { id: 'id_card_series', label: 'Serie & Număr CI' },
-  { id: 'status', label: 'Status (Activ / Arhivat)' }
+  { id: 'full_name', label: 'Nom et Prénom' },
+  { id: 'employee_code', label: 'Code Employé' },
+  { id: 'pin_code', label: 'Code PIN' },
+  { id: 'job_title', label: 'Fonction / Rôle' },
+  { id: 'cnp', label: 'NISS / ID' },
+  { id: 'birth_date', label: 'Date de naissance' },
+  { id: 'phone', label: 'Téléphone' },
+  { id: 'email', label: 'E-mail' },
+  { id: 'address', label: 'Adresse' },
+  { id: 'location_name', label: 'Site de travail' },
+  { id: 'work_schedule', label: 'Régime horaire' },
+  { id: 'salary', label: 'Salaire' },
+  { id: 'contract_start_date', label: 'Date début contrat' },
+  { id: 'id_card_series', label: 'N° carte d’identité' },
+  { id: 'status', label: 'Statut (Actif / Archivé)' }
 ];
+
+const EMP_EXTRA = {
+  fr: {
+    filePrefix: 'Employes',
+    ocrResCert: 'Attestation de domicile analysée avec succès ! L’adresse a été remplie automatiquement.',
+    ocrNewId: 'Carte d’identité électronique scannée ! Si l’adresse ne figure pas dessus, importez l’attestation de domicile ou saisissez-la manuellement.',
+    ocrOldId: 'Carte d’identité scannée avec succès ! Toutes les données et l’adresse ont été extraises.',
+    ocrGeneric: 'Document analysé avec succès !',
+    resetPinErr: 'Erreur lors de la réinitialisation du PIN.',
+    waGreeting: 'Bonjour',
+    waIntro: 'Voici le lien de pointage et d’accès au portail de',
+    waCode: 'Code Employé',
+    waPin: 'Code PIN',
+    waOutro: 'Vous pouvez aussi utiliser le QR code affiché à l’écran sur la tablette Kiosk.',
+    sendWaTitle: 'Envoyer les accès sur WhatsApp',
+    sendWaBtn: 'Envoyer sur WhatsApp',
+    badgeClassicId: 'Carte ID classique',
+    badgeNewId: 'eID électronique',
+    badgeResCert: 'Attestation domicile',
+    ceiNoAddrTitle: 'Le document ne contient pas d’adresse imprimée.',
+    ceiNoAddrDesc: 'Pour remplir l’adresse automatiquement, importez l’attestation de domicile ou complétez le champ manuellement.',
+    uploadCertBtn: 'Importer l’attestation'
+  },
+  nl: {
+    filePrefix: 'Werknemers',
+    ocrResCert: 'Woonplaatsattest succesvol gescand! Het adres is automatisch ingevuld.',
+    ocrNewId: 'Elektronische identiteitskaart (eID) gescand! Als er geen adres op staat, upload een woonplaatsattest of vul handmatig in.',
+    ocrOldId: 'Identiteitskaart succesvol gescand! Alle gegevens en het adres zijn uitgelezen.',
+    ocrGeneric: 'Document succesvol gescand!',
+    resetPinErr: 'Fout bij het resetten van de pincode.',
+    waGreeting: 'Hallo',
+    waIntro: 'Hier is de link voor tijdregistratie en toegang tot het portaal van',
+    waCode: 'Werknemerscode',
+    waPin: 'Pincode',
+    waOutro: 'U kunt ook de QR-code gebruiken die op het kioskbord wordt getoond.',
+    sendWaTitle: 'Inloggegevens via WhatsApp versturen',
+    sendWaBtn: 'Versturen via WhatsApp',
+    badgeClassicId: 'Klassieke ID-kaart',
+    badgeNewId: 'Elektronische eID',
+    badgeResCert: 'Woonplaatsattest',
+    ceiNoAddrTitle: 'Het document bevat geen afgedrukt fysiek adres.',
+    ceiNoAddrDesc: 'Upload het woonplaatsattest om het adres automatisch in te vullen, of vul het veld handmatig in.',
+    uploadCertBtn: 'Attest uploaden'
+  },
+  en: {
+    filePrefix: 'Employees',
+    ocrResCert: 'Proof of residence scanned successfully! The address was filled in automatically.',
+    ocrNewId: 'Electronic ID card scanned! If no printed address is present, upload proof of address or enter it manually.',
+    ocrOldId: 'ID card scanned successfully! All details and the address have been extracted.',
+    ocrGeneric: 'Document scanned successfully!',
+    resetPinErr: 'Error resetting PIN.',
+    waGreeting: 'Hello',
+    waIntro: 'Here is your time-tracking and portal link for',
+    waCode: 'Employee Code',
+    waPin: 'PIN Code',
+    waOutro: 'You can also use the QR code displayed on screen at the Kiosk.',
+    sendWaTitle: 'Send credentials via WhatsApp',
+    sendWaBtn: 'Send via WhatsApp',
+    badgeClassicId: 'Standard ID Card',
+    badgeNewId: 'Electronic eID',
+    badgeResCert: 'Proof of Address',
+    ceiNoAddrTitle: 'This eID document does not contain a printed address.',
+    ceiNoAddrDesc: 'Upload a proof of residence document for automatic fill, or type the address manually.',
+    uploadCertBtn: 'Upload Certificate'
+  }
+};
 
 export default function EmployeesList({ tenant, themeColor }) {
   const { language } = useLanguage();
   const { L, locale } = getEmployeesLabels(language);
+  const E = EMP_EXTRA[language] || EMP_EXTRA.fr;
   const exportCols = EXPORT_COLUMNS.map(c => ({ ...c, label: L.cols[c.id] || c.label }));
   const [employees, setEmployees] = useState([]);
   const [jobTitles, setJobTitles] = useState([]);
@@ -118,6 +185,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   const [showExportModal, setShowExportModal] = useState(false);
   const [exportScope, setExportScope] = useState('all'); // 'all' | 'selected'
   const [exportFormat, setExportFormat] = useState('xlsx'); // 'xlsx' | 'csv'
+  const [exportError, setExportError] = useState(null);
   const [selectedExportCols, setSelectedExportCols] = useState({
     full_name: true,
     employee_code: true,
@@ -157,6 +225,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   };
 
   const handleExecuteExport = () => {
+    setExportError(null);
     let sourceEmployees = [];
     if (exportScope === 'selected' && selectedIds.length > 0) {
       sourceEmployees = employees.filter(e => selectedIds.includes(e.id));
@@ -165,13 +234,13 @@ export default function EmployeesList({ tenant, themeColor }) {
     }
 
     if (sourceEmployees.length === 0) {
-      alert(L.alertNoEmp);
+      setExportError(L.alertNoEmp);
       return;
     }
 
     const activeCols = exportCols.filter(c => selectedExportCols[c.id]);
     if (activeCols.length === 0) {
-      alert(L.alertNoCol);
+      setExportError(L.alertNoCol);
       return;
     }
 
@@ -251,8 +320,8 @@ export default function EmployeesList({ tenant, themeColor }) {
     XLSX.utils.book_append_sheet(workbook, worksheet, L.sheetName);
 
     const todayStr = new Date().toISOString().slice(0, 10);
-    const tenantSlug = (tenant.name || 'Companie').replace(/[^a-zA-Z0-9]/g, '_');
-    const fileName = `Angajati_${tenantSlug}_${todayStr}.${exportFormat}`;
+    const tenantSlug = (tenant.name || 'Company').replace(/[^a-zA-Z0-9]/g, '_');
+    const fileName = `${E.filePrefix}_${tenantSlug}_${todayStr}.${exportFormat}`;
 
     if (exportFormat === 'csv') {
       XLSX.writeFile(workbook, fileName, { bookType: 'csv' });
@@ -267,6 +336,21 @@ export default function EmployeesList({ tenant, themeColor }) {
     const interval = setInterval(() => setDynamicTs(Date.now()), 5000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!showAddModal && !showBulkEditModal && !showExportModal && !qrEmployee && !newPinInfo) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (newPinInfo) { setNewPinInfo(null); return; }
+        if (qrEmployee) { setQrEmployee(null); return; }
+        if (showExportModal) { setShowExportModal(false); return; }
+        if (showBulkEditModal) { setShowBulkEditModal(false); return; }
+        if (showAddModal) { setShowAddModal(false); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAddModal, showBulkEditModal, showExportModal, qrEmployee, newPinInfo]);
 
   const calculateAge = (birthDateStr) => {
     if (!birthDateStr) return null;
@@ -422,19 +506,19 @@ export default function EmployeesList({ tenant, themeColor }) {
       if (parsedData.document_type === 'residence_certificate') {
         setScannedDocBadge('residence_cert');
         setNeedsAddressDoc(false);
-        setOcrSuccess('Adeverință de domiciliu (RO CEI Reader) scanată cu succes! Adresa a fost completată automat.');
+        setOcrSuccess(E.ocrResCert);
       } else if (parsedData.needs_residence_certificate) {
         setScannedDocBadge('new_id');
         setNeedsAddressDoc(true);
-        setOcrSuccess('Cartea Electronică de Identitate (buletin nou) scanată! Noul buletin nu are adresa tipărită. Încarcă și Adeverința de domiciliu pentru adresă.');
+        setOcrSuccess(E.ocrNewId);
       } else if (parsedData.document_type === 'id_card_old') {
         setScannedDocBadge('old_id');
         setNeedsAddressDoc(false);
-        setOcrSuccess('Buletin clasic (C.I.) scanat cu succes! Toate datele și adresa au fost extrase.');
+        setOcrSuccess(E.ocrOldId);
       } else {
         setScannedDocBadge('document');
         setNeedsAddressDoc(false);
-        setOcrSuccess('Document scanat cu succes!');
+        setOcrSuccess(E.ocrGeneric);
       }
 
     } catch (err) {
@@ -503,7 +587,7 @@ export default function EmployeesList({ tenant, themeColor }) {
         setNewPinInfo(L.pinResetOk(data.newPin));
         fetchEmployees();
       } else {
-        console.error('Eroare la resetarea PIN-ului.');
+        console.error(E.resetPinErr);
       }
     } catch (err) {
       console.error(err);
@@ -680,40 +764,34 @@ export default function EmployeesList({ tenant, themeColor }) {
 
   return (
     <div className="w-full">
-      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white dark:text-white">{L.title}</h1>
-          <p className="text-slate-500 dark:text-slate-400 dark:text-slate-400 mt-1">{L.subtitle}</p>
+      {!showAddModal && (
+        <div className="mb-4 flex items-center justify-end gap-2.5 flex-wrap">
+          <button 
+            type="button"
+            onClick={() => {
+              setExportScope(selectedIds.length > 0 ? 'selected' : 'all');
+              setShowExportModal(true);
+            }}
+            className="ui-btn-secondary px-4 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download size={17} className="shrink-0" /> {L.exportData}
+          </button>
+          <button 
+            type="button"
+            onClick={handleAddEmployeeClick}
+            className="ui-btn-primary px-4 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <UserPlus size={18} className="shrink-0" /> {L.addEmployee}
+          </button>
         </div>
-        {!showAddModal && (
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <button 
-              type="button"
-              onClick={() => {
-                setExportScope(selectedIds.length > 0 ? 'selected' : 'all');
-                setShowExportModal(true);
-              }}
-              className="px-4 py-2.5 text-sm rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold hover:bg-slate-50 dark:hover:bg-slate-750 shadow-xs transition-all flex items-center gap-2 shrink-0 cursor-pointer"
-            >
-              <Download size={17} /> {L.exportData}
-            </button>
-            <button 
-              onClick={handleAddEmployeeClick}
-              className="px-4 py-2.5 text-sm rounded-full text-white font-bold shadow-sm transition-all flex items-center gap-2 shrink-0 cursor-pointer"
-              style={{ backgroundColor: themeColor }}
-            >
-              <UserPlus size={18} /> {L.addEmployee}
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       {loading ? (
         <div className="py-20 text-center text-slate-500 dark:text-slate-400">{L.loading}</div>
       ) : (
         <>
           {/* TABS ACTIVI / ARHIVĂ */}
-          <div className="mb-4 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+          <div className="mb-4 flex items-center gap-2 border-b border-[var(--ui-separator)] pb-3">
             <button
               type="button"
               onClick={() => {
@@ -722,17 +800,16 @@ export default function EmployeesList({ tenant, themeColor }) {
                 setPage(1);
                 fetchEmployees('active');
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 employeeFilter === 'active'
-                  ? 'text-white shadow-xs'
+                  ? 'ui-segment-active shadow-xs'
                   : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
               }`}
-              style={employeeFilter === 'active' ? { backgroundColor: themeColor } : {}}
             >
               <UserCheck size={15} />
               <span>{L.tabActive}</span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                employeeFilter === 'active' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                employeeFilter === 'active' ? 'bg-black/15 text-current' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
               }`}>
                 {activeCount} {currentTenantSeats > 0 ? `/ ${currentTenantSeats}` : ''}
               </span>
@@ -746,17 +823,16 @@ export default function EmployeesList({ tenant, themeColor }) {
                 setPage(1);
                 fetchEmployees('archived');
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 employeeFilter === 'archived'
-                  ? 'text-white shadow-xs'
+                  ? 'ui-segment-active shadow-xs'
                   : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
               }`}
-              style={employeeFilter === 'archived' ? { backgroundColor: themeColor } : {}}
             >
               <Archive size={15} />
               <span>{L.tabArchive}</span>
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                employeeFilter === 'archived' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                employeeFilter === 'archived' ? 'bg-black/15 text-current' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
               }`}>
                 {archivedCount}
               </span>
@@ -768,14 +844,14 @@ export default function EmployeesList({ tenant, themeColor }) {
             <div style={{ position: 'relative' }} className="w-full max-w-sm">
               <Search className="w-4 h-4 text-slate-400" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }} />
               <input
-                className="w-full h-10 border border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium"
+                className="w-full h-10 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white shadow-sm outline-none focus:ring-2 focus:ring-primary-500 transition-colors text-base sm:text-sm font-medium"
                 style={{ paddingLeft: 36, paddingRight: search ? 80 : 16, borderRadius: 9999 }}
                 placeholder={employeeFilter === 'archived' ? L.searchArchivePh : L.searchPh}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
               {search && (
-                <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: themeColor, color: 'white', borderRadius: 9999, padding: '2px 10px', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'var(--tenant-accent)', color: 'var(--tenant-accent-fg)', borderRadius: 9999, padding: '2px 10px', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
                   {total} {L.results}
                 </div>
               )}
@@ -784,11 +860,10 @@ export default function EmployeesList({ tenant, themeColor }) {
 
           {/* BARĂ ACȚIUNI MULTIPLE (BULK ACTIONS) */}
           {selectedIds.length > 0 && (
-            <div className="mb-4 bg-white dark:bg-slate-900 rounded-2xl shadow-lg border-2 border-primary-500/40 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="mb-4 ui-card border-2 border-[var(--tenant-accent-border)] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center gap-3">
                 <div 
-                  className="w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0"
-                  style={{ backgroundColor: themeColor }}
+                  className="w-8 h-8 rounded-full ui-accent-solid flex items-center justify-center font-bold text-sm shrink-0"
                 >
                   {selectedIds.length}
                 </div>
@@ -852,8 +927,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                         setBulkError(null);
                         setShowBulkEditModal(true);
                       }}
-                      className="flex-1 sm:flex-initial h-10 px-5 rounded-full text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-1.5"
-                      style={{ backgroundColor: themeColor }}
+                      className="ui-btn-primary flex-1 sm:flex-initial h-10 px-5 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Edit2 size={14} />
                       {L.bulkEdit}
@@ -945,16 +1019,17 @@ export default function EmployeesList({ tenant, themeColor }) {
                     return (
                     <tr 
                       key={emp.id} 
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${isSelected ? 'bg-primary-50/25 dark:bg-primary-950/20' : ''}`}
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${isSelected ? 'bg-[var(--tenant-accent-soft)]' : ''}`}
                     >
                       <td style={{ textAlign: 'center', width: 44 }} className="py-3 px-3">
                         <button
                           type="button"
                           onClick={() => handleToggleSelect(emp.id)}
-                          className="p-1 hover:opacity-80 transition-opacity text-slate-400 flex items-center justify-center mx-auto"
+                          aria-label={`${emp.first_name || ''} ${emp.last_name || ''}`.trim() || L.selectEmployee || 'Select'}
+                          className="p-1 hover:opacity-80 transition-opacity text-slate-400 flex items-center justify-center mx-auto cursor-pointer"
                         >
                           {isSelected ? (
-                            <CheckSquare size={18} style={{ color: themeColor }} />
+                            <CheckSquare size={18} className="ui-accent-text" />
                           ) : (
                             <Square size={18} />
                           )}
@@ -987,7 +1062,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                           )}
                           <div>
                             <Link to={`/admin/employees/${emp.id}`} className="text-sm font-bold text-primary-600 dark:text-primary-400 hover:underline">{emp.first_name} {emp.last_name}</Link>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">CNP: {emp.cnp || '-'}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{L.cols?.cnp || 'NISS'}: {emp.cnp || '-'}</div>
                             {emp.pin_reset_requested && (
                               <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 text-[10px] font-bold uppercase tracking-wider">
                                 <AlertTriangle size={10} /> {L.pinResetBadge}
@@ -1022,7 +1097,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col gap-1">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 w-fit">
+                          <span className="ui-accent-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold w-fit tabular-nums whitespace-nowrap shrink-0">
                             #{emp.employee_code}
                           </span>
                           <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 w-fit">
@@ -1043,30 +1118,38 @@ export default function EmployeesList({ tenant, themeColor }) {
                         ) : (
                           <>
                             <button
+                              type="button"
                               onClick={() => setResetPinEmpId(emp.id)}
                               className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-amber-600 hover:bg-amber-50 rounded-full transition-all"
                               title={L.tipResetPin}
+                              aria-label={L.tipResetPin}
                             >
                               <KeyRound size={16} />
                             </button>
                             <button 
+                              type="button"
                               onClick={() => setQrEmployee(emp)}
                               className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-slate-800 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 rounded-full transition-all"
                               title={L.tipPrint}
+                              aria-label={L.tipPrint}
                             >
                               <QrCode size={16} />
                             </button>
                             <button 
+                              type="button"
                               onClick={() => openEditModal(emp)}
-                              className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-primary-600 hover:bg-primary-50 hover:border-primary-200 rounded-full transition-all"
+                              className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-[var(--tenant-accent-text)] hover:bg-[var(--tenant-accent-soft)] hover:border-[var(--tenant-accent-border)] rounded-full transition-all"
                               title={L.tipEdit}
+                              aria-label={L.tipEdit}
                             >
                               <Edit size={16} />
                             </button>
                             <button 
+                              type="button"
                               onClick={() => setEmployeeToDelete(emp)}
                               className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-red-600 hover:bg-red-50 hover:border-red-200 rounded-full transition-all"
                               title={L.tipArchive}
+                              aria-label={L.tipArchive}
                             >
                               <Archive size={16} />
                             </button>
@@ -1085,7 +1168,7 @@ export default function EmployeesList({ tenant, themeColor }) {
               <div className="flex flex-wrap items-center justify-between sm:justify-start w-full sm:w-auto gap-3 sm:gap-4">
                 <span className="whitespace-nowrap text-[13px] text-slate-500 dark:text-slate-400 font-bold">
                   {L.show}&nbsp;
-                  <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-full px-2 py-0.5 outline-none dark:text-white">
+                  <select value={rowsPerPage} onChange={e => { setRowsPerPage(Number(e.target.value)); setPage(1); }} className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-full px-2 py-0.5 text-base sm:text-[13px] outline-none dark:text-white">
                     <option value={10}>10</option>
                     <option value={15}>15</option>
                     <option value={25}>25</option>
@@ -1097,8 +1180,8 @@ export default function EmployeesList({ tenant, themeColor }) {
               </div>
               <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2">
                 <span className="whitespace-nowrap text-[13px] text-slate-500 dark:text-slate-400 font-bold mr-2">{L.pageOf(safePage, totalPages || 1)}</span>
-                <button className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1}><ChevronLeft size={16} /></button>
-                <button className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}><ChevronRight size={16} /></button>
+                <button type="button" aria-label={L.prevPage || 'Previous page'} className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1}><ChevronLeft size={16} /></button>
+                <button type="button" aria-label={L.nextPage || 'Next page'} className="w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}><ChevronRight size={16} /></button>
               </div>
             </div>
           </div>
@@ -1150,12 +1233,15 @@ export default function EmployeesList({ tenant, themeColor }) {
 
       {/* Bulk Edit Modal */}
       {showBulkEditModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div
+          className="ui-sheet-backdrop z-[110] flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowBulkEditModal(false); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
               <div>
                 <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
-                  <Edit2 size={18} style={{ color: themeColor }} />
+                  <Edit2 size={18} className="ui-accent-text shrink-0" />
                   {L.bulkModalTitle}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1164,8 +1250,9 @@ export default function EmployeesList({ tenant, themeColor }) {
               </div>
               <button
                 type="button"
+                aria-label={L.close || 'Close'}
                 onClick={() => setShowBulkEditModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1249,8 +1336,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                 <button
                   type="submit"
                   disabled={bulkSaving || (!bulkUpdateJob && !bulkUpdateLocation)}
-                  className="flex-1 px-5 h-10 rounded-full text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                  style={{ backgroundColor: themeColor }}
+                  className="flex-1 ui-btn-primary px-5 h-10 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {bulkSaving ? (
                     <>
@@ -1280,22 +1366,30 @@ export default function EmployeesList({ tenant, themeColor }) {
 
       {/* Info Modal */}
       {newPinInfo && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-2xl p-6 text-center">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setNewPinInfo(null); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-sm p-6 text-center overscroll-contain">
             <h3 className="text-xl font-bold mb-4 text-slate-800 dark:text-white">{L.pinResetDone}</h3>
             <p className="whitespace-pre-line text-sm text-slate-600 dark:text-slate-300 mb-6">{newPinInfo}</p>
-            <button onClick={() => setNewPinInfo(null)} className="w-full h-11 bg-primary-600 text-white rounded-full font-bold">OK</button>
+            <button type="button" onClick={() => setNewPinInfo(null)} className="w-full h-11 ui-btn-primary rounded-full font-bold cursor-pointer">OK</button>
           </div>
         </div>
       )}
 
       {/* QR Badge Modal */}
       {qrEmployee && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm shadow-2xl p-8 text-center border border-transparent dark:border-slate-700 relative">
+        <div
+          className="fixed inset-0 ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setQrEmployee(null); }}
+        >
+          <div className="ui-sheet w-full max-w-sm p-8 text-center relative overscroll-contain">
             <button 
+              type="button"
+              aria-label={L.close || 'Close'}
               onClick={() => setQrEmployee(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
             >
               <X size={20} />
             </button>
@@ -1306,7 +1400,7 @@ export default function EmployeesList({ tenant, themeColor }) {
               <p className="text-sm text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mt-1">{qrEmployee.job_title || L.defaultJob}</p>
             </div>
             
-            <div className="bg-primary-50 dark:bg-primary-900/20 p-6 rounded-3xl border border-primary-100 dark:border-primary-800/50 flex flex-col items-center justify-center mx-auto mb-6 w-full text-primary-900 dark:text-primary-100">
+            <div className="ui-inset-card p-6 rounded-3xl flex flex-col items-center justify-center mx-auto mb-6 w-full text-slate-900 dark:text-slate-100">
               <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 mb-4">
                 <QRCodeSVG 
                   value={`QRP-EMP-${tenant.id}-${qrEmployee.id}`}
@@ -1346,15 +1440,15 @@ export default function EmployeesList({ tenant, themeColor }) {
 
             {qrEmployee.phone && (() => {
               const cleanEmpPhone = String(qrEmployee.phone).replace(/[^0-9+]/g, '');
-              const waEmpPhone = cleanEmpPhone.startsWith('0') ? '4' + cleanEmpPhone : cleanEmpPhone.replace('+', '');
+              const waEmpPhone = cleanEmpPhone.startsWith('0') ? '32' + cleanEmpPhone.slice(1) : cleanEmpPhone.replace('+', '');
               const empLoginLink = `${window.location.protocol}//${window.location.host}/login`;
               const waEmpMsg = encodeURIComponent(
-                `Bună ziua, ${qrEmployee.first_name}!\n\n` +
-                `Iată linkul pentru pontaj și acces în portalul companiei ${tenant?.name || ''}:\n` +
+                `${E.waGreeting}, ${qrEmployee.first_name}!\n\n` +
+                `${E.waIntro} ${tenant?.name || ''}:\n` +
                 `Portal: ${empLoginLink}\n` +
-                (qrEmployee.employee_code ? `Cod Angajat: ${qrEmployee.employee_code}\n` : '') +
-                (qrEmployee.pin_code ? `Cod PIN: ${qrEmployee.pin_code}\n` : '') +
-                `\nPoți folosi și codul QR generat pe ecran pentru pontaj rapid la Kiosk.`
+                (qrEmployee.employee_code ? `${E.waCode}: ${qrEmployee.employee_code}\n` : '') +
+                (qrEmployee.pin_code ? `${E.waPin}: ${qrEmployee.pin_code}\n` : '') +
+                `\n${E.waOutro}`
               );
               return (
                 <a
@@ -1362,10 +1456,10 @@ export default function EmployeesList({ tenant, themeColor }) {
                   target="_blank"
                   rel="noreferrer"
                   className="w-full mt-2.5 px-5 h-10 text-sm rounded-full flex items-center justify-center gap-2 font-bold tracking-wide shadow-md bg-emerald-600 hover:bg-emerald-700 text-white transition-all whitespace-nowrap shrink-0"
-                  title="Trimite datele de conectare pe WhatsApp"
+                  title={E.sendWaTitle}
                 >
                   <MessageSquare size={16} />
-                  <span>Trimite pe WhatsApp</span>
+                  <span>{E.sendWaBtn}</span>
                 </a>
               );
             })()}
@@ -1375,8 +1469,8 @@ export default function EmployeesList({ tenant, themeColor }) {
 
       {/* Add Employee Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-transparent dark:border-slate-700">
+        <div className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain">
+          <div className="ui-sheet rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/50 dark:border-slate-700 bg-white dark:bg-slate-800 flex justify-between items-center">
               <div>
                 <h2 className="text-lg font-bold text-slate-800 dark:text-white dark:text-white leading-tight">
@@ -1386,7 +1480,10 @@ export default function EmployeesList({ tenant, themeColor }) {
                   {editingId ? L.modalEditSub : L.modalAddSub}
                 </p>
               </div>
-              <button onClick={() => {
+              <button
+                type="button"
+                aria-label={language === 'nl' ? 'Sluiten' : language === 'en' ? 'Close' : 'Fermer'}
+                onClick={() => {
                 setShowAddModal(false);
                 setEditingId(null);
                 setFormData({
@@ -1400,20 +1497,22 @@ export default function EmployeesList({ tenant, themeColor }) {
                 setOcrSuccess(null);
                 setNeedsAddressDoc(false);
                 setScannedDocBadge(null);
-              }} className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:text-slate-300 dark:hover:text-slate-300 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700">
+              }} className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
                 <X size={20} />
               </button>
             </div>
             
-            <div className="flex border-b border-slate-200 dark:border-slate-700 dark:border-slate-700 bg-white dark:bg-slate-800 px-6 pt-2 gap-6">
+            <div className="flex border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-6 pt-2 gap-6">
               <button 
-                className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'identificare' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300'}`}
+                type="button"
+                className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'identificare' ? 'border-[var(--tenant-accent)] ui-accent-text' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
                 onClick={() => setActiveTab('identificare')}
               >
                 {L.tab1}
               </button>
               <button 
-                className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'contract' ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-300'}`}
+                type="button"
+                className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'contract' ? 'border-[var(--tenant-accent)] ui-accent-text' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
                 onClick={() => setActiveTab('contract')}
               >
                 {L.tab2}
@@ -1435,7 +1534,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                         <button
                           type="button"
                           onClick={() => setShowUpgradeModal(true)}
-                          className="mt-2 px-3 py-1.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                          className="ui-btn-primary mt-2 px-3 py-1.5 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
                           <Plus size={14} /> {L.increaseSeats}
                         </button>
@@ -1467,13 +1566,13 @@ export default function EmployeesList({ tenant, themeColor }) {
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0">
-                      C.I. Clasic
+                      {E.badgeClassicId}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0">
-                      CEI Nou Electronic
+                    <span className="ui-accent-badge px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0">
+                      {E.badgeNewId}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
-                      Adeverință Domiciliu / RO CEI
+                      {E.badgeResCert}
                     </span>
                   </div>
                 </div>
@@ -1522,15 +1621,15 @@ export default function EmployeesList({ tenant, themeColor }) {
                   <div className="flex items-start gap-2.5">
                     <Info size={16} className="shrink-0 text-amber-600 mt-0.5" />
                     <div>
-                      <span className="font-bold block">Cartea Electronică (CEI) nu conține adresa fizică imprimată.</span>
+                      <span className="font-bold block">{E.ceiNoAddrTitle}</span>
                       <span className="text-amber-700 dark:text-amber-400 text-[11px] block mt-0.5">
-                        Pentru completarea automată a domiciliului, încarcă Adeverința de domiciliu (RO CEI Reader) sau completează câmpul manual.
+                        {E.ceiNoAddrDesc}
                       </span>
                     </div>
                   </div>
                   <label className="h-8 px-3 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer shadow-xs transition-colors">
                     <Upload size={13} />
-                    <span>Încarcă Adeverință</span>
+                    <span>{E.uploadCertBtn}</span>
                     <input
                       type="file"
                       accept="image/*,application/pdf"
@@ -1754,7 +1853,7 @@ export default function EmployeesList({ tenant, themeColor }) {
               }} className="px-4 h-10 rounded-full font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 transition-colors">
                 {L.cancel}
               </button>
-              <button type="submit" form="add-employee-form" className="px-6 h-10 rounded-full text-white font-bold shadow-sm transition-colors" style={{ backgroundColor: themeColor }}>
+              <button type="submit" form="add-employee-form" className="ui-btn-primary px-6 h-10 font-bold whitespace-nowrap shrink-0 cursor-pointer">
                 {L.saveEmployee}
               </button>
             </div>
@@ -1765,16 +1864,13 @@ export default function EmployeesList({ tenant, themeColor }) {
 
       {/* MODAL EXPORT DATE ANGAJAȚI */}
       {showExportModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="ui-sheet rounded-3xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Header */}
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div 
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs"
-                  style={{ backgroundColor: themeColor }}
-                >
+                <div className="ui-accent-solid w-10 h-10 rounded-full flex items-center justify-center shrink-0">
                   <FileSpreadsheet size={20} />
                 </div>
                 <div>
@@ -1783,6 +1879,8 @@ export default function EmployeesList({ tenant, themeColor }) {
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label={L.close || 'Close'}
                 onClick={() => setShowExportModal(false)}
                 className="p-2 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
@@ -1915,22 +2013,28 @@ export default function EmployeesList({ tenant, themeColor }) {
 
             </div>
 
+            {exportError && (
+              <div role="alert" className="mx-6 mb-3 px-4 py-2.5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" aria-hidden="true" />
+                <span>{exportError}</span>
+              </div>
+            )}
+
             {/* Footer */}
             <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setShowExportModal(false)}
-                className="px-4 h-10 rounded-full font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs transition-colors cursor-pointer"
+                onClick={() => { setExportError(''); setShowExportModal(false); }}
+                className="px-4 h-10 rounded-full font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {L.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleExecuteExport}
-                className="px-6 h-10 rounded-full text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer"
-                style={{ backgroundColor: themeColor }}
+                className="ui-btn-primary px-6 h-10 text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Download size={15} />
+                <Download size={15} className="shrink-0" />
                 {L.download(exportFormat.toUpperCase())}
               </button>
             </div>
@@ -1950,13 +2054,14 @@ export default function EmployeesList({ tenant, themeColor }) {
       />
 
       {newPinInfo && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden text-center p-6 space-y-4">
+        <div className="ui-sheet-backdrop z-50 flex items-center justify-center p-4">
+          <div className="ui-sheet rounded-2xl w-full max-w-sm overflow-hidden text-center p-6 space-y-4">
             <h3 className="font-bold text-lg text-slate-800 dark:text-white">{L.success}</h3>
             <p className="text-slate-600 dark:text-slate-300 font-medium whitespace-pre-line">{newPinInfo}</p>
             <button
+              type="button"
               onClick={() => setNewPinInfo(null)}
-              className="w-full h-10 rounded-full bg-primary-600 text-white font-bold hover:bg-primary-700 transition-colors"
+              className="ui-btn-primary w-full h-10 font-bold cursor-pointer"
             >
               {L.close}
             </button>

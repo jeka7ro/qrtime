@@ -1,17 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Mail, Send, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Globe, Phone, MapPin, Building2, Save, Languages, RotateCcw, MessageCircle } from 'lucide-react';
+import { X, Mail, Send, Sparkles, RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Globe, Save, Languages, RotateCcw, MessageCircle } from 'lucide-react';
 import { getApiUrl, getAuthHeaders } from '../../utils/apiUrl';
-
-// Steaguri vectoriale SVG compacte, clare, fără caractere emoji
-const FlagRO = () => (
-  <svg viewBox="0 0 640 480" className="w-3.5 h-2.5 rounded-[2px] shadow-2xs shrink-0 overflow-hidden" aria-hidden="true">
-    <g fillRule="evenodd">
-      <path fill="#002B7F" d="M0 0h213.3v480H0z" />
-      <path fill="#FCD116" d="M213.3 0h213.4v480H213.3z" />
-      <path fill="#CE1126" d="M426.7 0H640v480H426.7z" />
-    </g>
-  </svg>
-);
+import { useTranslation } from '../../utils/i18n';
 
 const FlagEN = () => (
   <svg viewBox="0 0 640 480" className="w-3.5 h-2.5 rounded-[2px] shadow-2xs shrink-0 overflow-hidden" aria-hidden="true">
@@ -51,33 +41,164 @@ const FlagDE = () => (
   </svg>
 );
 
-export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdated, onSent }) {
-  if (!isOpen || !lead) return null;
+const H_REV = {
+  fr: {
+    langChangeErr: 'Erreur lors du changement de langue.',
+    langAdaptedOk: (name) => `Message adapté automatiquement en ${name}.`,
+    saveErr: 'Erreur lors de l’enregistrement.',
+    savedOk: 'Modifications enregistrées avec succès.',
+    regenErr: 'Erreur lors de la régénération.',
+    regenOk: (name) => `Message régénéré avec succès en ${name}.`,
+    invalidEmail: 'Veuillez saisir une adresse e-mail valide.',
+    sendErr: 'L’envoi de l’e-mail a échoué.',
+    sentOk: 'E-mail envoyé avec succès via Brevo.',
+    testErr: 'L’envoi du test a échoué.',
+    testOk: (to) => `E-mail de test envoyé avec succès à ${to}.`,
+    title: 'Révision & Approbation E-mail (Human-in-the-Loop)',
+    regionFallback: 'Belgique / International',
+    close: 'Fermer',
+    secCompany: 'ENTREPRISE & SIÈGE',
+    secContact: 'COORDONNÉES DE CONTACT',
+    emailPh: 'contact@entreprise.be (ou plusieurs séparés par ;)',
+    multiSend: (n) => `Envoi aux ${n} adresses :`,
+    emailLang: 'Langue de l’e-mail :',
+    aiHook: (code) => `Angle adapté (${code}) : `,
+    pitchLabel: 'Angle Pitch :',
+    regenBtn: (code) => `Régénérer (${code})`,
+    subjectLabel: 'Objet de l’e-mail',
+    subjectPh: 'Objet de l’e-mail...',
+    bodyLabel: 'Corps de l’e-mail (Éditable)',
+    bodyPh: 'Message généré par l’IA...',
+    saving: 'Enregistrement...',
+    saveDraft: 'Enregistrer le brouillon',
+    sendTestTitle: 'Envoyer un test sur l’e-mail administrateur sans modifier le statut du lead',
+    sendingTest: 'Envoi test...',
+    sendTestBtn: 'Envoyer un test sur mon e-mail',
+    waTitle: 'Ouvrir WhatsApp directement avec le message pré-rempli',
+    waBtn: 'WhatsApp Direct',
+    sending: 'Envoi via Brevo...',
+    resendBtn: 'Renvoyer l’e-mail',
+    approveSendBtn: 'Approuver & Envoyer'
+  },
+  nl: {
+    langChangeErr: 'Fout bij het wijzigen van de taal.',
+    langAdaptedOk: (name) => `Bericht automatisch aangepast naar ${name}.`,
+    saveErr: 'Fout bij het opslaan.',
+    savedOk: 'Wijzigingen succesvol opgeslagen.',
+    regenErr: 'Fout bij het regenereren.',
+    regenOk: (name) => `Bericht succesvol opnieuw gegenereerd in ${name}.`,
+    invalidEmail: 'Gelieve een geldig e-mailadres in te voeren.',
+    sendErr: 'Verzenden van e-mail mislukt.',
+    sentOk: 'E-mail succesvol verzonden via Brevo.',
+    testErr: 'Verzenden van testmail mislukt.',
+    testOk: (to) => `Testmail succesvol verzonden naar ${to}.`,
+    title: 'E-mail Nakijken & Goedkeuren (Human-in-the-Loop)',
+    regionFallback: 'België / Internationaal',
+    close: 'Sluiten',
+    secCompany: 'BEDRIJF & ZETEL',
+    secContact: 'CONTACTGEGEVENS',
+    emailPh: 'contact@bedrijf.be (of meerdere gescheiden door ;)',
+    multiSend: (n) => `Verzenden naar beide (${n}):`,
+    emailLang: 'E-mailtaal:',
+    aiHook: (code) => `Aangepaste invalshoek (${code}): `,
+    pitchLabel: 'Pitch-invalshoek:',
+    regenBtn: (code) => `Opnieuw genereren (${code})`,
+    subjectLabel: 'Onderwerp e-mail',
+    subjectPh: 'Onderwerp van de e-mail...',
+    bodyLabel: 'Inhoud e-mail (Bewerkbaar)',
+    bodyPh: 'Door AI gegenereerd bericht...',
+    saving: 'Opslaan...',
+    saveDraft: 'Concept opslaan',
+    sendTestTitle: 'Stuur een test naar uw beheerders-e-mail zonder de leadstatus te wijzigen',
+    sendingTest: 'Test verzenden...',
+    sendTestBtn: 'Test naar mijn e-mail sturen',
+    waTitle: 'Open WhatsApp rechtstreeks met het voorbereide bericht',
+    waBtn: 'WhatsApp Direct',
+    sending: 'Verzenden via Brevo...',
+    resendBtn: 'E-mail opnieuw sturen',
+    approveSendBtn: 'Goedkeuren & Verzenden'
+  },
+  en: {
+    langChangeErr: 'Error changing language.',
+    langAdaptedOk: (name) => `Message automatically adapted into ${name}.`,
+    saveErr: 'Error saving draft.',
+    savedOk: 'Changes saved successfully.',
+    regenErr: 'Error regenerating pitch.',
+    regenOk: (name) => `Message successfully regenerated in ${name}.`,
+    invalidEmail: 'Please enter a valid email address.',
+    sendErr: 'Failed to send email.',
+    sentOk: 'Email sent successfully via Brevo.',
+    testErr: 'Failed to send test email.',
+    testOk: (to) => `Test email sent successfully to ${to}.`,
+    title: 'Review & Approve Email (Human-in-the-Loop)',
+    regionFallback: 'Belgium / International',
+    close: 'Close',
+    secCompany: 'COMPANY & HQ',
+    secContact: 'CONTACT DETAILS',
+    emailPh: 'contact@company.be (or multiple separated by ;)',
+    multiSend: (n) => `Sending to all (${n}):`,
+    emailLang: 'Email Language:',
+    aiHook: (code) => `Tailored angle (${code}): `,
+    pitchLabel: 'Pitch Angle:',
+    regenBtn: (code) => `Regenerate (${code})`,
+    subjectLabel: 'Email Subject',
+    subjectPh: 'Email subject line...',
+    bodyLabel: 'Email Body (Editable)',
+    bodyPh: 'AI-generated message...',
+    saving: 'Saving...',
+    saveDraft: 'Save Draft',
+    sendTestTitle: 'Send a test to your admin email without changing the lead status',
+    sendingTest: 'Sending test...',
+    sendTestBtn: 'Send Test to My Email',
+    waTitle: 'Open WhatsApp directly with pre-filled message',
+    waBtn: 'WhatsApp Direct',
+    sending: 'Sending via Brevo...',
+    resendBtn: 'Resend Email Now',
+    approveSendBtn: 'Approve & Send'
+  }
+};
 
-  const detectInitialLang = (item) => {
-    if (item.language) return item.language;
-    const str = `${item.city || ''} ${item.address || ''}`.toLowerCase();
-    if (str.includes('bruxelles') || str.includes('brussel') || str.includes('belg') || str.includes('liège') || str.includes('liege') || str.includes('namur') || str.includes('charleroi') || str.includes('france') || str.includes('paris')) {
-      return 'fr';
-    }
-    if (str.includes('antwerpen') || str.includes('gent') || str.includes('brugge') || str.includes('leuven') || str.includes('nederland') || str.includes('amsterdam')) {
-      return 'nl';
-    }
-    if (str.includes('deutschland') || str.includes('germany') || str.includes('berlin') || str.includes('münchen') || str.includes('wien')) {
-      return 'de';
-    }
-    if (str.includes('bucure') || str.includes('cluj') || str.includes('timi') || str.includes('iasi') || str.includes('iași') || str.includes('brasov') || str.includes('brașov') || str.includes('constan') || str.includes('craiova') || str.includes('rom')) {
-      return 'ro';
-    }
-    return 'en';
-  };
+const detectInitialLang = (item) => {
+  if (!item) return 'fr';
+  if (item.language && ['fr', 'nl', 'en', 'de'].includes(item.language)) return item.language;
+  const str = `${item.city || ''} ${item.address || ''}`.toLowerCase();
+  if (str.includes('antwerpen') || str.includes('gent') || str.includes('brugge') || str.includes('leuven') || str.includes('nederland') || str.includes('amsterdam')) {
+    return 'nl';
+  }
+  if (str.includes('deutschland') || str.includes('germany') || str.includes('berlin') || str.includes('münchen') || str.includes('wien')) {
+    return 'de';
+  }
+  if (str.includes('bruxelles') || str.includes('brussel') || str.includes('belg') || str.includes('liège') || str.includes('liege') || str.includes('namur') || str.includes('charleroi') || str.includes('france') || str.includes('paris')) {
+    return 'fr';
+  }
+  return 'fr';
+};
+
+const buildWhatsAppMessage = (lang, company, city) => {
+  const safeCompany = company || 'your team';
+  const cityPart = city ? ` (${city})` : '';
+  if (lang === 'nl') {
+    return `Goedendag! Ik neem contact op namens QR Time (qrtime.be) voor ${safeCompany}${cityPart}.\n\nWij bieden een eenvoudige digitale prikklok via QR-code en tablet, volledig conform de Europese arbeidsregistratie.\n\nWe bieden 15 dagen gratis proefperiode aan. Past een korte demo van 2 minuten via WhatsApp?`;
+  }
+  if (lang === 'de') {
+    return `Guten Tag! Ich melde mich im Namen von QR Time (qrtime.be) für ${safeCompany}${cityPart}.\n\nWir bieten eine einfache digitale Zeiterfassung per QR-Code und Tablet gemäß EU-Richtlinien.\n\nWir bieten 15 Tage kostenlose Testphase an. Hätten Sie Interesse an einer kurzen 2-Minuten-Demo über WhatsApp?`;
+  }
+  if (lang === 'en') {
+    return `Hello! Reaching out from QR Time (qrtime.be) regarding ${safeCompany}${cityPart}.\n\nWe provide a simple digital QR code & tablet time tracking solution compliant with EU labor regulations.\n\nWe offer a 15-day free trial. Would a quick 2-minute WhatsApp demo be helpful?`;
+  }
+  return `Bonjour ! Je vous contacte de la part de QR Time (qrtime.be) pour ${safeCompany}${cityPart}.\n\nNous proposons une solution simple de pointage digital par code QR et tablette pour les équipes, conforme aux exigences sociales européennes et sans papier.\n\nNous offrons 15 jours d’essai gratuit complet. Souhaitez-vous une courte démo de 2 minutes sur WhatsApp ?`;
+};
+
+export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdated, onSent }) {
+  const { language } = useTranslation();
+  const L = H_REV[language] || H_REV.fr;
 
   const [selectedLanguage, setSelectedLanguage] = useState(() => detectInitialLang(lead));
-  const [subject, setSubject] = useState(lead.draft_subject || '');
-  const [body, setBody] = useState(lead.draft_body || '');
-  const [email, setEmail] = useState(lead.email || '');
+  const [subject, setSubject] = useState(lead?.draft_subject || '');
+  const [body, setBody] = useState(lead?.draft_body || '');
+  const [email, setEmail] = useState(lead?.email || '');
   const [pitchFocus, setPitchFocus] = useState('pontaj_digital');
-  const [customNotes, setCustomNotes] = useState(lead.notes || '');
+  const [customNotes, setCustomNotes] = useState(lead?.notes || '');
 
   const [regenerating, setRegenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -99,12 +220,13 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
     }
   }, [lead?.id]);
 
+  if (!isOpen || !lead) return null;
+
   const languagesList = [
-    { code: 'ro', label: 'RO', Flag: FlagRO, title: 'Română', fullName: 'Română' },
-    { code: 'en', label: 'ENG', Flag: FlagEN, title: 'English', fullName: 'Engleză' },
-    { code: 'fr', label: 'FR', Flag: FlagFR, title: 'Français', fullName: 'Franceză' },
-    { code: 'nl', label: 'NL', Flag: FlagNL, title: 'Nederlands', fullName: 'Neerlandeză' },
-    { code: 'de', label: 'DE', Flag: FlagDE, title: 'Deutsch', fullName: 'Germană' }
+    { code: 'fr', label: 'FR', Flag: FlagFR, title: 'Français', fullName: 'Français' },
+    { code: 'nl', label: 'NL', Flag: FlagNL, title: 'Nederlands', fullName: 'Nederlands' },
+    { code: 'en', label: 'ENG', Flag: FlagEN, title: 'English', fullName: 'English' },
+    { code: 'de', label: 'DE', Flag: FlagDE, title: 'Deutsch', fullName: 'Deutsch' }
   ];
 
   const getLanguageLabel = (code) => {
@@ -132,12 +254,12 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la schimbarea limbii.');
+        throw new Error(data.message || L.langChangeErr);
       }
 
       setSubject(data.lead.draft_subject || '');
       setBody(data.lead.draft_body || '');
-      setSuccessMsg(`Mesaj adaptat automat în limba ${getLanguageLabel(newLang)}!`);
+      setSuccessMsg(L.langAdaptedOk(getLanguageLabel(newLang)));
       if (onUpdated) onUpdated(data.lead);
     } catch (err) {
       setError(err.message);
@@ -166,10 +288,10 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la salvare.');
+        throw new Error(data.message || L.saveErr);
       }
 
-      setSuccessMsg('Modificările au fost salvate cu succes.');
+      setSuccessMsg(L.savedOk);
       if (onUpdated) onUpdated(data.lead);
     } catch (err) {
       setError(err.message);
@@ -196,12 +318,12 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la regenerare.');
+        throw new Error(data.message || L.regenErr);
       }
 
       setSubject(data.lead.draft_subject || '');
       setBody(data.lead.draft_body || '');
-      setSuccessMsg(`Mesaj regenerat cu succes în limba ${getLanguageLabel(selectedLanguage)}!`);
+      setSuccessMsg(L.regenOk(getLanguageLabel(selectedLanguage)));
       if (onUpdated) onUpdated(data.lead);
     } catch (err) {
       setError(err.message);
@@ -212,7 +334,7 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
   const handleSendEmail = async () => {
     if (!email || !email.includes('@')) {
-      setError('Vă rugăm introduceți o adresă de email validă.');
+      setError(L.invalidEmail);
       return;
     }
 
@@ -221,7 +343,6 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
     setSuccessMsg(null);
 
     try {
-      // Mai întâi salvăm ultimele modificări din formular
       const baseUrl = getApiUrl();
       await fetch(`${baseUrl}/api/admin/harvey/leads/${lead.id}`, {
         method: 'PUT',
@@ -234,7 +355,6 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
         })
       });
 
-      // Apoi apelăm endpoint-ul de trimitere prin Brevo
       const res = await fetch(`${baseUrl}/api/admin/harvey/leads/${lead.id}/send`, {
         method: 'POST',
         headers: getAuthHeaders()
@@ -242,10 +362,10 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Trimiterea emailului a eșuat.');
+        throw new Error(data.message || L.sendErr);
       }
 
-      setSuccessMsg('Emailul a fost expediat cu succes prin Brevo!');
+      setSuccessMsg(L.sentOk);
       if (onSent) onSent(data.lead);
       setTimeout(() => {
         onClose();
@@ -270,9 +390,9 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Trimiterea testului a eșuat.');
+        throw new Error(data.message || L.testErr);
       }
-      setSuccessMsg(`Email de test expediat cu succes către ${data.recipient}!`);
+      setSuccessMsg(L.testOk(data.recipient));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -280,15 +400,7 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
     }
   };
 
-  // Opțiuni pitch dinamice în funcție de limba selectată
   const getPitchOptions = () => {
-    if (selectedLanguage === 'fr') {
-      return [
-        { value: 'pontaj_digital', label: 'Pointage Digital & Feuilles de Présence (Général)' },
-        { value: 'itm_compliance', label: 'Conformité Légale & Dimona (Inspection Sociale)' },
-        { value: 'kiosk_tableta', label: 'Borne Tablette Kiosk à l’Entrée' }
-      ];
-    }
     if (selectedLanguage === 'nl') {
       return [
         { value: 'pontaj_digital', label: 'Digitale Tijdsregistratie & Sociaal Secretariaat' },
@@ -311,32 +423,34 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
       ];
     }
     return [
-      { value: 'pontaj_digital', label: 'Pointage Digital QR (Général)' },
-      { value: 'itm_compliance', label: 'Conformité Sociale (CJUE / SPF Emploi)' },
-      { value: 'kiosk_tableta', label: 'Terminal Kiosk pe Tabletă' }
+      { value: 'pontaj_digital', label: 'Pointage Digital & Feuilles de Présence (Général)' },
+      { value: 'itm_compliance', label: 'Conformité Légale & Dimona (Inspection Sociale)' },
+      { value: 'kiosk_tableta', label: 'Borne Tablette Kiosk à l’Entrée' }
     ];
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 animate-fade-in">
+      <div className="ui-sheet relative w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col max-h-[92vh] overscroll-contain">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="ui-accent-badge w-10 h-10 rounded-full flex items-center justify-center shrink-0">
               <Mail size={20} />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                Revizuire & Aprobare Email (Human-in-the-Loop)
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-slate-800 dark:text-white truncate">
+                {L.title}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {lead.company_name} — {lead.city || 'Belgia / Internațional'}
+                {lead.company_name} — {lead.city || L.regionFallback}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={L.close}
             className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
           >
             <X size={18} />
@@ -346,7 +460,7 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
         {/* Content */}
         <div className="p-6 space-y-4 overflow-y-auto">
           {error && (
-            <div className="flex items-center gap-2 p-3 text-xs font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 dark:text-red-400 rounded-2xl border border-red-200 dark:border-red-800">
+            <div role="alert" className="flex items-center gap-2 p-3 text-xs font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 dark:text-red-400 rounded-2xl border border-red-200 dark:border-red-800">
               <AlertCircle size={16} className="shrink-0" />
               <span>{error}</span>
             </div>
@@ -359,22 +473,22 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
             </div>
           )}
 
-          {/* Card Date Companie */}
+          {/* Company Card */}
           <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div>
-              <span className="font-bold text-slate-500 dark:text-slate-400 block mb-1">COMPANIE & SEDIU</span>
+            <div className="min-w-0">
+              <span className="font-bold text-slate-500 dark:text-slate-400 block mb-1">{L.secCompany}</span>
               <p className="font-bold text-slate-800 dark:text-white text-sm">{lead.company_name}</p>
               {lead.address && <p className="text-slate-600 dark:text-slate-400 mt-0.5">{lead.address}</p>}
             </div>
-            <div>
-              <span className="font-bold text-slate-500 dark:text-slate-400 block mb-1">DATE DE CONTACT</span>
+            <div className="min-w-0">
+              <span className="font-bold text-slate-500 dark:text-slate-400 block mb-1">{L.secContact}</span>
               <div className="flex items-center gap-2 mt-1">
                 <input
                   type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="contact@companie.ro (sau multiple separate prin ;)"
-                  className="w-full px-3 h-8 text-xs rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-white outline-none"
+                  placeholder={L.emailPh}
+                  className="w-full px-3 h-9 text-base sm:text-xs rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-white outline-none"
                 />
               </div>
               {(() => {
@@ -385,8 +499,8 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
                 if (parsedList.length > 1) {
                   return (
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">
-                        Trimitere la ambele ({parsedList.length}):
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0 tabular-nums">
+                        {L.multiSend(parsedList.length)}
                       </span>
                       {parsedList.map((addr, idx) => (
                         <span
@@ -408,19 +522,19 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-primary-600 hover:underline mt-1.5 font-medium"
                 >
-                  <Globe size={12} />
+                  <Globe size={12} className="shrink-0" />
                   <span className="truncate max-w-[200px]">{lead.website}</span>
-                  <ExternalLink size={10} />
+                  <ExternalLink size={10} className="shrink-0" />
                 </a>
               )}
             </div>
           </div>
 
-          {/* Selector Limbă Email (RO, ENG, FR, NL, DE) */}
-          <div className="p-2.5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2">
+          {/* Email Language Selector (FR, NL, ENG, DE) */}
+          <div className="p-2.5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
               <Languages size={15} className="text-primary-600 dark:text-primary-400 shrink-0" />
-              <span>Limbă Email:</span>
+              <span>{L.emailLang}</span>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
@@ -436,7 +550,7 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
                     title={lang.title}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
                       isSelected
-                        ? 'bg-primary-600 text-white shadow-xs'
+                        ? 'ui-accent-solid shadow-xs'
                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
@@ -450,25 +564,25 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
 
           {/* AI Hook Bar */}
           {lead.ai_hook && (
-            <div className="flex items-start gap-2 p-3 bg-primary-50/50 dark:bg-primary-950/30 rounded-2xl border border-primary-100 dark:border-primary-900/50 text-xs">
-              <Sparkles size={16} className="text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+            <div className="ui-inset-card flex items-start gap-2 p-3 rounded-2xl text-xs">
+              <Sparkles size={16} className="ui-accent-text shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-primary-800 dark:text-primary-300">Unghi adaptat ({selectedLanguage.toUpperCase()}): </span>
+                <span className="font-bold ui-accent-text">{L.aiHook(selectedLanguage.toUpperCase())}</span>
                 <span className="text-slate-700 dark:text-slate-300">{lead.ai_hook}</span>
               </div>
             </div>
           )}
 
-          {/* Selector Unghi / Pitch & Regenerare */}
+          {/* Pitch Angle & Regenerate */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-                Unghi Pitch:
+                {L.pitchLabel}
               </span>
               <select
                 value={pitchFocus}
                 onChange={(e) => setPitchFocus(e.target.value)}
-                className="px-3 h-8 text-xs font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[280px] truncate"
+                className="px-3 h-8 text-base sm:text-xs font-medium rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[280px] truncate"
               >
                 {getPitchOptions().map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -482,107 +596,105 @@ export default function HarveyReviewEmailModal({ isOpen, onClose, lead, onUpdate
               type="button"
               onClick={handleRegenerateWithAi}
               disabled={regenerating}
-              className="px-3.5 h-8 rounded-full border border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-900/50 text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+              className="ui-btn-secondary px-3.5 h-8 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} />
-              <span>Regenerează ({selectedLanguage.toUpperCase()})</span>
+              <RefreshCw size={13} className={regenerating ? 'animate-spin shrink-0' : 'shrink-0'} />
+              <span>{L.regenBtn(selectedLanguage.toUpperCase())}</span>
             </button>
           </div>
 
-          {/* Câmp Subiect */}
+          {/* Subject */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Subiect Email
+              {L.subjectLabel}
             </label>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Subiectul emailului..."
-              className="w-full px-4 h-10 text-sm font-semibold rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={L.subjectPh}
+              className="w-full px-4 h-10 text-base sm:text-sm font-semibold rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
           </div>
 
-          {/* Câmp Corp Mesaj */}
+          {/* Body */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Corp Email (Editabil)
+              {L.bodyLabel}
             </label>
             <textarea
               rows={9}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Mesajul generat de AI..."
-              className="w-full p-4 text-xs leading-relaxed rounded-2xl border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs resize-y"
+              placeholder={L.bodyPh}
+              className="w-full p-4 text-base sm:text-xs leading-relaxed rounded-2xl border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs resize-y"
             />
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <button
-            type="button"
-            onClick={handleSaveDraft}
-            disabled={saving || sending || sendingTest}
-            className="px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-          >
-            <Save size={14} className="shrink-0" />
-            <span>{saving ? 'Se salvează...' : 'Salvează Draft'}</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={saving || sending || sendingTest}
+              className="px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+            >
+              <Save size={14} className="shrink-0" />
+              <span>{saving ? L.saving : L.saveDraft}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleSendTestEmail}
-            disabled={saving || sending || sendingTest}
-            className="px-4 h-10 rounded-full border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-            title="Trimite un test pe emailul de administrare fără a schimba statusul lead-ului"
-          >
-            <Mail size={14} className="shrink-0" />
-            <span>{sendingTest ? 'Se trimite test...' : 'Trimite Test pe Emailul Meu'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleSendTestEmail}
+              disabled={saving || sending || sendingTest}
+              className="ui-btn-secondary px-4 h-10 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+              title={L.sendTestTitle}
+            >
+              <Mail size={14} className="ui-accent-text shrink-0" />
+              <span>{sendingTest ? L.sendingTest : L.sendTestBtn}</span>
+            </button>
 
-          {lead.phone && (() => {
-            let digits = lead.phone.replace(/[^0-9]/g, '');
-            if (digits.startsWith('0')) digits = '32' + digits.substring(1);
-            else if (!digits.startsWith('32') && digits.length <= 9) digits = '32' + digits;
-            if (digits.length < 10) return null;
-            const company = lead.company_name || 'echipa dvs.';
-            const city = lead.city ? ` din ${lead.city}` : '';
-            const msg = `Bună ziua! Vă contactez din partea QR Time (qrtime.be) pentru ${company}${city}.\n\nAvem o soluție digitală simplificată de pontaj prin cod QR și tabletă pentru echipe, conformă cu legislația socială UE și fără hârtii.\n\nOferim 15 zile test gratuit complet. V-ar ajuta un scurt demo de 2 minute pe WhatsApp?`;
-            const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
-            return (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="px-4 h-10 rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                title="Deschide WhatsApp direct cu mesajul pregătit"
-              >
-                <MessageCircle size={14} className="shrink-0" />
-                <span>WhatsApp Direct</span>
-              </a>
-            );
-          })()}
+            {lead.phone && (() => {
+              let digits = lead.phone.replace(/[^0-9]/g, '');
+              if (digits.startsWith('0')) digits = '32' + digits.substring(1);
+              else if (!digits.startsWith('32') && digits.length <= 9) digits = '32' + digits;
+              if (digits.length < 10) return null;
+              const msg = buildWhatsAppMessage(selectedLanguage, lead.company_name, lead.city);
+              const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+              return (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 h-10 rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  title={L.waTitle}
+                >
+                  <MessageCircle size={14} className="shrink-0" />
+                  <span>{L.waBtn}</span>
+                </a>
+              );
+            })()}
+          </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 ml-auto">
             <button
               type="button"
               onClick={onClose}
               disabled={sending}
-              className="px-5 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+              className="px-5 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Închide
+              {L.close}
             </button>
             <button
               type="button"
               onClick={handleSendEmail}
               disabled={sending}
-              className={`px-6 h-10 rounded-full text-white text-sm font-bold shadow-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer ${
-                lead.status === 'sent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-primary-600 hover:bg-primary-700'
-              }`}
+              className="ui-btn-primary px-6 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
             >
               {lead.status === 'sent' ? <RotateCcw size={15} className="shrink-0" /> : <Send size={15} className="shrink-0" />}
-              <span>{sending ? 'Se expediază prin Brevo...' : lead.status === 'sent' ? 'Retrimite Email Acum' : 'Aprobă & Trimite Acum'}</span>
+              <span>{sending ? L.sending : lead.status === 'sent' ? L.resendBtn : L.approveSendBtn}</span>
             </button>
           </div>
         </div>

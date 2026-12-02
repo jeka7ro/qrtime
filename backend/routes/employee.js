@@ -14,7 +14,7 @@ router.post('/login', async (req, res) => {
     const user_agent = req.headers['user-agent'] || null;
     
     if (!employee_code || !pin_code) {
-      return res.status(400).json({ error: 'Cod angajat și PIN obligatorii.' });
+      return res.status(400).json({ error: 'Le code employé et le code PIN sont obligatoires.' });
     }
 
     const result = await db.query(
@@ -34,14 +34,14 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'FAILED',
-        failure_reason: 'Cod angajat sau PIN incorect'
+        failure_reason: 'Code employé ou PIN incorrect'
       });
-      return res.status(401).json({ error: 'Cod angajat sau PIN incorect.' });
+      return res.status(401).json({ error: 'Code employé ou PIN incorrect.' });
     }
 
     const emp = result.rows[0];
 
-    // Verificare suspendare tenant sau expirare demo
+    // Vérification de la suspension du tenant ou de l'expiration de la démo
     if (emp.subscription_status === 'SUSPENDED') {
       await logLoginEvent({
         tenant_id: emp.tenant_id,
@@ -54,10 +54,10 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'BLOCKED',
-        failure_reason: 'Companie suspendată de administrator'
+        failure_reason: 'Entreprise suspendue par l’administrateur'
       });
       return res.status(403).json({ 
-        error: 'Accesul pentru această companie este temporar suspendat.' 
+        error: 'L’accès pour cette entreprise est temporairement suspendu.' 
       });
     }
 
@@ -73,14 +73,14 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'BLOCKED',
-        failure_reason: 'Perioadă demo expirată'
+        failure_reason: 'Période d’essai expirée'
       });
       return res.status(403).json({ 
-        error: 'Perioada de testare gratuită (demo) a expirat pentru această companie.' 
+        error: 'La période d’essai gratuit (démo) de cette entreprise a expiré.' 
       });
     }
 
-    // Verificare setare companie: acces permis la portalul angajaților
+    // Vérification de l'accès au portail employé
     if (emp.allow_employee_portal === false) {
       await logLoginEvent({
         tenant_id: emp.tenant_id,
@@ -93,10 +93,10 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'BLOCKED',
-        failure_reason: 'Portalul angajatilor este dezactivat de companie'
+        failure_reason: 'Portail employé désactivé par l’entreprise'
       });
       return res.status(403).json({ 
-        error: 'Accesul la portalul angajaților a fost dezactivat de administratorul companiei. Puteți ponta doar fizic la Kiosk.' 
+        error: 'L’accès au portail employé a été désactivé par votre administrateur. Vous pouvez uniquement pointer sur la borne Kiosk.' 
       });
     }
 
@@ -112,12 +112,12 @@ router.post('/login', async (req, res) => {
         ip_address,
         user_agent,
         status: 'BLOCKED',
-        failure_reason: 'Cont angajat arhivat'
+        failure_reason: 'Compte employé archivé'
       });
-      return res.status(403).json({ error: 'Acest cont de angajat a fost arhivat. Contactează administratorul companiei.' });
+      return res.status(403).json({ error: 'Ce compte employé a été archivé. Contactez l’administrateur de votre entreprise.' });
     }
 
-    // Înregistrăm log-ul de succes pentru angajat
+    // Journal de connexion réussie
     await logLoginEvent({
       tenant_id: emp.tenant_id,
       tenant_name: emp.tenant_nume,
@@ -131,7 +131,6 @@ router.post('/login', async (req, res) => {
       status: 'SUCCESS'
     });
     
-    // Generate token
     const token = jwt.sign(
       { 
         employee_id: emp.id, 
@@ -142,7 +141,7 @@ router.post('/login', async (req, res) => {
       { expiresIn: '180d' }
     );
 
-    // Notifică Admin Dashboard în timp real
+    // Notification Admin Dashboard en temps réel
     try {
       const scanRouter = require('./scan');
       scanRouter.notifyAdmin(emp.tenant_id, {
@@ -152,7 +151,7 @@ router.post('/login', async (req, res) => {
           first_name: emp.first_name,
           last_name: emp.last_name,
           avatar_path: emp.avatar_path,
-          job_title: emp.job_title || 'Angajat'
+          job_title: emp.job_title || 'Employé'
         }
       });
     } catch (e) {
@@ -178,25 +177,25 @@ router.post('/login', async (req, res) => {
 
   } catch (error) {
     console.error('Error in employee login:', error);
-    res.status(500).json({ error: 'Eroare de server la autentificare.' });
+    res.status(500).json({ error: 'Erreur serveur lors de l’authentification.' });
   }
 });
 
-// Middleware pentru a proteja rutele de angajat
+// Middleware de protection des routes employé
 const employeeAuthMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ error: 'Token lipsă' });
+  if (!authHeader) return res.status(401).json({ error: 'Jeton manquant' });
   
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     if (decoded.role !== 'EMPLOYEE') {
-      return res.status(403).json({ error: 'Acces interzis' });
+      return res.status(403).json({ error: 'Accès interdit' });
     }
     req.user = decoded; // { employee_id, tenant_id, role }
     next();
   } catch (error) {
-    return res.status(401).json({ error: 'Token invalid' });
+    return res.status(401).json({ error: 'Jeton invalide' });
   }
 };
 
@@ -218,7 +217,7 @@ router.post('/logout', employeeAuthMiddleware, async (req, res) => {
           first_name: emp.first_name,
           last_name: emp.last_name,
           avatar_path: emp.avatar_path,
-          job_title: emp.job_title || 'Angajat'
+          job_title: emp.job_title || 'Employé'
         }
       });
     }
@@ -243,12 +242,12 @@ router.get('/dashboard', employeeAuthMiddleware, async (req, res) => {
       [employee_id]
     );
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Angajat negăsit' });
+      return res.status(404).json({ error: 'Employé introuvable' });
     }
     res.json(result.rows[0]);
   } catch (error) {
     console.error('Error fetching employee dashboard:', error);
-    res.status(500).json({ error: 'Eroare la preluarea datelor angajatului' });
+    res.status(500).json({ error: 'Erreur lors du chargement du profil employé' });
   }
 });
 
@@ -279,11 +278,11 @@ router.get('/shifts', employeeAuthMiddleware, async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching employee shifts:', error);
-    res.status(500).json({ error: 'Eroare la preluarea turelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des horaires' });
   }
 });
 
-// GET /api/employee/worked-days - Zilele în care angajatul a pontat prin QR (action_type = 'IN')
+// GET /api/employee/worked-days
 router.get('/worked-days', employeeAuthMiddleware, async (req, res) => {
   try {
     const { employee_id } = req.user;
@@ -307,11 +306,11 @@ router.get('/worked-days', employeeAuthMiddleware, async (req, res) => {
     res.json(result.rows.map(r => r.date_str));
   } catch (error) {
     console.error('Error fetching employee worked days:', error);
-    res.status(500).json({ error: 'Eroare la preluarea pontajelor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des pointages' });
   }
 });
 
-// PUT /api/employee/shifts/:shiftId/seen - Marchează tura ca văzută
+// PUT /api/employee/shifts/:shiftId/seen
 router.put('/shifts/:shiftId/seen', employeeAuthMiddleware, async (req, res) => {
   try {
     const { employee_id } = req.user;
@@ -329,39 +328,36 @@ router.put('/shifts/:shiftId/seen', employeeAuthMiddleware, async (req, res) => 
     res.json({ seen_at: result.rows[0].seen_at });
   } catch (error) {
     console.error('Error marking shift as seen:', error);
-    res.status(500).json({ error: 'Eroare la marcarea turei' });
+    res.status(500).json({ error: 'Erreur lors de la validation de lecture du shift' });
   }
 });
 
-// POST /api/employee/shift-change-request - Cerere modificare tură
+// POST /api/employee/shift-change-request
 router.post('/shift-change-request', employeeAuthMiddleware, async (req, res) => {
   try {
     const { employee_id, tenant_id } = req.user;
     const { shift_id, reason, new_date } = req.body;
     
     if (!shift_id || (!reason && !new_date)) {
-      return res.status(400).json({ error: 'ID-ul turei și motivul/data sunt obligatorii.' });
+      return res.status(400).json({ error: 'L’identifiant du shift et le motif/date sont obligatoires.' });
     }
 
-    // Verificăm că tura aparține angajatului
     const shiftCheck = await db.query('SELECT id, date, start_time, end_time FROM qrp_shifts WHERE id = $1 AND employee_id = $2', [shift_id, employee_id]);
     if (shiftCheck.rows.length === 0) {
-      return res.status(404).json({ error: 'Tura nu a fost găsită.' });
+      return res.status(404).json({ error: 'Shift introuvable.' });
     }
 
     const shift = shiftCheck.rows[0];
     const targetDate = new_date || shift.date;
     
-    let formattedReason = `Modificare tură ${shift.start_time.slice(0,5)}-${shift.end_time.slice(0,5)}`;
+    let formattedReason = `Changement de shift ${shift.start_time.slice(0,5)}-${shift.end_time.slice(0,5)}`;
     if (new_date && new Date(new_date).toDateString() !== new Date(shift.date).toDateString()) {
-      formattedReason += ` -> Mutare pe data ${new_date}`;
+      formattedReason += ` -> Déplacé au ${new_date}`;
     }
     if (reason) {
       formattedReason += `: ${reason}`;
     }
     
-    // Salvăm ca o cerere de concediu de tip SHIFT_CHANGE  
-    // start_date = tura actuală, end_date = data solicitată (targetDate)
     const result = await db.query(
       `INSERT INTO qrp_leaves (tenant_id, employee_id, start_date, end_date, leave_type, reason, status)
        VALUES ($1, $2, $3, $4, 'SHIFT_CHANGE', $5, 'PENDING')
@@ -372,11 +368,11 @@ router.post('/shift-change-request', employeeAuthMiddleware, async (req, res) =>
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating shift change request:', error);
-    res.status(500).json({ error: 'Eroare la trimiterea cererii' });
+    res.status(500).json({ error: 'Erreur lors de l’envoi de la demande' });
   }
 });
 
-// GET /api/employee/leaves - Cererile de concediu ale angajatului
+// GET /api/employee/leaves
 router.get('/leaves', employeeAuthMiddleware, async (req, res) => {
   try {
     const { employee_id } = req.user;
@@ -390,18 +386,18 @@ router.get('/leaves', employeeAuthMiddleware, async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching employee leaves:', error);
-    res.status(500).json({ error: 'Eroare la preluarea cererilor' });
+    res.status(500).json({ error: 'Erreur lors du chargement des demandes' });
   }
 });
 
-// POST /api/employee/leaves - Creare cerere concediu
+// POST /api/employee/leaves
 router.post('/leaves', employeeAuthMiddleware, async (req, res) => {
   try {
     const { employee_id, tenant_id } = req.user;
     const { start_date, end_date, leave_type, reason } = req.body;
     
     if (!start_date || !leave_type) {
-      return res.status(400).json({ error: 'Data și tipul concediului sunt obligatorii.' });
+      return res.status(400).json({ error: 'La date et le type de congé sont obligatoires.' });
     }
     
     const result = await db.query(
@@ -414,7 +410,7 @@ router.post('/leaves', employeeAuthMiddleware, async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('Error creating leave request:', error);
-    res.status(500).json({ error: 'Eroare la trimiterea cererii' });
+    res.status(500).json({ error: 'Erreur lors de l’envoi de la demande' });
   }
 });
 

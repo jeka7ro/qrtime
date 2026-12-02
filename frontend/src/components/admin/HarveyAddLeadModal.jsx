@@ -1,9 +1,101 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Plus, AlertCircle, Loader2 } from 'lucide-react';
 import { getApiUrl, getAuthHeaders } from '../../utils/apiUrl';
+import { useTranslation } from '../../utils/i18n';
+
+const H_ADD = {
+  fr: {
+    nameRequired: 'Le nom de l’entreprise est obligatoire.',
+    addErr: 'Erreur lors de l’ajout de l’entreprise.',
+    title: 'Ajouter un lead manuellement au pipeline',
+    subtitle: 'Saisissez les coordonnées de l’entreprise pour générer automatiquement le pitch',
+    close: 'Fermer',
+    vatLabel: 'Numéro TVA / BCE (Optionnel)',
+    vatPh: 'Ex : BE 0123.456.789',
+    companyLabel: 'Nom de l’entreprise *',
+    companyPh: 'Ex : Brasserie Bruxelles SRL',
+    cityLabel: 'Ville',
+    cityPh: 'Bruxelles',
+    industryLabel: 'Secteur / Niche',
+    indHoreca: 'Restaurants / HORECA',
+    indHotels: 'Hôtels & Hébergement',
+    indCleaning: 'Entreprises de Nettoyage',
+    indMedical: 'Cliniques & Cabinets',
+    indConstruction: 'Construction & Installations',
+    indLogistics: 'Logistique & Entrepôts',
+    indGeneral: 'Général / Services',
+    emailLabel: 'Adresse e-mail de contact',
+    emailPh: 'contact@entreprise.be',
+    phoneLabel: 'Numéro de téléphone',
+    phonePh: '+32 4xx xx xx xx',
+    websiteLabel: 'Site web',
+    websitePh: 'https://entreprise.be',
+    cancel: 'Annuler',
+    submit: 'Ajouter & Générer le pitch'
+  },
+  nl: {
+    nameRequired: 'De bedrijfsnaam is verplicht.',
+    addErr: 'Fout bij het toevoegen van het bedrijf.',
+    title: 'Lead handmatig toevoegen aan pipeline',
+    subtitle: 'Voer de bedrijfsgegevens in voor automatische pitch-generatie',
+    close: 'Sluiten',
+    vatLabel: 'BTW- / KBO-nummer (Optioneel)',
+    vatPh: 'Bijv. BE 0123.456.789',
+    companyLabel: 'Bedrijfsnaam *',
+    companyPh: 'Bijv. Brasserie Brussel BV',
+    cityLabel: 'Stad',
+    cityPh: 'Brussel',
+    industryLabel: 'Sector / Niche',
+    indHoreca: 'Restaurants / HORECA',
+    indHotels: 'Hotels & Verblijf',
+    indCleaning: 'Schoonmaakbedrijven',
+    indMedical: 'Klinieken & Praktijken',
+    indConstruction: 'Bouw & Installaties',
+    indLogistics: 'Logistiek & Magazijnen',
+    indGeneral: 'Algemeen / Diensten',
+    emailLabel: 'E-mailadres contactpersoon',
+    emailPh: 'contact@entreprise.be',
+    phoneLabel: 'Telefoonnummer',
+    phonePh: '+32 4xx xx xx xx',
+    websiteLabel: 'Website',
+    websitePh: 'https://entreprise.be',
+    cancel: 'Annuleren',
+    submit: 'Toevoegen & Pitch genereren'
+  },
+  en: {
+    nameRequired: 'Company name is required.',
+    addErr: 'Error adding company.',
+    title: 'Manually Add Lead to Pipeline',
+    subtitle: 'Enter company details for automatic pitch generation',
+    close: 'Close',
+    vatLabel: 'VAT / CBE Number (Optional)',
+    vatPh: 'E.g., BE 0123.456.789',
+    companyLabel: 'Company Name *',
+    companyPh: 'E.g., Brasserie Brussels SRL',
+    cityLabel: 'City',
+    cityPh: 'Brussels',
+    industryLabel: 'Industry / Niche',
+    indHoreca: 'Restaurants / HORECA',
+    indHotels: 'Hotels & Hospitality',
+    indCleaning: 'Cleaning Companies',
+    indMedical: 'Clinics & Practices',
+    indConstruction: 'Construction & Trades',
+    indLogistics: 'Logistics & Warehousing',
+    indGeneral: 'General / Services',
+    emailLabel: 'Contact Email Address',
+    emailPh: 'contact@entreprise.be',
+    phoneLabel: 'Phone Number',
+    phonePh: '+32 4xx xx xx xx',
+    websiteLabel: 'Website',
+    websitePh: 'https://entreprise.be',
+    cancel: 'Cancel',
+    submit: 'Add & Generate Pitch'
+  }
+};
 
 export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
-  if (!isOpen) return null;
+  const { language } = useTranslation();
+  const L = H_ADD[language] || H_ADD.fr;
 
   const [companyName, setCompanyName] = useState('');
   const [cui, setCui] = useState('');
@@ -19,10 +111,21 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!companyName.trim()) {
-      setError('Numele companiei este obligatoriu.');
+      setError(L.nameRequired);
       return;
     }
 
@@ -50,7 +153,7 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la adăugarea companiei.');
+        throw new Error(data.message || L.addErr);
       }
 
       if (onLeadAdded) onLeadAdded(data.lead);
@@ -63,26 +166,31 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 animate-fade-in overscroll-contain"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+    >
+      <div className="ui-sheet relative w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[90vh] overscroll-contain">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="ui-accent-badge w-10 h-10 rounded-full flex items-center justify-center shrink-0">
               <Plus size={20} />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800 dark:text-white">
-                Adaugă Lead Manual în Pipeline
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-slate-800 dark:text-white truncate">
+                {L.title}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Introduceți datele companiei pentru generare automată pitch
+                {L.subtitle}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            aria-label={L.close}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -97,93 +205,93 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
             </div>
           )}
 
-          {/* Număr TVA / BCE */}
+          {/* TVA / BCE */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Număr TVA / BCE (Opțional)
+              {L.vatLabel}
             </label>
             <input
               type="text"
               value={cui}
               onChange={(e) => setCui(e.target.value)}
-              placeholder="Ex: BE 0123.456.789"
-              className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={L.vatPh}
+              className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
           </div>
 
-          {/* Nume Companie */}
+          {/* Company Name */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Denumire Companie *
+              {L.companyLabel}
             </label>
             <input
               type="text"
               required
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Ex: Brasserie Bruxelles SRL"
-              className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={L.companyPh}
+              className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
           </div>
 
-          {/* Oraș & Industrie */}
+          {/* City & Industry */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Oraș
+                {L.cityLabel}
               </label>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Bruxelles"
-                className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+                placeholder={L.cityPh}
+                className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Industrie / Nișă
+                {L.industryLabel}
               </label>
               <select
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs cursor-pointer"
+                className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs cursor-pointer"
               >
-                <option value="Restaurante">Restaurante / HORECA</option>
-                <option value="Hoteluri & Pensiuni">Hoteluri & Pensiuni</option>
-                <option value="Firme Curățenie">Firme Curățenie</option>
-                <option value="Clinici Medicale">Clinici & Cabinete</option>
-                <option value="Construcții">Construcții & Instalații</option>
-                <option value="Logistică">Logistică & Depozite</option>
-                <option value="General">General / Servicii</option>
+                <option value="Restaurante">{L.indHoreca}</option>
+                <option value="Hoteluri & Pensiuni">{L.indHotels}</option>
+                <option value="Firme Curățenie">{L.indCleaning}</option>
+                <option value="Clinici Medicale">{L.indMedical}</option>
+                <option value="Construcții">{L.indConstruction}</option>
+                <option value="Logistică">{L.indLogistics}</option>
+                <option value="General">{L.indGeneral}</option>
               </select>
             </div>
           </div>
 
-          {/* Email & Telefon */}
+          {/* Email & Phone */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Adresă Email Contact
+                {L.emailLabel}
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="contact@entreprise.be"
-                className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+                placeholder={L.emailPh}
+                className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Număr Telefon
+                {L.phoneLabel}
               </label>
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+32 4xx xx xx xx"
-                className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+                placeholder={L.phonePh}
+                className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
               />
             </div>
           </div>
@@ -191,14 +299,14 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
           {/* Website */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Website
+              {L.websiteLabel}
             </label>
             <input
               type="text"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://entreprise.be"
-              className="w-full px-4 h-10 text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
+              placeholder={L.websitePh}
+              className="w-full px-4 h-10 text-base sm:text-sm rounded-full border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none transition-all shadow-xs"
             />
           </div>
 
@@ -208,17 +316,17 @@ export default function HarveyAddLeadModal({ isOpen, onClose, onLeadAdded }) {
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+              className="px-5 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Anulează
+              {L.cancel}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 h-10 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="ui-btn-primary px-6 h-10 text-sm font-bold flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
             >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-              <span>Adaugă & Generează Pitch</span>
+              {loading ? <Loader2 size={16} className="animate-spin shrink-0" /> : <Plus size={16} className="shrink-0" />}
+              <span>{L.submit}</span>
             </button>
           </div>
         </form>

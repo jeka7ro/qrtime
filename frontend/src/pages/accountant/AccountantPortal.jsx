@@ -16,6 +16,7 @@ import {
   ArrowRight,
   ShieldCheck
 } from 'lucide-react';
+import { applyTenantTheme } from '../../utils/theme';
 
 export default function AccountantPortal() {
   const [partner, setPartner] = useState(() => {
@@ -51,10 +52,20 @@ export default function AccountantPortal() {
   const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
 
   useEffect(() => {
+    applyTenantTheme('#18181B');
     if (partner?.id) {
       fetchClients(partner.id);
     }
   }, [partner?.id]);
+
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsAddModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAddModalOpen]);
 
   const fetchClients = async (partnerId) => {
     setLoadingClients(true);
@@ -66,7 +77,7 @@ export default function AccountantPortal() {
         setStats(data.stats || { totalClients: 0, totalEmployees: 0, totalCommissionEur: 0 });
       }
     } catch (err) {
-      console.error('Eroare fetch clienți:', err);
+      console.error('Erreur fetch clients :', err);
     } finally {
       setLoadingClients(false);
     }
@@ -92,7 +103,7 @@ export default function AccountantPortal() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la înregistrare');
+        throw new Error(data.message || 'Erreur lors de l’inscription');
       }
 
       setPartner(data.partner);
@@ -124,7 +135,7 @@ export default function AccountantPortal() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Eroare la asociere');
+        throw new Error(data.message || 'Erreur lors de l’association');
       }
 
       setIsAddModalOpen(false);
@@ -173,7 +184,7 @@ export default function AccountantPortal() {
   // Dacă nu este conectat un partener, afișăm Landing & Formular de Înrolare
   if (!partner) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-12 px-4 sm:px-6">
+      <div className="min-h-screen py-12 px-4 sm:px-6" style={{ background: 'var(--ui-canvas-mesh)' }}>
         <div className="max-w-4xl mx-auto space-y-8">
           
           {/* Header Hero */}
@@ -192,7 +203,7 @@ export default function AccountantPortal() {
 
           {/* 3 Beneficii Cheie */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-2">
+            <div className="ui-card p-5 rounded-2xl space-y-2">
               <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
                 <FileSpreadsheet size={20} />
               </div>
@@ -202,8 +213,8 @@ export default function AccountantPortal() {
               </p>
             </div>
 
-            <div className="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-2">
-              <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+            <div className="ui-card p-5 rounded-2xl space-y-2">
+              <div className="ui-accent-badge w-10 h-10 rounded-full flex items-center justify-center font-bold">
                 <ShieldCheck size={20} />
               </div>
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">Conformité Droit Social Belge</h3>
@@ -212,7 +223,7 @@ export default function AccountantPortal() {
               </p>
             </div>
 
-            <div className="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-2">
+            <div className="ui-card p-5 rounded-2xl space-y-2">
               <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
                 <Coins size={20} />
               </div>
@@ -224,7 +235,7 @@ export default function AccountantPortal() {
           </div>
 
           {/* Formular Înscriere */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-md p-6 sm:p-8 max-w-xl mx-auto">
+          <div className="ui-card rounded-2xl p-6 sm:p-8 max-w-xl mx-auto">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
               Activez votre Compte Partenaire Gratuit
             </h2>
@@ -249,12 +260,12 @@ export default function AccountantPortal() {
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Ex: Fiduciaire Bruxelles SRL ou Claire Vermeulen"
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     Email Professionnel *
                   </label>
@@ -264,11 +275,11 @@ export default function AccountantPortal() {
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     placeholder="contact@fiduciaire.be"
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     Téléphone Mobile
                   </label>
@@ -277,13 +288,13 @@ export default function AccountantPortal() {
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
                     placeholder="+32 4xx xx xx xx"
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     N° TVA / BCE Cabinet (optionnel)
                   </label>
@@ -292,11 +303,11 @@ export default function AccountantPortal() {
                     value={regCui}
                     onChange={(e) => setRegCui(e.target.value)}
                     placeholder="Ex: BE 0123.456.789"
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                     Ville
                   </label>
@@ -305,7 +316,7 @@ export default function AccountantPortal() {
                     value={regCity}
                     onChange={(e) => setRegCity(e.target.value)}
                     placeholder="Ex: Bruxelles, Anvers, Liège"
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                   />
                 </div>
               </div>
@@ -313,10 +324,10 @@ export default function AccountantPortal() {
               <button
                 type="submit"
                 disabled={loadingReg}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50 touch-manipulation"
               >
-                <span>{loadingReg ? 'Activation en cours...' : 'Activer le Compte Gratuit & Ouvrir le Portail'}</span>
-                <ArrowRight size={16} />
+                <span className="whitespace-nowrap">{loadingReg ? 'Activation en cours…' : 'Activer & Ouvrir le Portail'}</span>
+                <ArrowRight size={16} className="shrink-0" />
               </button>
             </form>
           </div>
@@ -353,7 +364,7 @@ export default function AccountantPortal() {
               className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-full transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              <span>{copiedLink ? 'Link Copiat!' : 'Copiază Link Invitație'}</span>
+              <span>{copiedLink ? 'Lien copié !' : 'Copier le lien d\'invitation'}</span>
             </button>
 
             <button
@@ -361,20 +372,20 @@ export default function AccountantPortal() {
               className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-sm shadow-emerald-500/20 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus size={15} />
-              <span>Asociază Firmă Client</span>
+              <span>Associer une entreprise cliente</span>
             </button>
           </div>
         </div>
 
-        {/* Metrici Rapide */}
+        {/* Statistiche rapide */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold shrink-0">
+          <div className="ui-card p-5 rounded-2xl flex items-center gap-4">
+            <div className="ui-accent-badge w-12 h-12 rounded-full flex items-center justify-center font-bold shrink-0">
               <Building2 size={24} />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Firme Conectate</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.totalClients}</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Entreprises connectées</div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{stats.totalClients}</div>
             </div>
           </div>
 
@@ -383,8 +394,8 @@ export default function AccountantPortal() {
               <Users size={24} />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Salariați Pontați</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.totalEmployees}</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Salariés pointés</div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{stats.totalEmployees}</div>
             </div>
           </div>
 
@@ -393,8 +404,8 @@ export default function AccountantPortal() {
               <Coins size={24} />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Comision Estimativ / Lună</div>
-              <div className="text-2xl font-black text-emerald-600">{stats.totalCommissionEur.toFixed(2)} €</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Commission estimée / mois</div>
+              <div className="text-2xl font-black text-emerald-600 tabular-nums">{stats.totalCommissionEur.toFixed(2)} €</div>
             </div>
           </div>
         </div>
@@ -416,20 +427,26 @@ export default function AccountantPortal() {
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none"
+                aria-label="Mois"
+                className="h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none"
               >
-                <option value="1">01 - Ianuarie</option>
-                <option value="2">02 - Februarie</option>
-                <option value="3">03 - Martie</option>
-                <option value="4">04 - Aprilie</option>
-                <option value="5">05 - Mai</option>
-                <option value="6">06 - Iunie</option>
-                <option value="7">07 - Iulie</option>
-                <option value="8">08 - August</option>
-                <option value="9">09 - Septembrie</option>
-                <option value="10">10 - Octombrie</option>
-                <option value="11">11 - Noiembrie</option>
-                <option value="12">12 - Decembrie</option>
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const m = idx + 1;
+                  const label = new Date(2026, idx, 1).toLocaleDateString(
+                    typeof document !== 'undefined' && document.documentElement.lang === 'nl'
+                      ? 'nl-BE'
+                      : typeof document !== 'undefined' && document.documentElement.lang === 'en'
+                      ? 'en-GB'
+                      : 'fr-BE',
+                    { month: 'long' }
+                  );
+                  const formatted = label.charAt(0).toUpperCase() + label.slice(1);
+                  return (
+                    <option key={m} value={String(m)}>
+                      {String(m).padStart(2, '0')} - {formatted}
+                    </option>
+                  );
+                })}
               </select>
 
               <select
@@ -450,10 +467,10 @@ export default function AccountantPortal() {
             <div className="py-12 text-center space-y-3">
               <Building2 className="mx-auto text-slate-300 dark:text-slate-600" size={40} />
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Nu ai nicio firmă client asociată încă
+                Aucune entreprise cliente associée pour le moment
               </p>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Apasă butonul de mai sus pentru a adăuga o firmă client sau trimite-le linkul tău unic de recomandare.
+                Cliquez sur le bouton ci-dessus pour ajouter une entreprise cliente ou partagez votre lien unique de recommandation.
               </p>
             </div>
           ) : (
@@ -470,7 +487,7 @@ export default function AccountantPortal() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
                   {clients.map((client) => (
-                    <tr key={client.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-750/30 transition-colors">
+                    <tr key={client.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
                       <td className="py-3.5 px-3">
                         <strong className="font-bold text-slate-900 dark:text-white block text-sm">{client.name}</strong>
                         <span className="text-[11px] text-slate-400">{client.subdomain}.qrtime.be</span>
@@ -531,10 +548,13 @@ export default function AccountantPortal() {
 
       </div>
 
-      {/* Modal Adaugă Firmă Client */}
+      {/* Modal Associer Entreprise Cliente */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6 space-y-4">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsAddModalOpen(false); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain p-6 space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Associer une Entreprise Cliente
             </h3>
@@ -550,7 +570,7 @@ export default function AccountantPortal() {
                   value={clientCui}
                   onChange={(e) => setClientCui(e.target.value)}
                   placeholder="Ex: BE 0123.456.789"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                 />
               </div>
 
@@ -562,7 +582,7 @@ export default function AccountantPortal() {
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="Ex: Brasserie Royale SRL"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                 />
               </div>
 
@@ -573,24 +593,24 @@ export default function AccountantPortal() {
                   value={clientEmail}
                   onChange={(e) => setClientEmail(e.target.value)}
                   placeholder="direction@brasserie.be"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-base sm:text-sm focus:outline-none focus:border-emerald-500 dark:text-white"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
                 >
-                  Anulează
+                  Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={savingClient}
-                  className="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-0 px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 touch-manipulation"
                 >
-                  {savingClient ? 'Se asociază...' : 'Salvează și Conectează'}
+                  {savingClient ? 'Association en cours…' : 'Enregistrer et connecter'}
                 </button>
               </div>
             </form>

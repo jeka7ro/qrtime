@@ -7,7 +7,156 @@ import DataTable from './DataTable';
 import { useTranslation } from '../utils/i18n.jsx';
 
 export default function TimesheetReport({ tenant, themeColor, employeeId = null }) {
-  const { t, language } = useTranslation();
+  const { t, language, locale } = useTranslation();
+  const EX = {
+    fr: {
+      colNo: 'N°',
+      colEmp: 'Employé',
+      colFullEmp: 'Nom et Prénom Salarié',
+      colCode: 'Code Employé',
+      colRole: 'Fonction',
+      colPost: 'Fonction / Poste',
+      colPeriod: 'Période',
+      colDays: 'Jours travaillés',
+      colSessions: 'Total sessions',
+      colSessionsShort: 'Sessions',
+      colHours: 'Total heures',
+      colHoursDec: 'Total heures (Décimal)',
+      colHoursWorked: 'Total heures prestées',
+      colAvgDay: 'Moyenne heures / jour',
+      colDate: 'Date',
+      colFirstIn: 'Première entrée',
+      colLastOut: 'Dernière sortie',
+      colStartProg: 'Heure de début (Entrée)',
+      colEndProg: 'Heure de fin (Sortie)',
+      colLegal: 'Base légale',
+      colCert: 'Certification',
+      colSign: 'Signature salarié',
+      empUnit: 'employés',
+      empDefault: 'Salarié',
+      demoLegal: 'DÉMO (Sans valeur légale)',
+      prodLegal: 'CJUE C-55/18 / SPF Emploi',
+      demoCert: 'COMPTE DÉMO — SANS VALEUR LÉGALE (ABONNEMENT REQUIS)',
+      prodCert: 'Enregistrement Électronique Certifié QR Time',
+      sheetTotal: 'Total Employés',
+      sheetDaily: 'Détail par jour',
+      sheetReg: 'Registre Présence',
+      fileTotal: 'Pointage_Total_Employes',
+      fileDaily: 'Pointage_Detail_Jours',
+      fileBoth: 'Pointage_Complet',
+      fileReg: 'Registre_Presence_QRTime'
+    },
+    nl: {
+      colNo: 'Nr.',
+      colEmp: 'Medewerker',
+      colFullEmp: 'Naam en voornaam werknemer',
+      colCode: 'Werknemerscode',
+      colRole: 'Functie',
+      colPost: 'Functie / Rol',
+      colPeriod: 'Periode',
+      colDays: 'Gewerkte dagen',
+      colSessions: 'Totaal sessies',
+      colSessionsShort: 'Sessies',
+      colHours: 'Totaal uren',
+      colHoursDec: 'Totaal uren (Decimaal)',
+      colHoursWorked: 'Totaal gewerkte uren',
+      colAvgDay: 'Gem. uren / dag',
+      colDate: 'Datum',
+      colFirstIn: 'Eerste inklokking',
+      colLastOut: 'Laatste uitklokking',
+      colStartProg: 'Begintijd (In)',
+      colEndProg: 'Eindtijd (Uit)',
+      colLegal: 'Wettelijke basis',
+      colCert: 'Certificering',
+      colSign: 'Handtekening werknemer',
+      empUnit: 'medewerkers',
+      empDefault: 'Werknemer',
+      demoLegal: 'DEMO (Geen juridische waarde)',
+      prodLegal: 'HvJ C-55/18 / FOD WASO',
+      demoCert: 'DEMO-ACCOUNT — GEEN JURIDISCHE WAARDE (ACTIEF ABONNEMENT VEREIST)',
+      prodCert: 'Gecertificeerde Elektronische Registratie QR Time',
+      sheetTotal: 'Totaal Medewerkers',
+      sheetDaily: 'Detail per dag',
+      sheetReg: 'Aanwezigheidsregister',
+      fileTotal: 'Tijdregistratie_Totaal_Medewerkers',
+      fileDaily: 'Tijdregistratie_Detail_Dagen',
+      fileBoth: 'Tijdregistratie_Volledig',
+      fileReg: 'Aanwezigheidsregister_QRTime'
+    },
+    en: {
+      colNo: 'No.',
+      colEmp: 'Employee',
+      colFullEmp: 'Employee Full Name',
+      colCode: 'Employee Code',
+      colRole: 'Role',
+      colPost: 'Role / Position',
+      colPeriod: 'Period',
+      colDays: 'Days Worked',
+      colSessions: 'Total Sessions',
+      colSessionsShort: 'Sessions',
+      colHours: 'Total Hours',
+      colHoursDec: 'Total Hours (Decimal)',
+      colHoursWorked: 'Total Hours Worked',
+      colAvgDay: 'Avg Hours / Day',
+      colDate: 'Date',
+      colFirstIn: 'First Clock-In',
+      colLastOut: 'Last Clock-Out',
+      colStartProg: 'Shift Start Time (In)',
+      colEndProg: 'Shift End Time (Out)',
+      colLegal: 'Legal Basis',
+      colCert: 'Certification',
+      colSign: 'Employee Signature',
+      empUnit: 'employees',
+      empDefault: 'Employee',
+      demoLegal: 'DEMO (No Legal Value)',
+      prodLegal: 'CJEU C-55/18 / Belgian Labor Law',
+      demoCert: 'DEMO ACCOUNT — NO LEGAL VALUE (ACTIVE SUBSCRIPTION REQUIRED)',
+      prodCert: 'QR Time Certified Electronic Time Record',
+      sheetTotal: 'Total Employees',
+      sheetDaily: 'Daily Breakdown',
+      sheetReg: 'Attendance Register',
+      fileTotal: 'Timesheet_Total_Employees',
+      fileDaily: 'Timesheet_Daily_Breakdown',
+      fileBoth: 'Timesheet_Complete',
+      fileReg: 'Attendance_Register_QRTime'
+    }
+  }[language] || {
+    colNo: 'N°',
+    colEmp: 'Employé',
+    colFullEmp: 'Nom et Prénom Salarié',
+    colCode: 'Code Employé',
+    colRole: 'Fonction',
+    colPost: 'Fonction / Poste',
+    colPeriod: 'Période',
+    colDays: 'Jours travaillés',
+    colSessions: 'Total sessions',
+    colSessionsShort: 'Sessions',
+    colHours: 'Total heures',
+    colHoursDec: 'Total heures (Décimal)',
+    colHoursWorked: 'Total heures prestées',
+    colAvgDay: 'Moyenne heures / jour',
+    colDate: 'Date',
+    colFirstIn: 'Première entrée',
+    colLastOut: 'Dernière sortie',
+    colStartProg: 'Heure de début (Entrée)',
+    colEndProg: 'Heure de fin (Sortie)',
+    colLegal: 'Base légale',
+    colCert: 'Certification',
+    colSign: 'Signature salarié',
+    empUnit: 'employés',
+    empDefault: 'Salarié',
+    demoLegal: 'DÉMO (Sans valeur légale)',
+    prodLegal: 'CJUE C-55/18 / SPF Emploi',
+    demoCert: 'COMPTE DÉMO — SANS VALEUR LÉGALE (ABONNEMENT REQUIS)',
+    prodCert: 'Enregistrement Électronique Certifié QR Time',
+    sheetTotal: 'Total Employés',
+    sheetDaily: 'Détail par jour',
+    sheetReg: 'Registre Présence',
+    fileTotal: 'Pointage_Total_Employes',
+    fileDaily: 'Pointage_Detail_Jours',
+    fileBoth: 'Pointage_Complet',
+    fileReg: 'Registre_Presence_QRTime'
+  };
   const [timesheets, setTimesheets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionFilter, setActionFilter] = useState('all'); // all, in, out
@@ -57,6 +206,15 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
   useEffect(() => {
     clearCrossFilter();
   }, [startDate, endDate, locationId, actionFilter]);
+
+  useEffect(() => {
+    if (!closeShiftModal.isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setCloseShiftModal(prev => ({ ...prev, isOpen: false }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closeShiftModal.isOpen]);
 
   const handlePeriodChange = (e) => {
     const val = e.target.value;
@@ -142,13 +300,14 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
 
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.error || 'Eroare la închiderea turei');
+        throw new Error(errorData.error || (language === 'nl' ? 'Fout bij het sluiten van de dienst' : language === 'en' ? 'Error closing shift' : 'Erreur lors de la clôture du service'));
       }
 
       setCloseShiftModal({ isOpen: false, rowData: null, date: '', time: '17:00' });
       fetchTimesheets();
     } catch (err) {
-      alert(err.message);
+      console.error(err.message);
+      setCloseShiftModal(prev => ({ ...prev, error: err.message }));
     }
   };
 
@@ -391,7 +550,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         avg_daily_ms: avgDailyMs,
         avg_daily_str: avgDailyMs > 0 ? formatDuration(avgDailyMs) : '-'
       };
-    }).sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+    }).sort((a, b) => a.name.localeCompare(b.name, language || 'fr'));
   }, [groupedTimesheets]);
 
   const formatDisplayDate = (dStr) => {
@@ -536,7 +695,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       : employeeSummaryTotals;
 
     dataset.forEach(emp => {
-      const role = emp.job_title || 'Nespecificat';
+      const role = emp.job_title || ({ fr: 'Non spécifié', nl: 'Niet opgegeven', en: 'Unspecified' }[language] || 'Non spécifié');
       map[role] = (map[role] || 0) + emp.total_time_ms;
     });
 
@@ -572,16 +731,16 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
           const m = Math.floor((params.data.ms % 3600000) / 60000);
           const isSel = isRoleActive && activeRole === params.name;
           return `
-            <div style="font-weight:bold;margin-bottom:4px;">${params.name} ${isSel ? '(Filtru activ)' : ''}</div>
+            <div style="font-weight:bold;margin-bottom:4px;">${params.name} ${isSel ? `(${t('activeFilter')})` : ''}</div>
             <div style="display:flex;align-items:center;gap:6px;">
               <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${params.color};"></span>
               <span>${h}h ${m}m (${params.percent}%)</span>
             </div>
-            <div style="font-size:10px;color:#94a3b8;margin-top:4px;">${isSel ? 'Click pentru a anula filtrul' : 'Click pentru a filtra toată pagina'}</div>
+            <div style="font-size:10px;color:rgba(235,235,245,0.65);margin-top:4px;">${isSel ? (language === 'nl' ? 'Klik om filter te wissen' : language === 'en' ? 'Click to clear filter' : 'Cliquez pour effacer le filtre') : (language === 'nl' ? 'Klik om hele pagina te filteren' : language === 'en' ? 'Click to filter the page' : 'Cliquez pour filtrer la page')}</div>
           `;
         },
-        backgroundColor: 'rgba(15, 23, 42, 0.9)',
-        borderColor: '#334155',
+        backgroundColor: 'rgba(28, 28, 30, 0.94)',
+        borderColor: 'rgba(255, 255, 255, 0.14)',
         textStyle: { color: '#ffffff', fontSize: 12 }
       },
       legend: {
@@ -652,9 +811,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     });
 
     const sortedDates = sortedDailyDates;
-    const dayNames = language === 'ro' 
-      ? ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm']
-      : language === 'fr'
+    const dayNames = language === 'fr'
       ? ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
       : language === 'nl'
       ? ['Zo', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za']
@@ -682,7 +839,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
           if (!item) return '';
           const dateStr = sortedDates[item.dataIndex];
           const dObj = dateStr ? new Date(dateStr + 'T00:00:00') : null;
-          const formattedDate = dObj ? dObj.toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) : item.name;
+          const formattedDate = dObj ? dObj.toLocaleDateString(locale || 'fr-BE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) : item.name;
           const isSel = isDayActive && activeDay === dateStr;
           return `
             <div style="font-weight:bold;margin-bottom:4px;text-transform:capitalize;">${formattedDate} ${isSel ? `(${t('activeFilter')})` : ''}</div>
@@ -690,11 +847,11 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
               <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#10b981;"></span>
               <span>${t('colTotalHours')}: <strong>${item.value}h</strong></span>
             </div>
-            <div style="font-size:10px;color:#94a3b8;margin-top:4px;">${isSel ? t('clickToCancelFilter') : t('clickToFilterPage')}</div>
+            <div style="font-size:10px;color:rgba(235,235,245,0.65);margin-top:4px;">${isSel ? t('clickToCancelFilter') : t('clickToFilterPage')}</div>
           `;
         },
-        backgroundColor: 'rgba(15, 23, 42, 0.9)',
-        borderColor: '#334155',
+        backgroundColor: 'rgba(28, 28, 30, 0.94)',
+        borderColor: 'rgba(255, 255, 255, 0.14)',
         textStyle: { color: '#ffffff', fontSize: 12 }
       },
       grid: {
@@ -805,16 +962,16 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     const periodText = `${formatDisplayDate(startDate)} - ${formatDisplayDate(endDate)}`;
 
     const summaryRows = list.map((emp, idx) => ({
-      "Nr. Crt.": idx + 1,
-      "Angajat": emp.name,
-      "Cod Angajat": emp.employee_code || '-',
-      "Funcție": emp.job_title || '-',
-      "Perioadă": periodText,
-      "Zile Lucrate": emp.days_worked,
-      "Total Sesiuni": emp.total_sessions,
-      "Total Ore": emp.total_time_str,
-      "Total Ore (Zecimal)": emp.total_hours_decimal,
-      "Medie Ore / Zi": emp.avg_daily_str
+      [EX.colNo]: idx + 1,
+      [EX.colEmp]: emp.name,
+      [EX.colCode]: emp.employee_code || '-',
+      [EX.colRole]: emp.job_title || '-',
+      [EX.colPeriod]: periodText,
+      [EX.colDays]: emp.days_worked,
+      [EX.colSessions]: emp.total_sessions,
+      [EX.colHours]: emp.total_time_str,
+      [EX.colHoursDec]: emp.total_hours_decimal,
+      [EX.colAvgDay]: emp.avg_daily_str
     }));
 
     if (summaryRows.length > 0) {
@@ -824,36 +981,36 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       const grandTotalHoursDecimal = Number((grandTotalMs / (1000 * 60 * 60)).toFixed(2));
 
       summaryRows.push({
-        "Nr. Crt.": "TOTAL",
-        "Angajat": `${list.length} angajați`,
-        "Cod Angajat": "-",
-        "Funcție": "-",
-        "Perioadă": periodText,
-        "Zile Lucrate": grandTotalDays,
-        "Total Sesiuni": grandTotalSessions,
-        "Total Ore": formatDurationHelper(grandTotalMs),
-        "Total Ore (Zecimal)": grandTotalHoursDecimal,
-        "Medie Ore / Zi": "-"
+        [EX.colNo]: 'TOTAL',
+        [EX.colEmp]: `${list.length} ${EX.empUnit}`,
+        [EX.colCode]: '-',
+        [EX.colRole]: '-',
+        [EX.colPeriod]: periodText,
+        [EX.colDays]: grandTotalDays,
+        [EX.colSessions]: grandTotalSessions,
+        [EX.colHours]: formatDurationHelper(grandTotalMs),
+        [EX.colHoursDec]: grandTotalHoursDecimal,
+        [EX.colAvgDay]: '-'
       });
     }
 
     const ws = XLSX.utils.json_to_sheet(summaryRows);
     ws['!cols'] = [
-      { wch: 8 },  // Nr. Crt.
-      { wch: 28 }, // Angajat
-      { wch: 14 }, // Cod Angajat
-      { wch: 22 }, // Funcție
-      { wch: 25 }, // Perioadă
-      { wch: 14 }, // Zile Lucrate
-      { wch: 14 }, // Total Sesiuni
-      { wch: 16 }, // Total Ore
-      { wch: 20 }, // Total Ore (Zecimal)
-      { wch: 16 }  // Medie Ore / Zi
+      { wch: 8 },
+      { wch: 28 },
+      { wch: 14 },
+      { wch: 22 },
+      { wch: 25 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 20 },
+      { wch: 16 }
     ];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Total Angajați");
-    const fileName = `${isDemoTenant ? 'DEMO_' : ''}Pontaj_Total_Angajati_${startDate}_${endDate}.xlsx`;
+    XLSX.utils.book_append_sheet(wb, ws, EX.sheetTotal);
+    const fileName = `${isDemoTenant ? 'DEMO_' : ''}${EX.fileTotal}_${startDate}_${endDate}.xlsx`;
     XLSX.writeFile(wb, fileName);
   };
 
@@ -870,13 +1027,13 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     }
 
     const detailedRows = rowsToExport.map((row, idx) => ({
-      "Nr. Crt.": idx + 1,
-      "Angajat": `${row.first_name || ''} ${row.last_name || ''} (${row.employee_code || '-'})`.trim(),
-      "Data": new Date(row.date).toLocaleDateString('ro-RO'),
-      "Prima Intrare": row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '-',
-      "Ultima Ieșire": row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '-',
-      "Sesiuni": row.intervals ? row.intervals.length.toString() : '0',
-      "Total Ore": row.total_time_str
+      [EX.colNo]: idx + 1,
+      [EX.colEmp]: `${row.first_name || ''} ${row.last_name || ''} (${row.employee_code || '-'})`.trim(),
+      [EX.colDate]: new Date(row.date).toLocaleDateString(locale || 'fr-BE'),
+      [EX.colFirstIn]: row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
+      [EX.colLastOut]: row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
+      [EX.colSessionsShort]: row.intervals ? row.intervals.length.toString() : '0',
+      [EX.colHours]: row.total_time_str
     }));
 
     const ws = XLSX.utils.json_to_sheet(detailedRows);
@@ -891,8 +1048,8 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     ];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Detaliat pe Zile");
-    const fileName = `${isDemoTenant ? 'DEMO_' : ''}Pontaj_Detaliat_Zile_${startDate}_${endDate}.xlsx`;
+    XLSX.utils.book_append_sheet(wb, ws, EX.sheetDaily);
+    const fileName = `${isDemoTenant ? 'DEMO_' : ''}${EX.fileDaily}_${startDate}_${endDate}.xlsx`;
     XLSX.writeFile(wb, fileName);
   };
 
@@ -902,16 +1059,16 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     const periodText = `${formatDisplayDate(startDate)} - ${formatDisplayDate(endDate)}`;
 
     const summaryRows = list.map((emp, idx) => ({
-      "Nr. Crt.": idx + 1,
-      "Angajat": emp.name,
-      "Cod Angajat": emp.employee_code || '-',
-      "Funcție": emp.job_title || '-',
-      "Perioadă": periodText,
-      "Zile Lucrate": emp.days_worked,
-      "Total Sesiuni": emp.total_sessions,
-      "Total Ore": emp.total_time_str,
-      "Total Ore (Zecimal)": emp.total_hours_decimal,
-      "Medie Ore / Zi": emp.avg_daily_str
+      [EX.colNo]: idx + 1,
+      [EX.colEmp]: emp.name,
+      [EX.colCode]: emp.employee_code || '-',
+      [EX.colRole]: emp.job_title || '-',
+      [EX.colPeriod]: periodText,
+      [EX.colDays]: emp.days_worked,
+      [EX.colSessions]: emp.total_sessions,
+      [EX.colHours]: emp.total_time_str,
+      [EX.colHoursDec]: emp.total_hours_decimal,
+      [EX.colAvgDay]: emp.avg_daily_str
     }));
 
     if (summaryRows.length > 0) {
@@ -921,16 +1078,16 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       const grandTotalHoursDecimal = Number((grandTotalMs / (1000 * 60 * 60)).toFixed(2));
 
       summaryRows.push({
-        "Nr. Crt.": "TOTAL",
-        "Angajat": `${list.length} angajați`,
-        "Cod Angajat": "-",
-        "Funcție": "-",
-        "Perioadă": periodText,
-        "Zile Lucrate": grandTotalDays,
-        "Total Sesiuni": grandTotalSessions,
-        "Total Ore": formatDurationHelper(grandTotalMs),
-        "Total Ore (Zecimal)": grandTotalHoursDecimal,
-        "Medie Ore / Zi": "-"
+        [EX.colNo]: 'TOTAL',
+        [EX.colEmp]: `${list.length} ${EX.empUnit}`,
+        [EX.colCode]: '-',
+        [EX.colRole]: '-',
+        [EX.colPeriod]: periodText,
+        [EX.colDays]: grandTotalDays,
+        [EX.colSessions]: grandTotalSessions,
+        [EX.colHours]: formatDurationHelper(grandTotalMs),
+        [EX.colHoursDec]: grandTotalHoursDecimal,
+        [EX.colAvgDay]: '-'
       });
     }
 
@@ -945,13 +1102,13 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     }
 
     const detailedRows = detailedData.map((row, idx) => ({
-      "Nr. Crt.": idx + 1,
-      "Angajat": `${row.first_name || ''} ${row.last_name || ''} (${row.employee_code || '-'})`.trim(),
-      "Data": new Date(row.date).toLocaleDateString('ro-RO'),
-      "Prima Intrare": row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '-',
-      "Ultima Ieșire": row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '-',
-      "Sesiuni": row.intervals ? row.intervals.length.toString() : '0',
-      "Total Ore": row.total_time_str
+      [EX.colNo]: idx + 1,
+      [EX.colEmp]: `${row.first_name || ''} ${row.last_name || ''} (${row.employee_code || '-'})`.trim(),
+      [EX.colDate]: new Date(row.date).toLocaleDateString(locale || 'fr-BE'),
+      [EX.colFirstIn]: row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
+      [EX.colLastOut]: row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
+      [EX.colSessionsShort]: row.intervals ? row.intervals.length.toString() : '0',
+      [EX.colHours]: row.total_time_str
     }));
 
     const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
@@ -966,10 +1123,10 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     ];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, wsSummary, "Total Angajați");
-    XLSX.utils.book_append_sheet(wb, wsDetailed, "Detaliat pe Zile");
+    XLSX.utils.book_append_sheet(wb, wsSummary, EX.sheetTotal);
+    XLSX.utils.book_append_sheet(wb, wsDetailed, EX.sheetDaily);
 
-    const fileName = `${isDemoTenant ? 'DEMO_' : ''}Pontaj_Complet_${startDate}_${endDate}.xlsx`;
+    const fileName = `${isDemoTenant ? 'DEMO_' : ''}${EX.fileBoth}_${startDate}_${endDate}.xlsx`;
     XLSX.writeFile(wb, fileName);
   };
 
@@ -986,19 +1143,17 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     }
 
     const itmRows = rowsToExport.map((row, idx) => ({
-      "Nr. Crt.": idx + 1,
-      "Nume și Prenume Salariat": `${row.first_name || ''} ${row.last_name || ''}`.trim(),
-      "Cod Angajat": row.employee_code || '-',
-      "Funcție / Post": row.job_title || 'Salariat',
-      "Data": new Date(row.date).toLocaleDateString('fr-BE'),
-      "Ora Începere Program (Intrare)": row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-',
-      "Ora Sfârșit Program (Ieșire)": row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-',
-      "Total Ore Lucrate": row.total_time_str,
-      "Temei Legal": isDemoTenant ? "DEMO (Fără Valoare Legală)" : "CJUE C-55/18 / SPF Emploi",
-      "Certificare": isDemoTenant 
-        ? "CONT DEMONSTRATIV — FĂRĂ VALOARE LEGALĂ (NECESITĂ ABONAMENT ACTIV)" 
-        : "Enregistrement Électronique Certifié QR Time",
-      "Semnătură Salariat": ""
+      [EX.colNo]: idx + 1,
+      [EX.colFullEmp]: `${row.first_name || ''} ${row.last_name || ''}`.trim(),
+      [EX.colCode]: row.employee_code || '-',
+      [EX.colPost]: row.job_title || EX.empDefault,
+      [EX.colDate]: new Date(row.date).toLocaleDateString(locale || 'fr-BE'),
+      [EX.colStartProg]: row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-',
+      [EX.colEndProg]: row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-',
+      [EX.colHoursWorked]: row.total_time_str,
+      [EX.colLegal]: isDemoTenant ? EX.demoLegal : EX.prodLegal,
+      [EX.colCert]: isDemoTenant ? EX.demoCert : EX.prodCert,
+      [EX.colSign]: ''
     }));
 
     const ws = XLSX.utils.json_to_sheet(itmRows);
@@ -1017,8 +1172,8 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     ];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Registre Presence");
-    const fileName = `${isDemoTenant ? 'DEMO_' : ''}Registre_Presence_QRTime_${startDate}_${endDate}.xlsx`;
+    XLSX.utils.book_append_sheet(wb, ws, EX.sheetReg);
+    const fileName = `${isDemoTenant ? 'DEMO_' : ''}${EX.fileReg}_${startDate}_${endDate}.xlsx`;
     XLSX.writeFile(wb, fileName);
   };
 
@@ -1108,7 +1263,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       exportRender: (row) => `${row.days_worked} ${row.days_worked === 1 ? t('dayUnitSingle') : t('dayUnitPlural')} / ${row.total_sessions} ${row.total_sessions === 1 ? t('sessionUnitSingle') : t('sessionUnitPlural')}`,
       render: (row) => (
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2.5 py-1 rounded-lg w-fit text-xs font-bold shrink-0">
+          <div className="ui-accent-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg w-fit text-xs font-bold shrink-0">
             <Calendar size={13} />
             <span>{row.days_worked} {row.days_worked === 1 ? t('dayUnitSingle') : t('dayUnitPlural')}</span>
           </div>
@@ -1234,7 +1389,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-slate-800 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors truncate">{row.first_name} {row.last_name}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">Cod: {row.employee_code || '-'}</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">Code: {row.employee_code || '-'}</div>
           </div>
         </Link>
       ),
@@ -1243,10 +1398,10 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     {
       key: 'date',
       label: t('colDate'),
-      exportRender: (row) => new Date(row.date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US'),
+      exportRender: (row) => new Date(row.date).toLocaleDateString(locale || 'fr-BE'),
       render: (row) => (
         <span className="text-sm font-bold text-slate-800 dark:text-white">
-          {new Date(row.date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US')}
+          {new Date(row.date).toLocaleDateString(locale || 'fr-BE')}
         </span>
       ),
       sortable: true
@@ -1254,27 +1409,27 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     {
       key: 'first_in',
       label: t('firstIn'),
-      exportRender: (row) => row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '-',
+      exportRender: (row) => row.first_in ? new Date(row.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
       render: (row) => row.first_in ? (
         <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold text-sm bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-lg w-fit">
           <LogIn size={14} />
-          {new Date(row.first_in.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+          {new Date(row.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
         </div>
       ) : <span className="text-slate-400">-</span>
     },
     {
       key: 'last_out',
       label: t('lastOut'),
-      exportRender: (row) => row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '-',
+      exportRender: (row) => row.last_out ? new Date(row.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
       render: (row) => row.last_out ? (
         <div className="flex flex-col gap-1">
-          <div className={`flex items-center gap-1.5 font-bold text-sm px-2.5 py-1 rounded-lg w-fit ${row.last_out.is_manual ? 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30' : 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30'}`}>
+          <div className={`flex items-center gap-1.5 font-bold text-sm px-2.5 py-1 rounded-lg w-fit ${row.last_out.is_manual ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40' : 'ui-accent-badge'}`}>
             {row.last_out.is_manual ? (
               <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center text-[9px] font-black">M</span>
             ) : (
               <LogOut size={14} />
             )}
-            {new Date(row.last_out.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+            {new Date(row.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
       ) : <span className="text-slate-400">-</span>
@@ -1337,36 +1492,36 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         {
           key: 'date',
           label: t('colDate'),
-          exportRender: (row) => new Date(row.date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US'),
+          exportRender: (row) => new Date(row.date).toLocaleDateString(locale || 'fr-BE'),
           render: (row) => (
             <span className="text-sm font-medium text-slate-800 dark:text-white">
-              {new Date(row.date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US')}
+              {new Date(row.date).toLocaleDateString(locale || 'fr-BE')}
             </span>
           )
         },
         {
           key: 'in',
           label: t('colIn'),
-          exportRender: (row) => row.in ? new Date(row.in).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '-',
+          exportRender: (row) => row.in ? new Date(row.in).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
           render: (row) => row.in ? (
             <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium text-sm bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 rounded-lg w-fit">
               <LogIn size={14} />
-              {new Date(row.in).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(row.in).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
             </div>
           ) : <span className="text-slate-400">-</span>
         },
         {
           key: 'out',
           label: t('colOut'),
-          exportRender: (row) => row.out ? new Date(row.out).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : '-',
+          exportRender: (row) => row.out ? new Date(row.out).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' }) : '-',
           render: (row) => row.out ? (
-            <div className={`flex items-center gap-1.5 font-medium text-sm px-2.5 py-1 rounded-lg w-fit ${row.is_manual ? 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30' : 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30'}`}>
+            <div className={`flex items-center gap-1.5 font-medium text-sm px-2.5 py-1 rounded-lg w-fit ${row.is_manual ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40' : 'ui-accent-badge'}`}>
               {row.is_manual ? (
                 <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center text-[9px] font-black">M</span>
               ) : (
                 <LogOut size={14} />
               )}
-              {new Date(row.out).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(row.out).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
             </div>
           ) : <span className="text-slate-400">-</span>
         },
@@ -1432,7 +1587,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       <select 
         value={actionFilter}
         onChange={(e) => setActionFilter(e.target.value)}
-        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto shrink-0 shadow-xs"
+        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto shrink-0 shadow-xs"
       >
         <option value="all">{t('allActions')}</option>
         <option value="in">{t('onlyIn')}</option>
@@ -1442,7 +1597,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       <select 
         value={locationId}
         onChange={(e) => setLocationId(e.target.value)}
-        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto max-w-[160px] truncate shrink-0 shadow-xs"
+        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto max-w-[160px] truncate shrink-0 shadow-xs"
       >
         <option value="all">{t('allLocations')}</option>
         {locations.map(loc => (
@@ -1453,7 +1608,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       <select 
         value={periodFilter}
         onChange={handlePeriodChange}
-        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto shrink-0 shadow-xs"
+        className="px-3 h-10 rounded-full border border-slate-200 dark:border-slate-700 text-base sm:text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer w-auto shrink-0 shadow-xs"
       >
         <option value="today">{t('today')}</option>
         <option value="yesterday">{t('yesterday')}</option>
@@ -1465,14 +1620,14 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         <option value="custom">{t('customPeriod')}</option>
       </select>
       
-      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-3.5 h-10 shadow-xs focus-within:ring-2 focus-within:ring-primary-500 transition-all shrink-0">
+      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-3.5 h-10 shadow-xs focus-within:ring-2 focus-within:ring-primary-500 transition-colors shrink-0">
         <Calendar size={14} className="text-slate-400 shrink-0 mr-1" />
         <input 
           type="date" 
           value={startDate}
           onChange={handleDateManualChange(setStartDate)}
           onClick={(e) => e.target.showPicker?.()}
-          className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-transparent outline-none cursor-pointer w-[105px] sm:w-[115px] text-center [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+          className="text-base sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-transparent outline-none cursor-pointer w-[115px] text-center [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
           title={t('startDate')}
         />
         <span className="text-slate-300 dark:text-slate-600 font-bold select-none px-0.5">-</span>
@@ -1481,7 +1636,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
           value={endDate}
           onChange={handleDateManualChange(setEndDate)}
           onClick={(e) => e.target.showPicker?.()}
-          className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-transparent outline-none cursor-pointer w-[105px] sm:w-[115px] text-center [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
+          className="text-base sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-transparent outline-none cursor-pointer w-[115px] text-center [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:w-0 [&::-webkit-calendar-picker-indicator]:opacity-0"
           title={t('endDate')}
         />
       </div>
@@ -1491,77 +1646,67 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
   return (
     <div className={`w-full flex flex-col h-full ${!employeeId ? 'space-y-6' : 'space-y-4'}`}>
       {!employeeId && (
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t('timesheetsTitle')}</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-              {viewMode === 'summary' 
-                ? `${t('summarySubtitle')} (${employeeSummaryTotals.length} ${t('employeesTotal')})`
-                : `${t('detailedSubtitle')} (${groupedTimesheets.length} ${t('recordsUnit')})`}
-            </p>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {/* Toggle Vizualizare: Total pe Angajat vs Detaliat pe Zile */}
+          <div className="ui-segmented shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode('summary')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                viewMode === 'summary'
+                  ? 'ui-segment-active'
+                  : 'ui-segment'
+              }`}
+            >
+              <Users size={14} className="shrink-0" />
+              <span>{t('totalPerEmployee')}</span>
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/15 font-semibold tabular-nums">
+                {employeeSummaryTotals.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('detailed')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                viewMode === 'detailed'
+                  ? 'ui-segment-active'
+                  : 'ui-segment'
+              }`}
+            >
+              <Calendar size={14} className="shrink-0" />
+              <span>{t('detailedByDays')}</span>
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/15 font-semibold tabular-nums">
+                {groupedTimesheets.length}
+              </span>
+            </button>
           </div>
 
-          {/* Acțiuni Antet: Toggle Vizualizare + Buton Export Excel (aliniat ultimul spre dreapta) */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Toggle Vizualizare: Total pe Angajat vs Detaliat pe Zile */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700 shrink-0 shadow-sm">
+          {/* Buton Export Excel aliniat ultimul spre dreapta */}
+          {exportOptions && exportOptions.length > 0 && (
+            <div className="relative inline-flex rounded-full shadow-sm shrink-0">
               <button
                 type="button"
-                onClick={() => setViewMode('summary')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'summary'
-                    ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                onClick={() => exportOptions[0].onClick()}
+                className="flex items-center pl-4 pr-3 h-10 rounded-l-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+                title={exportOptions[0].description || exportOptions[0].label}
               >
-                <Users size={14} />
-                <span>{t('totalPerEmployee')}</span>
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
-                  {employeeSummaryTotals.length}
-                </span>
+                <Download size={16} className="mr-2" />
+                {t('exportExcel')}
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('detailed')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'detailed'
-                    ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
+                className="flex items-center justify-center px-2.5 h-10 rounded-r-full bg-green-700 hover:bg-green-800 text-white border-l border-green-500/50 transition-colors cursor-pointer shadow-sm"
+                title={t('exportOptionsTitle')}
+                aria-label={t('exportOptionsTitle')}
               >
-                <Calendar size={14} />
-                <span>{t('detailedByDays')}</span>
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
-                  {groupedTimesheets.length}
-                </span>
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform duration-200 ${
+                    isExportMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
-            </div>
-
-            {/* Buton Export Excel aliniat ultimul spre dreapta */}
-            {exportOptions && exportOptions.length > 0 && (
-              <div className="relative inline-flex rounded-full shadow-sm shrink-0">
-                <button
-                  type="button"
-                  onClick={() => exportOptions[0].onClick()}
-                  className="flex items-center pl-4 pr-3 h-10 rounded-l-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
-                  title={exportOptions[0].description || exportOptions[0].label}
-                >
-                  <Download size={16} className="mr-2" />
-                  {t('exportExcel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-                  className="flex items-center justify-center px-2.5 h-10 rounded-r-full bg-green-700 hover:bg-green-800 text-white border-l border-green-500/50 transition-colors cursor-pointer shadow-sm"
-                  title={t('exportOptionsTitle')}
-                >
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform duration-200 ${
-                      isExportMenuOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
 
                 {isExportMenuOpen && (
                   <>
@@ -1607,7 +1752,6 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                 )}
               </div>
             )}
-          </div>
         </div>
       )}
 
@@ -1899,25 +2043,25 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                         {empDays.map((day, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                             <td className="px-4 py-2.5 font-bold text-slate-800 dark:text-white whitespace-nowrap">
-                              {new Date(day.date).toLocaleDateString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                              {new Date(day.date).toLocaleDateString(locale || 'fr-BE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
                             </td>
                             <td className="px-4 py-2.5 whitespace-nowrap">
                               {day.first_in ? (
                                 <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold text-xs bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md w-fit">
                                   <LogIn size={12} />
-                                  {new Date(day.first_in.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(day.first_in.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                               ) : <span className="text-slate-400">-</span>}
                             </td>
                             <td className="px-4 py-2.5 whitespace-nowrap">
                               {day.last_out ? (
-                                <div className={`flex items-center gap-1.5 font-bold text-xs px-2 py-0.5 rounded-md w-fit ${day.last_out.is_manual ? 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30' : 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30'}`}>
+                                <div className={`flex items-center gap-1.5 font-bold text-xs px-2 py-0.5 rounded-md w-fit ${day.last_out.is_manual ? 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40' : 'ui-accent-badge'}`}>
                                   {day.last_out.is_manual ? (
                                     <span className="w-3 h-3 rounded-full border-[1.5px] border-current flex items-center justify-center text-[8px] font-black">M</span>
                                   ) : (
                                     <LogOut size={12} />
                                   )}
-                                  {new Date(day.last_out.timestamp).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(day.last_out.timestamp).toLocaleTimeString(locale || 'fr-BE', { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                               ) : <span className="text-slate-400">-</span>}
                             </td>
@@ -1961,7 +2105,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                         return (
                           <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                             <td className="px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300">
-                              {inv.in ? new Date(inv.in).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', {hour:'2-digit', minute:'2-digit'}) : '-'}
+                              {inv.in ? new Date(inv.in).toLocaleTimeString(locale || 'fr-BE', {hour:'2-digit', minute:'2-digit'}) : '-'}
                             </td>
                             <td className="px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300">
                               {inv.out ? (
@@ -1969,7 +2113,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                                   {inv.raw_out?.is_manual && (
                                     <span className="w-3.5 h-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center text-[9px] font-black">M</span>
                                   )}
-                                  {new Date(inv.out).toLocaleTimeString(language === 'ro' ? 'ro-RO' : language === 'fr' ? 'fr-FR' : language === 'nl' ? 'nl-NL' : 'en-US', {hour:'2-digit', minute:'2-digit'})}
+                                  {new Date(inv.out).toLocaleTimeString(locale || 'fr-BE', {hour:'2-digit', minute:'2-digit'})}
                                 </div>
                               ) : '-'}
                             </td>
@@ -1989,11 +2133,19 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       </div>
 
       {closeShiftModal.isOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 overscroll-contain"
+          onClick={(e) => { if (e.target === e.currentTarget) setCloseShiftModal({ isOpen: false, rowData: null, date: '', time: '17:00' }); }}
+        >
+          <div className="ui-sheet rounded-2xl w-full max-w-sm overflow-hidden overscroll-contain">
             <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
               <h3 className="font-bold text-lg text-slate-800 dark:text-white">{t('manualOutShift')}</h3>
-              <button onClick={() => setCloseShiftModal({ isOpen: false, rowData: null, date: '', time: '17:00' })} className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors">
+              <button
+                type="button"
+                aria-label={t('close')}
+                onClick={() => setCloseShiftModal({ isOpen: false, rowData: null, date: '', time: '17:00' })}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -2005,7 +2157,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                     type="date"
                     value={closeShiftModal.date}
                     onChange={(e) => setCloseShiftModal({ ...closeShiftModal, date: e.target.value })}
-                    className="w-full px-4 h-10 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium text-sm"
+                    className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--tenant-accent-border)] bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -2014,21 +2166,22 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                     type="time"
                     value={closeShiftModal.time}
                     onChange={(e) => setCloseShiftModal({ ...closeShiftModal, time: e.target.value })}
-                    className="w-full px-4 h-10 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium text-sm"
+                    className="w-full px-4 h-10 rounded-full border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--tenant-accent-border)] bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium text-base sm:text-sm"
                   />
                 </div>
               </div>
               <div className="pt-4 flex gap-3">
                 <button
+                  type="button"
                   onClick={() => setCloseShiftModal({ isOpen: false, rowData: null, date: '', time: '17:00' })}
-                  className="flex-1 px-5 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors"
+                  className="flex-1 px-5 h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {t('cancel')}
                 </button>
                 <button
+                  type="button"
                   onClick={handleCloseShift}
-                  className="flex-1 px-5 h-10 rounded-full text-white text-sm font-bold shadow-sm transition-all"
-                  style={{ backgroundColor: themeColor }}
+                  className="flex-1 ui-btn-primary px-5 h-10 text-sm font-bold"
                 >
                   {t('save')}
                 </button>

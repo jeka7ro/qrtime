@@ -2,7 +2,144 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Mail, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, X, Send, Clock, ShieldCheck, Lock, QrCode } from 'lucide-react';
 import { updatePageFavicon } from '../../utils/favicon';
+import { applyTenantTheme } from '../../utils/theme';
 import LanguageToggle from '../../components/LanguageToggle';
+import { useTranslation } from '../../utils/i18n.jsx';
+
+const LOGIN_COPY = {
+  fr: {
+    errGeneric: 'Une erreur est survenue.',
+    errConn: 'Erreur de connexion.',
+    errAuth: 'Erreur d’authentification',
+    errNet: 'Erreur réseau. Vérifiez la connexion au serveur.',
+    platformSubtitle: 'Authentification Plateforme',
+    emailLabel: 'Adresse e-mail',
+    emailPlaceholder: 'email@entreprise.be',
+    passwordLabel: 'Mot de passe',
+    hidePass: 'Masquer le mot de passe',
+    showPass: 'Afficher le mot de passe',
+    rememberMe: 'Se souvenir de moi',
+    forgotPass: 'Mot de passe oublié ?',
+    loggingIn: 'Connexion…',
+    loginBtn: 'Se connecter',
+    gdprBtn: 'Politique de confidentialité & RGPD',
+    checkEmailTitle: 'Vérifiez votre boîte e-mail !',
+    checkEmailPre: 'Si l’adresse ',
+    checkEmailPost: ' est enregistrée, vous venez de recevoir un e-mail contenant votre lien de réinitialisation.',
+    linkValid30: 'Ce lien est valable pendant 30 minutes.',
+    understoodClose: 'Compris, fermer',
+    forgotModalTitle: 'Mot de passe oublié ?',
+    forgotModalDesc: 'Saisissez l’adresse e-mail de votre compte administrateur pour recevoir un lien sécurisé de réinitialisation.',
+    sending: 'Envoi…',
+    sendResetBtn: 'Envoyer le lien de réinitialisation',
+    cancel: 'Annuler',
+    gdprTitle: 'Politique de confidentialité (RGPD)',
+    gdprSub: 'Règlement (UE) 2016/679 • Accès Administrateur',
+    gdprSecTitle: 'Sécurité & Chiffrement des données',
+    gdprSecText: 'La plateforme QR Time applique des protocoles chiffrés TLS/HTTPS, le hachage bcrypt et une isolation stricte des données multi-tenant.',
+    gdprH1: '1. Données du compte administrateur',
+    gdprP1: 'Adresse e-mail, identifiants d’authentification, rôle attribué, adresse IP de connexion et journaux d’audit administratifs.',
+    gdprH2: '2. Finalité et base juridique',
+    gdprP2: 'Exécution des services contractuels (Art. 6.1.b), sécurité du système (Art. 6.1.f — intérêt légitime) et obligations légales de suivi du temps de travail (CJUE C-55/18 & SPF Emploi).',
+    gdprH3: '3. Confidentialité des données des travailleurs',
+    gdprP3: 'En tant qu’administrateur, vous êtes tenu de préserver la confidentialité des relevés de pointage et registres de présence, utilisés exclusivement à des fins légitimes RH et de contrôle social.',
+    gdprH4: '4. Vos droits selon le RGPD',
+    gdprP4a: 'Vous disposez d’un droit d’accès, de rectification, de limitation et du droit de contacter l’',
+    gdprP4b: 'APD / GBA',
+    gdprP4c: ' (www.autoriteprotectiondonnees.be).',
+    gdprFooter: 'QR Time • Système sécurisé',
+    understood: 'Compris',
+    close: 'Fermer'
+  },
+  nl: {
+    errGeneric: 'Er is een fout opgetreden.',
+    errConn: 'Verbindingsfout.',
+    errAuth: 'Aanmeldfout',
+    errNet: 'Netwerkfout. Controleer de verbinding met de server.',
+    platformSubtitle: 'Platformauthenticatie',
+    emailLabel: 'E-mailadres',
+    emailPlaceholder: 'email@bedrijf.be',
+    passwordLabel: 'Wachtwoord',
+    hidePass: 'Wachtwoord verbergen',
+    showPass: 'Wachtwoord tonen',
+    rememberMe: 'Onthoud mij',
+    forgotPass: 'Wachtwoord vergeten?',
+    loggingIn: 'Aanmelden…',
+    loginBtn: 'Aanmelden',
+    gdprBtn: 'Privacybeleid & AVG (GDPR)',
+    checkEmailTitle: 'Controleer uw e-mail!',
+    checkEmailPre: 'Als het adres ',
+    checkEmailPost: ' geregistreerd is, hebt u een e-mail ontvangen met een herstellink.',
+    linkValid30: 'Deze link is 30 minuten geldig.',
+    understoodClose: 'Begrepen, sluiten',
+    forgotModalTitle: 'Wachtwoord vergeten?',
+    forgotModalDesc: 'Voer het e-mailadres van uw beheerdersaccount in en wij sturen u een veilige herstellink.',
+    sending: 'Verzenden…',
+    sendResetBtn: 'Herstellink verzenden',
+    cancel: 'Annuleren',
+    gdprTitle: 'Privacybeleid (AVG / GDPR)',
+    gdprSub: 'Verordening (EU) 2016/679 • Beheerderstoegang',
+    gdprSecTitle: 'Beveiliging & Gegevensversleuteling',
+    gdprSecText: 'Het QR Time-platform past versleutelde TLS/HTTPS-protocollen, bcrypt-hashing en strikte multi-tenant gegevensisolatie toe.',
+    gdprH1: '1. Gegevens van het beheerdersaccount',
+    gdprP1: 'E-mailadres, inloggegevens, toegewezen rol, IP-adres van aanmelding en administratieve auditlogboeken.',
+    gdprH2: '2. Doel en rechtsgrondslag',
+    gdprP2: 'Uitvoering van contractuele diensten (Art. 6(1)(b)), systeembeveiliging (Art. 6(1)(f) — gerechtvaardigd belang) en wettelijke tijdregistratieverplichtingen (HvJ C-55/18 & FOD WASO).',
+    gdprH3: '3. Vertrouwelijkheid van werknemersgegevens',
+    gdprP3: 'Als beheerder bent u verplicht de vertrouwelijkheid van tijdregistraties en aanwezigheidsregisters te waarborgen, uitsluitend voor legitieme HR- en inspectiedoeleinden.',
+    gdprH4: '4. Uw rechten onder de AVG',
+    gdprP4a: 'U hebt recht op inzage, rectificatie, beperking en het recht om een klacht in te dienen bij de ',
+    gdprP4b: 'GBA / APD',
+    gdprP4c: ' (www.gegevensbeschermingsautoriteit.be).',
+    gdprFooter: 'QR Time • Beveiligd systeem',
+    understood: 'Begrepen',
+    close: 'Sluiten'
+  },
+  en: {
+    errGeneric: 'An error occurred.',
+    errConn: 'Connection error.',
+    errAuth: 'Authentication error',
+    errNet: 'Network error. Please check your server connection.',
+    platformSubtitle: 'Platform Sign In',
+    emailLabel: 'Email Address',
+    emailPlaceholder: 'email@company.be',
+    passwordLabel: 'Password',
+    hidePass: 'Hide password',
+    showPass: 'Show password',
+    rememberMe: 'Remember me',
+    forgotPass: 'Forgot password?',
+    loggingIn: 'Signing in…',
+    loginBtn: 'Sign In',
+    gdprBtn: 'Privacy Policy & GDPR',
+    checkEmailTitle: 'Check Your Email!',
+    checkEmailPre: 'If the address ',
+    checkEmailPost: ' is registered, you will receive an email with your password reset link.',
+    linkValid30: 'This link is valid for 30 minutes.',
+    understoodClose: 'Got it, close',
+    forgotModalTitle: 'Forgot Password?',
+    forgotModalDesc: 'Enter the email address of your administrator account and we will send you a secure reset link.',
+    sending: 'Sending…',
+    sendResetBtn: 'Send Reset Link',
+    cancel: 'Cancel',
+    gdprTitle: 'Privacy Policy (GDPR)',
+    gdprSub: 'Regulation (EU) 2016/679 • Administrator Access',
+    gdprSecTitle: 'Data Security & Encryption',
+    gdprSecText: 'QR Time uses encrypted TLS/HTTPS protocols, bcrypt password hashing, and strict multi-tenant data isolation.',
+    gdprH1: '1. Administrator Account Data',
+    gdprP1: 'Email address, authentication credentials, assigned role, login IP address, and administrative audit logs.',
+    gdprH2: '2. Purpose & Legal Basis',
+    gdprP2: 'Performance of contractual services (Art. 6(1)(b)), system security (Art. 6(1)(f) — legitimate interest), and statutory working-time recording obligations (CJEU C-55/18 & Belgian Labor Law).',
+    gdprH3: '3. Confidentiality of Employee Data',
+    gdprP3: 'As an administrator, you must protect the confidentiality of employee time records and attendance registers, using them strictly for legitimate HR and social audit purposes.',
+    gdprH4: '4. Your Rights Under GDPR',
+    gdprP4a: 'You have the right of access, rectification, restriction, and the right to lodge a complaint with ',
+    gdprP4b: 'APD / GBA',
+    gdprP4c: ' (www.dataprotectionauthority.be).',
+    gdprFooter: 'QR Time • Secured System',
+    understood: 'Got it',
+    close: 'Close'
+  }
+};
 
 // Helper pentru extragerea tenantului fixat din URL (query param ?tenant=... sau subdomeniu hostname)
 const getUrlTenant = () => {
@@ -24,6 +161,8 @@ const getUrlTenant = () => {
 };
 
 export default function AdminLogin() {
+  const { language } = useTranslation();
+  const L = LOGIN_COPY[language] || LOGIN_COPY.fr;
   const navigate = useNavigate();
   const lockedTenant = getUrlTenant();
 
@@ -78,10 +217,12 @@ export default function AdminLogin() {
         if (data && data.found) {
           setTenantBranding(data);
           setLogoError(false);
-          updatePageFavicon(data.favicon_url || '/favicon.png', `${data.name || 'Panou'} - Autentificare`);
+          applyTenantTheme(data.theme_color || '#18181B');
+          updatePageFavicon(data.favicon_url || '/favicon.png', `${data.name || 'QR Time'} - ${L.loginBtn}`);
           return true;
         } else {
           setTenantBranding(null);
+          applyTenantTheme('#18181B');
         }
       }
     } catch (err) {
@@ -91,6 +232,17 @@ export default function AdminLogin() {
     }
     return false;
   };
+
+  useEffect(() => {
+    if (!showForgotModal && !showGdprModal) return;
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showForgotModal) setShowForgotModal(false);
+      else if (showGdprModal) setShowGdprModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showForgotModal, showGdprModal]);
 
   // 1. Verificare sesiune activă (Persistent Login): dacă există deja un token valid, intrăm direct în Dashboard
   // Astfel Chrome nu mai încearcă să completeze parola și nu mai declanșează promptul de Touch ID / macOS
@@ -190,11 +342,11 @@ export default function AdminLogin() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'A apărut o eroare.');
+        throw new Error(data.error || L.errGeneric);
       }
       setForgotSuccess(true);
     } catch (err) {
-      setForgotError(err.message || 'Eroare de conexiune.');
+      setForgotError(err.message || L.errConn);
     } finally {
       setForgotLoading(false);
     }
@@ -230,7 +382,7 @@ export default function AdminLogin() {
       const data = await res.json();
       
       if (!res.ok) {
-        setError(data.error || 'Eroare la autentificare');
+        setError(data.error || L.errAuth);
         return;
       }
       
@@ -243,7 +395,7 @@ export default function AdminLogin() {
         navigate('/admin/dashboard');
       }
     } catch (err) {
-      setError('Eroare de rețea. Verificați conexiunea la server.');
+      setError(L.errNet);
     } finally {
       setIsSubmitting(false);
     }
@@ -251,19 +403,23 @@ export default function AdminLogin() {
 
   // Fundal personalizat activ pentru orice tenant configurat cu portal_bg_image_url
   const isRestaurantTheme = !!tenantBranding?.portal_bg_image_url;
-  const brandColor = tenantBranding?.theme_color || '#2563eb';
+  const brandColor = tenantBranding?.theme_color || '#18181B';
   const isDarkBrand = brandColor === '#000000' || brandColor === '#111827' || brandColor === '#0f172a';
 
   return (
     <div 
-      className={`min-h-screen relative flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 select-none overflow-hidden transition-colors duration-500 ${
-        isRestaurantTheme ? '' : 'bg-slate-50 dark:bg-slate-900'
-      }`}
-      style={!isRestaurantTheme && tenantBranding?.portal_bg_color ? { backgroundColor: tenantBranding.portal_bg_color } : {}}
+      className={`min-h-screen relative flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 select-none overflow-hidden transition-colors duration-500`}
+      style={
+        !isRestaurantTheme && tenantBranding?.portal_bg_color
+          ? { backgroundColor: tenantBranding.portal_bg_color }
+          : !isRestaurantTheme
+          ? { background: 'var(--ui-canvas-mesh)' }
+          : {}
+      }
     >
-      {/* Selector Limbă în colțul din dreapta-sus */}
+      {/* Language Switcher top-right */}
       <div className="absolute top-4 right-4 z-20">
-        <LanguageToggle countryCode={tenantBranding?.country_code || 'RO'} />
+        <LanguageToggle countryCode={tenantBranding?.country_code || 'BE'} />
       </div>
 
       {/* 1. Fundal Personalizat pentru companie */}
@@ -308,12 +464,12 @@ export default function AdminLogin() {
             <p className={`mt-1 text-xs font-bold uppercase tracking-widest ${
               isRestaurantTheme ? 'text-slate-300/80' : 'text-slate-500 dark:text-slate-400'
             }`}>
-              Panou Administrare &bull; Pontaj
+              {L.platformSubtitle}
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center">
-            <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-xl shadow-blue-500/25 mb-4 border border-white/20 overflow-hidden">
+            <div className="relative w-16 h-16 rounded-2xl ui-accent-solid flex items-center justify-center shadow-xl mb-4 border border-white/20 overflow-hidden">
               <div className="animate-qr-breathe">
                 <QrCode size={32} />
               </div>
@@ -322,21 +478,20 @@ export default function AdminLogin() {
               />
             </div>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              Pontaj<span className="text-blue-600">.app</span>
+              QR <span className="ui-accent-text">Time</span>
             </h1>
             <p className="mt-1 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-              Autentificare Platformă
+              {L.platformSubtitle}
             </p>
           </div>
         )}
       </div>
 
-      {/* 3. Card Autentificare */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md z-10 w-full animate-in fade-in zoom-in-95 duration-300">
-        <div className={`py-8 px-6 sm:px-10 rounded-3xl border transition-all ${
+        <div className={`py-8 px-6 sm:px-10 rounded-2xl transition-shadow ${
           isRestaurantTheme 
-            ? 'backdrop-blur-2xl bg-white/95 dark:bg-slate-900/90 shadow-2xl shadow-black/50 border-white/40 dark:border-slate-800' 
-            : 'bg-white dark:bg-slate-800/95 shadow-xl shadow-slate-200/50 dark:shadow-none border-slate-100 dark:border-slate-700/60'
+            ? 'backdrop-blur-2xl bg-white/95 dark:bg-slate-900/90 shadow-2xl shadow-black/50 border border-white/40 dark:border-slate-800' 
+            : 'ui-card'
         }`}>
           
           {error && (
@@ -349,9 +504,9 @@ export default function AdminLogin() {
           <form className="space-y-5" onSubmit={handleLogin}>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                Adresă de Email
+                {L.emailLabel}
               </label>
-              <div className="relative rounded-2xl shadow-xs">
+              <div className="relative rounded-full shadow-xs">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <Mail size={18} />
                 </div>
@@ -364,11 +519,11 @@ export default function AdminLogin() {
                   onChange={(e) => setEmail(e.target.value)}
                   onBlur={handleEmailBlur}
                   autoComplete="username email"
-                  className="block w-full pl-10 pr-4 h-11 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none text-sm transition-all shadow-xs"
+                  className="block w-full pl-10 pr-4 h-11 border border-slate-200 dark:border-slate-700 rounded-full focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none text-base sm:text-sm transition-shadow shadow-xs"
                   style={{
                     '--tw-ring-color': brandColor
                   }}
-                  placeholder="email@domeniu.ro"
+                  placeholder={L.emailPlaceholder}
                 />
                 {isFetchingBranding && (
                   <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
@@ -380,9 +535,9 @@ export default function AdminLogin() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                Parolă
+                {L.passwordLabel}
               </label>
-              <div className="relative rounded-2xl shadow-xs">
+              <div className="relative rounded-full shadow-xs">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <KeyRound size={18} />
                 </div>
@@ -394,7 +549,7 @@ export default function AdminLogin() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  className="block w-full pl-10 pr-10 h-11 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none text-sm transition-all shadow-xs"
+                  className="block w-full pl-10 pr-10 h-11 border border-slate-200 dark:border-slate-700 rounded-full focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none text-base sm:text-sm transition-shadow shadow-xs"
                   style={{
                     '--tw-ring-color': brandColor
                   }}
@@ -403,6 +558,7 @@ export default function AdminLogin() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? L.hidePass : L.showPass}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -418,7 +574,7 @@ export default function AdminLogin() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary-600 focus:ring-primary-500 cursor-pointer"
                 />
-                <span className="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-400">Ține-mă minte</span>
+                <span className="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-400">{L.rememberMe}</span>
               </label>
 
               <button
@@ -429,9 +585,9 @@ export default function AdminLogin() {
                   setForgotSuccess(false);
                   setForgotEmail(email || '');
                 }}
-                className="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:underline transition-all cursor-pointer"
+                className="text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Ai uitat parola?
+                {L.forgotPass}
               </button>
             </div>
 
@@ -439,52 +595,52 @@ export default function AdminLogin() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 h-11 rounded-full text-white text-sm font-bold shadow-md transition-all transform active:scale-98 cursor-pointer disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-2 h-11 rounded-full text-sm font-bold shadow-md transition-transform active:scale-98 cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                 style={{
-                  backgroundColor: isRestaurantTheme && isDarkBrand ? '#0f172a' : brandColor,
-                  border: isRestaurantTheme && isDarkBrand ? '1px solid rgba(255, 255, 255, 0.25)' : 'none',
-                  boxShadow: isRestaurantTheme && isDarkBrand ? '0 10px 25px -5px rgba(0, 0, 0, 0.5)' : `0 6px 16px -2px ${brandColor}40`
+                  background: isRestaurantTheme && isDarkBrand ? '#1C1C1E' : 'var(--tenant-accent-gradient)',
+                  color: isRestaurantTheme && isDarkBrand ? '#FFFFFF' : 'var(--tenant-accent-fg)',
+                  border: isRestaurantTheme && isDarkBrand ? '1px solid rgba(255, 255, 255, 0.25)' : '0.5px solid rgba(0, 0, 0, 0.08)',
+                  boxShadow: isRestaurantTheme && isDarkBrand ? '0 10px 25px -5px rgba(0, 0, 0, 0.5)' : '0 4px 14px -2px var(--tenant-accent-shadow)'
                 }}
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" />
-                    <span>Se conectează...</span>
+                    <Loader2 size={18} className="animate-spin shrink-0" />
+                    <span>{L.loggingIn}</span>
                   </>
                 ) : (
-                  <span>Intră în cont</span>
+                  <span>{L.loginBtn}</span>
                 )}
               </button>
             </div>
           </form>
 
-          {/* Notă GDPR & Securitate înainte de logare */}
           <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
             <button
               type="button"
               onClick={() => setShowGdprModal(true)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300 transition-colors py-1 px-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300 transition-colors py-1 px-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ShieldCheck size={13} className="text-emerald-500" />
-              <span>Politica de Confidențialitate & GDPR</span>
+              <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
+              <span>{L.gdprBtn}</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Modal: Ai uitat parola? */}
       {showForgotModal && (
         <div 
-          className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none animate-in fade-in duration-200"
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-4 select-none animate-in fade-in duration-200 overscroll-contain"
           onClick={() => setShowForgotModal(false)}
         >
           <div 
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl relative"
+            className="ui-sheet text-slate-900 dark:text-white w-full max-w-md rounded-2xl p-6 sm:p-8 relative overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             <button 
               type="button"
               onClick={() => setShowForgotModal(false)}
+              aria-label={L.close}
               className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <X size={18} />
@@ -495,36 +651,36 @@ export default function AdminLogin() {
                 <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-inner">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3 className="text-2xl font-black mb-2">Verifică Emailul!</h3>
+                <h3 className="text-2xl font-black mb-2">{L.checkEmailTitle}</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                  Dacă adresa <strong className="text-slate-900 dark:text-white">{forgotEmail}</strong> este înregistrată, ai primit un email cu linkul de resetare.
+                  {L.checkEmailPre}<strong className="text-slate-900 dark:text-white">{forgotEmail}</strong>{L.checkEmailPost}
                   <br /><br />
-                  <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1">
+                  <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                     <Clock size={13} className="shrink-0" />
-                    <span>Linkul este valabil timp de 30 de minute.</span>
+                    <span>{L.linkValid30}</span>
                   </span>
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowForgotModal(false)}
-                  className="w-full h-11 rounded-full text-white text-sm font-bold shadow-sm transition-all cursor-pointer"
+                  className="w-full h-11 rounded-full text-white text-sm font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   style={{
                     backgroundColor: isRestaurantTheme && isDarkBrand ? '#0f172a' : brandColor,
                     border: isRestaurantTheme && isDarkBrand ? '1px solid rgba(255, 255, 255, 0.25)' : 'none'
                   }}
                 >
-                  Am înțeles, închide
+                  {L.understoodClose}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleForgotPassword}>
                 <div className="text-center mb-6">
-                  <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/50 border border-primary-100 dark:border-primary-900 text-primary-600 dark:text-primary-400 flex items-center justify-center mx-auto mb-3">
+                  <div className="ui-accent-badge w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3">
                     <KeyRound size={22} />
                   </div>
-                  <h3 className="text-2xl font-black tracking-tight">Ai uitat parola?</h3>
+                  <h3 className="text-2xl font-black tracking-tight">{L.forgotModalTitle}</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Introdu adresa de email a contului tău de administrator și îți vom trimite un link securizat pentru resetare.
+                    {L.forgotModalDesc}
                   </p>
                 </div>
 
@@ -537,9 +693,9 @@ export default function AdminLogin() {
 
                 <div className="mb-6">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                    Adresă de Email
+                    {L.emailLabel}
                   </label>
-                  <div className="relative rounded-2xl shadow-sm">
+                  <div className="relative rounded-full shadow-sm">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                       <Mail size={18} />
                     </div>
@@ -548,8 +704,8 @@ export default function AdminLogin() {
                       required
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="email@domeniu.ro"
-                      className="block w-full pl-10 pr-4 h-11 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-sm transition-all"
+                      placeholder={L.emailPlaceholder}
+                      className="block w-full pl-10 pr-4 h-11 border border-slate-200 dark:border-slate-700 rounded-full focus:ring-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-base sm:text-sm transition-shadow"
                       style={{
                         '--tw-ring-color': brandColor
                       }}
@@ -561,7 +717,7 @@ export default function AdminLogin() {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="w-full flex items-center justify-center gap-2 h-11 rounded-full text-white text-sm font-bold shadow-md transition-all disabled:opacity-60 cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 h-11 rounded-full text-white text-sm font-bold shadow-md transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
                     style={{
                       backgroundColor: isRestaurantTheme && isDarkBrand ? '#0f172a' : brandColor,
                       border: isRestaurantTheme && isDarkBrand ? '1px solid rgba(255, 255, 255, 0.25)' : 'none'
@@ -569,13 +725,13 @@ export default function AdminLogin() {
                   >
                     {forgotLoading ? (
                       <>
-                        <Loader2 size={16} className="animate-spin" />
-                        <span>Se trimite...</span>
+                        <Loader2 size={16} className="animate-spin shrink-0" />
+                        <span>{L.sending}</span>
                       </>
                     ) : (
                       <>
-                        <Send size={16} />
-                        <span>Trimite Link de Resetare</span>
+                        <Send size={16} className="shrink-0" />
+                        <span>{L.sendResetBtn}</span>
                       </>
                     )}
                   </button>
@@ -583,9 +739,9 @@ export default function AdminLogin() {
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="w-full h-10 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                    className="w-full h-10 rounded-full text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Anulează
+                    {L.cancel}
                   </button>
                 </div>
               </form>
@@ -594,95 +750,89 @@ export default function AdminLogin() {
         </div>
       )}
 
-      {/* Modal Notă GDPR & Confidențialitate Administratori */}
       {showGdprModal && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm select-none animate-in fade-in duration-200 text-left"
+          className="ui-sheet-backdrop z-50 flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-200 text-left overscroll-contain"
           onClick={() => setShowGdprModal(false)}
         >
           <div 
-            className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200"
+            className="ui-sheet rounded-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 overscroll-contain"
             onClick={e => e.stopPropagation()}
           >
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/60 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="ui-accent-badge w-8 h-8 rounded-full flex items-center justify-center shrink-0">
                   <ShieldCheck size={16} />
                 </div>
-                <div>
-                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                    Politica de Confidențialitate (GDPR)
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                    {L.gdprTitle}
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Regulamentul (UE) 2016/679 &bull; Acces Administrator
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {L.gdprSub}
                   </p>
                 </div>
               </div>
               <button 
                 type="button"
                 onClick={() => setShowGdprModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label={L.close}
+                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X size={15} />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto text-xs text-slate-600 dark:text-slate-300 space-y-3.5 leading-relaxed">
+            <div className="p-5 overflow-y-auto overscroll-contain text-xs text-slate-600 dark:text-slate-300 space-y-3.5 leading-relaxed">
               <div className="p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 rounded-2xl text-slate-800 dark:text-slate-200 text-xs">
                 <div className="font-bold flex items-center gap-1.5 mb-1 text-slate-900 dark:text-white text-[11px] uppercase tracking-wider">
-                  <Lock size={12} className="text-blue-500" />
-                  <span>Securitate & Criptare Date</span>
+                  <Lock size={12} className="ui-accent-text shrink-0" />
+                  <span>{L.gdprSecTitle}</span>
                 </div>
-                Platforma QR Pontaj aplică protocoale criptate TLS/HTTPS, hashing bcrypt și izolare strictă a datelor pe chiriași (multi-tenant).
+                {L.gdprSecText}
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 dark:text-white text-[11px] uppercase tracking-wider mb-1">
-                  1. Datele contului de administrator
+                  {L.gdprH1}
                 </h4>
-                <p>
-                  Adresa de email, acreditările de autentificare, rolul alocat, adresa IP de conectare și jurnalele de audit administrative.
-                </p>
+                <p>{L.gdprP1}</p>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 dark:text-white text-[11px] uppercase tracking-wider mb-1">
-                  2. Scopul și temeiul juridic
+                  {L.gdprH2}
                 </h4>
-                <p>
-                  Executarea serviciilor contractuale (Art. 6 alin. 1 lit. b), securitatea sistemului (Art. 6 alin. 1 lit. f - interes legitim) și respectarea obligațiilor legale privind evidența timpului de muncă (CJUE C-55/18 & SPF Emploi).
-                </p>
+                <p>{L.gdprP2}</p>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 dark:text-white text-[11px] uppercase tracking-wider mb-1">
-                  3. Confidențialitatea datelor angajaților
+                  {L.gdprH3}
                 </h4>
-                <p>
-                  În calitate de administrator, aveți obligația de a asigura confidențialitatea datelor de pontaj și a registrelor de prezență generate, utilizându-le strict în scopuri legitime de HR și control social.
-                </p>
+                <p>{L.gdprP3}</p>
               </div>
 
               <div>
                 <h4 className="font-bold text-slate-900 dark:text-white text-[11px] uppercase tracking-wider mb-1">
-                  4. Drepturile dumneavoastră conform RGPD
+                  {L.gdprH4}
                 </h4>
                 <p>
-                  Beneficiați de dreptul de acces, rectificare, restricționare și dreptul de a sesiza <strong>APD / GBA</strong> (www.autoriteprotectiondonnees.be).
+                  {L.gdprP4a}<strong>{L.gdprP4b}</strong>{L.gdprP4c}
                 </p>
               </div>
             </div>
 
             <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
               <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-                QR Time &bull; Sistem securizat
+                {L.gdprFooter}
               </span>
               <button
                 type="button"
                 onClick={() => setShowGdprModal(false)}
-                className="px-5 h-8 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs transition-colors shadow-xs cursor-pointer shrink-0"
+                className="px-5 h-8 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs transition-colors shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
               >
-                Am înțeles
+                {L.understood}
               </button>
             </div>
           </div>

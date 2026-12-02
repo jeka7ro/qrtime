@@ -27,29 +27,29 @@ router.post('/', async (req, res) => {
     }
 
     if (!qrTenantId || !employeeId) {
-      return res.status(400).json({ error: 'Cod QR invalid sau nerecunoscut.' });
+      return res.status(400).json({ error: 'Code QR invalide ou non reconnu.' });
     }
 
     if (qrTenantId !== parseInt(tenantId, 10)) {
-      return res.status(403).json({ error: 'Codul QR nu aparține acestei companii.' });
+      return res.status(403).json({ error: 'Ce code QR n’appartient pas à cette entreprise.' });
     }
 
-    // Găsim angajatul
+    // Recherche de l'employé
     const empResult = await pool.query(
       'SELECT id, first_name, last_name, avatar_path, job_title, birth_date, is_archived FROM qrp_employees WHERE id = $1 AND tenant_id = $2',
       [employeeId, tenantId]
     );
 
     if (empResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Angajatul nu a fost găsit.' });
+      return res.status(404).json({ error: 'Employé introuvable.' });
     }
     const employee = empResult.rows[0];
 
     if (employee.is_archived) {
-      return res.status(403).json({ error: 'Contul acestui angajat a fost arhivat și nu poate efectua pontajul.' });
+      return res.status(403).json({ error: 'Le compte de cet employé est archivé et ne peut pas effectuer de pointage.' });
     }
 
-    // Verificăm dacă este ziua de naștere a angajatului
+    // Anniversaire de l'employé
     let isBirthday = false;
     if (employee.birth_date) {
       const bDate = new Date(employee.birth_date);
@@ -60,7 +60,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Rezolvăm location_id din kiosk
+    // Résolution location_id depuis le kiosk
     let location_id = null;
     let showPhoto = true;
     if (kiosk_id) {
@@ -71,7 +71,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Găsim ultimul pontaj + verificăm cooldown anti-dublu-scan
+    // Dernier pointage + cooldown anti-double-scan
     const lastScanRes = await pool.query(
       `SELECT action_type, created_at
        FROM qrp_timesheets 
@@ -80,7 +80,6 @@ router.post('/', async (req, res) => {
       [employeeId]
     );
 
-    // Protecție: dacă ultimul scan a fost în ultimele 60 secunde, refuză
     if (lastScanRes.rows.length > 0) {
       const lastScanTime = new Date(lastScanRes.rows[0].created_at);
       const secondsSinceLastScan = (Date.now() - lastScanTime.getTime()) / 1000;
@@ -94,8 +93,8 @@ router.post('/', async (req, res) => {
           type: lastAction,
           timestamp: lastScanRes.rows[0].created_at,
           message: wasEntry 
-            ? `Ești deja pontat la INTRARE. Așteaptă ${Math.ceil(60 - secondsSinceLastScan)} secunde.`
-            : `Ești deja pontat la IEȘIRE. Așteaptă ${Math.ceil(60 - secondsSinceLastScan)} secunde.`,
+            ? `Vous êtes déjà pointé à l’ENTRÉE. Veuillez patienter ${Math.ceil(60 - secondsSinceLastScan)} secondes.`
+            : `Vous êtes déjà pointé à la SORTIE. Veuillez patienter ${Math.ceil(60 - secondsSinceLastScan)} secondes.`,
           employee: {
             first_name: employee.first_name,
             last_name: employee.last_name,
@@ -108,13 +107,11 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Normalizăm: IN/INTRARE = intrat, OUT/IESIRE = ieșit
     let nextAction = 'IN';
     if (lastScanRes.rows.length > 0) {
       const lastAction = lastScanRes.rows[0].action_type;
       const lastScanTime = new Date(lastScanRes.rows[0].created_at);
       const secondsSinceLastScan = (Date.now() - lastScanTime.getTime()) / 1000;
-      // Daca a fost IN si a trecut mai putin de 14 ore, este IESIRE. Daca a trecut >14 ore, e tura noua (INTRARE).
       if ((lastAction === 'IN' || lastAction === 'INTRARE') && secondsSinceLastScan <= (14 * 3600)) {
         nextAction = 'OUT';
       } else {
@@ -122,16 +119,14 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Salvăm pontajul cu location_id corect (nu kiosk_id)
     const insertRes = await pool.query(
       'INSERT INTO qrp_timesheets (tenant_id, employee_id, action_type, site_id) VALUES ($1, $2, $3, $4) RETURNING *',
       [tenantId, employeeId, nextAction, location_id]
     );
 
-    // Salvare în istoric
     await pool.query(
       'INSERT INTO qrp_employee_history (employee_id, change_type, new_value) VALUES ($1, $2, $3)',
-      [employeeId, 'pontaj', `Pontaj ${nextAction === 'IN' ? 'INTRARE' : 'IEȘIRE'} via QR hardware. Kiosk ID: ${kiosk_id}`]
+      [employeeId, 'pontaj', `Pointage ${nextAction === 'IN' ? 'ENTRÉE' : 'SORTIE'} via lecteur QR matériel. Kiosk ID: ${kiosk_id}`]
     );
 
     const successPayload = {
@@ -143,7 +138,7 @@ router.post('/', async (req, res) => {
         first_name: employee.first_name,
         last_name: employee.last_name,
         avatar_path: showPhoto ? employee.avatar_path : null,
-        job_title: employee.job_title || 'Angajat',
+        job_title: employee.job_title || 'Employé',
         is_birthday: isBirthday
       }
     };
@@ -151,8 +146,8 @@ router.post('/', async (req, res) => {
     res.json(successPayload);
 
   } catch (err) {
-    console.error('Eroare hardware scan:', err);
-    res.status(500).json({ error: 'Eroare internă a serverului.' });
+    console.error('Erreur hardware scan:', err);
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 
@@ -165,20 +160,18 @@ router.post('/history', async (req, res) => {
 
   try {
     if (!kiosk_id) {
-      return res.status(400).json({ error: 'Kiosk ID lipsă.' });
+      return res.status(400).json({ error: 'Identifiant Kiosk manquant.' });
     }
 
-    // Găsim kioskul
     const kioskRes = await pool.query('SELECT kiosk_pin, location_id FROM qrp_kiosks WHERE id = $1 AND tenant_id = $2', [kiosk_id, tenantId]);
     if (kioskRes.rows.length === 0) {
-      return res.status(404).json({ error: 'Kiosk invalid.' });
+      return res.status(404).json({ error: 'Kiosk invalide.' });
     }
 
     const kiosk = kioskRes.rows[0];
 
-    // Verificare obligatorie PIN (minim 4 cifre, fără bypass)
     if (!pin_code || typeof pin_code !== 'string' || pin_code.trim().length !== 4) {
-      return res.status(403).json({ error: 'Introduceți codul PIN de 4 cifre.' });
+      return res.status(403).json({ error: 'Veuillez saisir un code PIN à 4 chiffres.' });
     }
 
     const cleanPin = pin_code.trim();
@@ -186,14 +179,9 @@ router.post('/history', async (req, res) => {
     const isMatch = kioskPin ? (cleanPin === kioskPin) : (cleanPin === '1234');
 
     if (!isMatch) {
-      return res.status(403).json({ error: 'PIN incorect.' });
+      return res.status(403).json({ error: 'Code PIN incorrect.' });
     }
 
-    // Aducem pontajele de azi de la locația kioskului
-    // Wait, do we want all scans from this tenant? Or from this location?
-    // Let's bring all scans for today from this tenant, but maybe only those at this location?
-    // Let's just fetch all scans from today for this location, or all scans if kiosk has no location.
-    
     let query = `
       SELECT t.id, t.action_type, t.created_at, e.first_name, e.last_name, e.avatar_path
       FROM qrp_timesheets t
@@ -214,8 +202,8 @@ router.post('/history', async (req, res) => {
     res.json(historyRes.rows);
 
   } catch (err) {
-    console.error('Eroare history scan:', err);
-    res.status(500).json({ error: 'Eroare internă a serverului.' });
+    console.error('Erreur history scan:', err);
+    res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 });
 module.exports = router;

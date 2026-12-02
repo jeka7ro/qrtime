@@ -1,7 +1,61 @@
 import React, { useState } from 'react';
-import { ScanFace, AlertTriangle, ShieldCheck, ShieldAlert, Fingerprint } from 'lucide-react';
+import { ScanFace, ShieldCheck, ShieldAlert, Fingerprint } from 'lucide-react';
+import { useTranslation } from '../../../utils/i18n.jsx';
+
+const FACE_COPY = {
+  fr: {
+    title: 'Reconnaissance faciale (Anti-fraude)',
+    subtitle: 'Le système utilise l’IA pour empêcher le pointage frauduleux en comparant le visage au Kiosk avec la photo du salarié.',
+    settingsTitle: 'Paramètres de rigueur IA',
+    lowTitle: 'Tolérant',
+    lowDesc: 'Accepte de légères variations (lunettes, barbe, masque). Seuls les visages nettement différents sont rejetés.',
+    medTitle: 'Équilibré (Recommandé)',
+    medDesc: 'Haute précision. Rejette les pointages si la structure du visage ne correspond pas à la photo RH.',
+    highTitle: 'Maximum (Strict)',
+    highDesc: 'Exige des conditions d’éclairage optimales. Rejette immédiatement toute imperfection ou obstruction.',
+    saving: 'Enregistrement...',
+    saveBtn: 'Enregistrer les paramètres IA',
+    incidentsTitle: 'Incidents de fraude bloqués (24 h)',
+    noIncidentTitle: 'Aucun incident détecté',
+    noIncidentDesc: 'Aucune tentative de fraude au pointage (scan pour un collègue) n’a été enregistrée récemment.'
+  },
+  nl: {
+    title: 'Gezichtsherkenning (Anti-fraude)',
+    subtitle: 'Het systeem gebruikt AI om fraude te blokkeren door het gezicht aan de kiosk te vergelijken met de HR-foto van de medewerker.',
+    settingsTitle: 'AI-striktheidsinstellingen',
+    lowTitle: 'Ontspannen',
+    lowDesc: 'Accepteert grote variaties (bril, masker). Alleen duidelijk andere gezichten worden geweigerd.',
+    medTitle: 'Gebalanceerd (Aanbevolen)',
+    medDesc: 'Hoge nauwkeurigheid. Weigert registraties als het gezicht niet overeenkomt met de HR-profielfoto.',
+    highTitle: 'Maximaal (Strikt)',
+    highDesc: 'Vereist optimale verlichting. Weigert direct elke afwijking of gezichtsbedekking.',
+    saving: 'Opslaan...',
+    saveBtn: 'AI-instellingen opslaan',
+    incidentsTitle: 'Geblokkeerde fraude-incidenten (24 uur)',
+    noIncidentTitle: 'Geen incident gedetecteerd',
+    noIncidentDesc: 'Er zijn recent geen pogingen tot frauduleus inklokken (buddypunching) gedetecteerd.'
+  },
+  en: {
+    title: 'Facial Recognition (Anti-Fraud)',
+    subtitle: 'AI compares the live kiosk face capture with the employee HR photo to block proxy clock-ins.',
+    settingsTitle: 'AI Strictness Settings',
+    lowTitle: 'Relaxed',
+    lowDesc: 'Tolerates wider variations (glasses, masks). Only clearly different faces are rejected.',
+    medTitle: 'Balanced (Recommended)',
+    medDesc: 'High precision. Rejects clock-ins if facial structure does not match the employee profile photo.',
+    highTitle: 'Maximum (Strict)',
+    highDesc: 'Requires optimal lighting conditions. Immediately rejects any partial obstruction or mismatch.',
+    saving: 'Saving...',
+    saveBtn: 'Save AI Settings',
+    incidentsTitle: 'Blocked Fraud Incidents (Last 24h)',
+    noIncidentTitle: 'No incidents detected',
+    noIncidentDesc: 'No attendance fraud attempts (buddy punching) have been recorded recently.'
+  }
+};
 
 export default function FaceRecognitionModule({ tenant, themeColor }) {
+  const { language } = useTranslation();
+  const c = FACE_COPY[language] || FACE_COPY.fr;
   const [strictness, setStrictness] = useState('medium');
   const [saving, setSaving] = useState(false);
 
@@ -12,78 +66,65 @@ export default function FaceRecognitionModule({ tenant, themeColor }) {
 
   return (
     <div className="space-y-6 w-full">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 p-6 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ScanFace className="text-slate-400" size={24} />
-            Recunoaștere Facială (Anti-Fraudă)
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Sistemul folosește AI pentru a bloca pontajele false prin compararea feței de la chioșc cu poza angajatului.</p>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 p-6">
-          <h3 className="font-bold text-slate-800 dark:text-white mb-6">Setări Strictețe AI</h3>
-          
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 p-6">
+          <h3 className="font-bold text-slate-800 dark:text-white mb-6">{c.settingsTitle}</h3>
+
           <div className="space-y-4">
-            <div 
+            <div
               onClick={() => setStrictness('low')}
-              className={`p-4 rounded-lg border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'low' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
-              style={strictness === 'low' ? { borderColor: themeColor } : {}}
+              className={`p-4 rounded-2xl border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'low' ? 'border-[var(--tenant-accent)] bg-[var(--tenant-accent-soft)]' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
             >
-              <ShieldCheck size={24} className={strictness === 'low' ? '' : 'text-slate-400'} style={strictness === 'low' ? { color: themeColor } : {}} />
-              <div>
-                <div className="font-bold text-slate-800 dark:text-white">Relaxat</div>
-                <div className="text-sm text-slate-500 mt-1">Acceptă variații mari (ochelari, mască). Doar fețele clar diferite sunt respinse.</div>
+              <ShieldCheck size={24} className={strictness === 'low' ? 'ui-accent-text' : 'text-slate-400'} />
+              <div className="min-w-0">
+                <div className="font-bold text-slate-800 dark:text-white">{c.lowTitle}</div>
+                <div className="text-sm text-slate-500 mt-1">{c.lowDesc}</div>
               </div>
             </div>
 
-            <div 
+            <div
               onClick={() => setStrictness('medium')}
-              className={`p-4 rounded-lg border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'medium' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
-              style={strictness === 'medium' ? { borderColor: themeColor } : {}}
+              className={`p-4 rounded-2xl border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'medium' ? 'border-[var(--tenant-accent)] bg-[var(--tenant-accent-soft)]' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
             >
-              <Fingerprint size={24} className={strictness === 'medium' ? '' : 'text-slate-400'} style={strictness === 'medium' ? { color: themeColor } : {}} />
-              <div>
-                <div className="font-bold text-slate-800 dark:text-white">Echilibrat (Recomandat)</div>
-                <div className="text-sm text-slate-500 mt-1">Precizie ridicată. Respinge pontajele dacă nu se confirmă structura feței cu poza din HR.</div>
+              <Fingerprint size={24} className={strictness === 'medium' ? 'ui-accent-text' : 'text-slate-400'} />
+              <div className="min-w-0">
+                <div className="font-bold text-slate-800 dark:text-white">{c.medTitle}</div>
+                <div className="text-sm text-slate-500 mt-1">{c.medDesc}</div>
               </div>
             </div>
 
-            <div 
+            <div
               onClick={() => setStrictness('high')}
-              className={`p-4 rounded-lg border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'high' ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
+              className={`p-4 rounded-2xl border-2 cursor-pointer transition-colors flex gap-4 ${strictness === 'high' ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'}`}
             >
               <ShieldAlert size={24} className={strictness === 'high' ? 'text-red-500' : 'text-slate-400'} />
-              <div>
-                <div className="font-bold text-slate-800 dark:text-white">Maxim (Strict)</div>
-                <div className="text-sm text-slate-500 mt-1">Cere condiții optime de lumină. Respinge imediat orice imperfecțiune sau acoperire a feței.</div>
+              <div className="min-w-0">
+                <div className="font-bold text-slate-800 dark:text-white">{c.highTitle}</div>
+                <div className="text-sm text-slate-500 mt-1">{c.highDesc}</div>
               </div>
             </div>
           </div>
 
-          <button 
+          <button
             onClick={saveSettings}
             disabled={saving}
-            className="w-full mt-6 h-10 px-5 text-sm flex items-center justify-center text-white rounded-full font-bold transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ backgroundColor: themeColor }}
+            className="ui-btn-primary w-full mt-6 h-10 px-5 text-sm flex items-center justify-center font-bold disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {saving ? 'Se salvează...' : 'Salvează Setările AI'}
+            {saving ? c.saving : c.saveBtn}
           </button>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-            <h3 className="font-bold text-slate-800 dark:text-white">Incidente de Fraudă Reținute (Ultimele 24h)</h3>
+            <h3 className="font-bold text-slate-800 dark:text-white">{c.incidentsTitle}</h3>
           </div>
           <div className="p-8 text-center flex flex-col items-center justify-center h-[350px]">
             <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-4">
               <ShieldCheck size={32} className="text-green-600 dark:text-green-400" />
             </div>
-            <h4 className="font-bold text-lg text-slate-800 dark:text-white">Niciun incident detectat</h4>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[250px]">
-              Nu s-au înregistrat încercări de fraudare a pontajului (scanare cod QR alt coleg) în ultima perioadă.
+            <h4 className="font-bold text-lg text-slate-800 dark:text-white">{c.noIncidentTitle}</h4>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-[260px]">
+              {c.noIncidentDesc}
             </p>
           </div>
         </div>

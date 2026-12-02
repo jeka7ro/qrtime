@@ -155,7 +155,7 @@ async function getTenantsReport() {
 
     msg += `<b>ULTIMELE COMPANII INSCRISE:</b>\n`;
     latestRes.rows.forEach((t, idx) => {
-      const dt = new Date(t.created_at).toLocaleDateString('ro-RO');
+      const dt = new Date(t.created_at).toLocaleDateString('fr-BE');
       msg += `${idx + 1}. <b>${escapeHtml(t.name)}</b> [${t.subscription_status}]\n`;
       msg += `   Contact: ${escapeHtml(t.contact_name || '-')} | Tel: ${escapeHtml(t.contact_phone || '-')} (${dt})\n`;
     });
@@ -369,7 +369,7 @@ async function searchCompany(queryTerm) {
       msg += `   Subdomeniu: <code>${escapeHtml(t.subdomain)}</code>.${baseDom}\n`;
       msg += `   Link panou: https://${escapeHtml(t.subdomain)}.${baseDom}/admin/login\n`;
       if (t.subscription_status === 'DEMO' && t.demo_expires_at) {
-        msg += `   Demo expira la: ${new Date(t.demo_expires_at).toLocaleDateString('ro-RO')}\n`;
+        msg += `   Demo expire le : ${new Date(t.demo_expires_at).toLocaleDateString('fr-BE')}\n`;
       }
       msg += `\n`;
     });

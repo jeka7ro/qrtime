@@ -20,11 +20,11 @@ async function performBackup() {
   console.log(`[BACKUP] Incepere backup la ${new Date().toISOString()}...`);
 
   try {
-    // 1. Obținem toate tabelele din schema publică
+    // 1. Obținem doar tabelele QR Time din schema izolată qrtime
     const tablesRes = await db.query(`
       SELECT table_name 
       FROM information_schema.tables 
-      WHERE table_schema = 'public' 
+      WHERE table_schema = 'qrtime' 
         AND table_type = 'BASE TABLE'
       ORDER BY table_name;
     `);
