@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../../utils/apiUrl';
 import { 
   Activity, 
   Search, 
@@ -90,10 +91,6 @@ export default function TenantLogsModule({ tenant, themeColor = '#18181B' }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isManualModalOpen]);
-
-  const getApiUrl = () => {
-    return import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-  };
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import {
   Building2,
   Download,
@@ -268,7 +269,7 @@ export default function AccountantPortal() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+  const baseUrl = getApiUrl();
 
   useEffect(() => {
     applyTenantTheme('#18181B');

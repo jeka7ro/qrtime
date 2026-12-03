@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../../../utils/apiUrl';
 import { useLocation } from 'react-router-dom';
 import {
   Calendar, Clock, Users, Plus, ChevronLeft, ChevronRight, Trash2,
@@ -393,7 +394,7 @@ export default function ShiftsModule({ tenant, themeColor }) {
       const startStr = toYMD(fetchStart);
       const endStr = toYMD(fetchEnd);
 
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const [empRes, shiftsRes, leavesRes, timesheetsRes] = await Promise.all([
         fetch(`${baseUrl}/api/tenants/${tenant.id}/employees`),
         fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts?start_date=${startStr}&end_date=${endStr}`),
@@ -469,7 +470,7 @@ export default function ShiftsModule({ tenant, themeColor }) {
   const confirmDeleteShift = async () => {
     if (!shiftToDelete) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/shifts/${shiftToDelete}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/shifts/${shiftToDelete}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -525,7 +526,7 @@ export default function ShiftsModule({ tenant, themeColor }) {
   const getAvatarSrc = (avatarPath) => {
     if (!avatarPath || avatarPath.includes('default-avatar')) return null;
     if (avatarPath.startsWith('http')) return avatarPath;
-    const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+    const baseUrl = getApiUrl();
     return `${baseUrl.replace(/\/$/, '')}/${avatarPath.replace(/^\//, '')}`;
   };
 

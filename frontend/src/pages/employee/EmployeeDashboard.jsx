@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, CalendarDays, Clock, MapPin, ChevronLeft, ChevronRight, Loader2, QrCode, User, Phone, Mail, MapPinned, Briefcase, Hash, Calendar, FileText, Send, CheckCircle2, XCircle, Clock3, Edit3, X, ShieldCheck, Globe } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -381,7 +382,7 @@ export default function EmployeeDashboard() {
 
   const fetchLeaves = async (token) => {
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const res = await fetch(`${baseUrl}/api/employee/leaves?_t=${Date.now()}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -475,7 +476,7 @@ export default function EmployeeDashboard() {
       const startStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
       const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
 
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const [res, workedRes] = await Promise.all([
         fetch(`${baseUrl}/api/employee/shifts?start_date=${startStr}&end_date=${endStr}&_t=${Date.now()}`, {
           headers: {
@@ -521,7 +522,7 @@ export default function EmployeeDashboard() {
     try {
       const token = localStorage.getItem('employee_token');
       if (token) {
-        const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+        const baseUrl = getApiUrl();
         await fetch(`${baseUrl}/api/employee/logout`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` }
@@ -642,7 +643,7 @@ export default function EmployeeDashboard() {
           <div className="relative flex flex-col items-start gap-0.5 max-w-[140px]">
             {employee.tenant_logo ? (
               <img
-                src={(employee.tenant_logo?.startsWith('http') ? employee.tenant_logo : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.tenant_logo}`)}
+                src={(employee.tenant_logo?.startsWith('http') ? employee.tenant_logo : `${getApiUrl()}${employee.tenant_logo}`)}
                 alt="Logo"
                 className="h-8 max-w-[100px] object-contain drop-shadow-md"
               />
@@ -657,7 +658,7 @@ export default function EmployeeDashboard() {
           <div className="relative flex flex-col items-center gap-3 mt-4">
             {employee.avatar_path && !employee.avatar_path.includes('default-avatar') && !avatarError ? (
               <img
-                src={(employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.avatar_path}`)}
+                src={(employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${getApiUrl()}${employee.avatar_path}`)}
                 alt="Avatar"
                 className="w-20 h-20 rounded-2xl border-3 border-white/30 object-cover shadow-xl"
                 onError={() => setAvatarError(true)}
@@ -930,7 +931,7 @@ export default function EmployeeDashboard() {
                               setSelectedShift({ ...shift, dayName, dayNum, monthName, isWorkedQR });
                               if (!shift.seen_at) {
                                 try {
-                                  const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+                                  const baseUrl = getApiUrl();
                                   await fetch(`${baseUrl}/api/employee/shifts/${shift.id}/seen`, {
                                     method: 'PUT',
                                     headers: { 'Authorization': `Bearer ${localStorage.getItem('employee_token')}` }
@@ -1004,7 +1005,7 @@ export default function EmployeeDashboard() {
                     imageSettings={
                       employee.tenant_logo
                         ? {
-                            src: (employee.tenant_logo?.startsWith('http') ? employee.tenant_logo : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.tenant_logo}`),
+                            src: (employee.tenant_logo?.startsWith('http') ? employee.tenant_logo : `${getApiUrl()}${employee.tenant_logo}`),
                             height: 48,
                             width: 48,
                             excavate: true,
@@ -1018,7 +1019,7 @@ export default function EmployeeDashboard() {
                       style={{ backgroundColor: tc && tc !== '#ffffff' && tc !== '#000000' ? tc : '#0f172a' }}
                     >
                       <img
-                        src={employee.tenant_logo.startsWith('http') ? employee.tenant_logo : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.tenant_logo}`}
+                        src={employee.tenant_logo.startsWith('http') ? employee.tenant_logo : `${getApiUrl()}${employee.tenant_logo}`}
                         alt="Logo"
                         className="w-full h-full object-contain filter drop-shadow-xs"
                       />
@@ -1044,7 +1045,7 @@ export default function EmployeeDashboard() {
               <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden w-full max-w-[320px]">
                 {employee.avatar_path && !employee.avatar_path.includes('default-avatar') && !avatarError ? (
                   <img
-                    src={(employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.avatar_path}`)}
+                    src={(employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${getApiUrl()}${employee.avatar_path}`)}
                     alt=""
                     className="w-full aspect-[3/4] object-cover"
                     onError={() => setAvatarError(true)}
@@ -1193,7 +1194,7 @@ export default function EmployeeDashboard() {
                       setLeaveSubmitting(true);
                       setLeaveSuccess(null);
                       try {
-                        const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+                        const baseUrl = getApiUrl();
                         const res = await fetch(`${baseUrl}/api/employee/leaves`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('employee_token')}` },
@@ -1279,7 +1280,7 @@ export default function EmployeeDashboard() {
           onClick={async () => {
             setActiveTab('leaves');
             try {
-              const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+              const baseUrl = getApiUrl();
               const res = await fetch(`${baseUrl}/api/employee/leaves`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('employee_token')}` } });
               if (res.ok) setLeaves(await res.json());
             } catch (e) {}
@@ -1437,7 +1438,7 @@ export default function EmployeeDashboard() {
                   setShiftChangeError(null);
                   setShiftChangeSuccess(null);
                   try {
-                    const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+                    const baseUrl = getApiUrl();
                     const res = await fetch(`${baseUrl}/api/employee/shift-change-request`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('employee_token')}` },

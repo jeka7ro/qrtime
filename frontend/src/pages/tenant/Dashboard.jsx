@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useNavigate, useLocation, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { 
   QrCode, Users, LogOut, Menu, X, Info, MapPin, Sun, Moon, CreditCard, 
@@ -12,7 +13,7 @@ import TenantSettingsModal from '../../components/TenantSettingsModal';
 const getAvatarUrl = (avatarPath, firstName, lastName) => {
   if (avatarPath && !avatarPath.includes('default-avatar')) {
     if (avatarPath.startsWith('http')) return avatarPath;
-    const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+    const baseUrl = getApiUrl();
     return `${baseUrl}${avatarPath}`;
   }
   return null;
@@ -116,7 +117,7 @@ export default function TenantDashboard() {
         return;
       }
 
-      let apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenant/dashboard/info`;
+      let apiUrl = `${getApiUrl()}/api/tenant/dashboard/info`;
       
       let res;
       try {
@@ -179,7 +180,7 @@ export default function TenantDashboard() {
     const fetchNotifs = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenant/dashboard/pending-notifications`, {
+        const res = await fetch(`${getApiUrl()}/api/tenant/dashboard/pending-notifications`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -198,7 +199,7 @@ export default function TenantDashboard() {
   
   useEffect(() => {
     if (!tenantInfo?.tenant?.id) return;
-    const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+    const baseUrl = getApiUrl();
     let evtSource = null;
     const scanTimeouts = new Set();
 

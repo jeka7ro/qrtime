@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Loader2, AlertCircle, Maximize, WifiOff, ScanLine, CheckCircle2, User, Lock, Delete, ShieldCheck, RefreshCw, X, Sparkles, XCircle } from 'lucide-react';
@@ -198,7 +199,7 @@ export default function KioskDisplay() {
 
     const fetchTenant = async () => {
       try {
-        const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + (window.location.hostname.includes('localhost') ? ':5001' : ''))}`;
+        const apiUrl = getApiUrl();
         const res = await fetch(`${apiUrl}/api/tenants/${tenantId}`);
         if (!res.ok) throw new Error(c.loadErr);
         const data = await res.json();
@@ -246,7 +247,7 @@ export default function KioskDisplay() {
     const getNetworkIp = async () => {
       if (window.location.hostname.includes('localhost') && !resolvedIp) {
         try {
-          const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+          const apiUrl = `${getApiUrl()}`;
           const res = await fetch(`${apiUrl}/api/system/ip`);
           if (res.ok) {
             const data = await res.json();
@@ -284,7 +285,7 @@ export default function KioskDisplay() {
       setQrPayload(payload);
 
       try {
-        const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+        const apiUrl = `${getApiUrl()}`;
         const kiosksRes = await fetch(`${apiUrl}/api/tenants/${tenantId}/kiosks`, { cache: 'no-store' });
         const dateHeader = kiosksRes.headers.get('date');
         if (dateHeader) {
@@ -361,7 +362,7 @@ export default function KioskDisplay() {
     const connectSSE = () => {
       if (disposed) return;
       closeSSE();
-      const apiUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const apiUrl = getApiUrl();
       eventSource = new EventSource(`${apiUrl}/api/scan/stream/${kioskId}`);
 
       eventSource.onmessage = (event) => {
@@ -428,7 +429,7 @@ export default function KioskDisplay() {
   useEffect(() => {
     const fetchKioskConfig = async () => {
       try {
-        const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+        const apiUrl = `${getApiUrl()}`;
         const res = await fetch(`${apiUrl}/api/tenants/${tenantId}/kiosks/${kioskId}/auth_kiosk`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -522,7 +523,7 @@ export default function KioskDisplay() {
 
   const processHardwareScan = async (payload) => {
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const res = await fetch(`${apiUrl}/api/tenants/${tenantId}/hardware-scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -552,7 +553,7 @@ export default function KioskDisplay() {
     setHistoryLoading(true);
     setHistoryError(null);
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const res = await fetch(`${apiUrl}/api/tenants/${tenantId}/hardware-scan/history`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -641,7 +642,7 @@ export default function KioskDisplay() {
   const logoFullUrl = tenant?.logo_url
     ? (tenant.logo_url.startsWith('http') || (tenant.logo_url.startsWith('/') && !tenant.logo_url.startsWith('/uploads'))
         ? tenant.logo_url
-        : `${(import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')).replace(/\/$/, '')}/${tenant.logo_url.replace(/^\//, '')}`)
+        : `${getApiUrl().replace(/\/$/, '')}/${tenant.logo_url.replace(/^\//, '')}`)
     : null;
 
   const qrLogoBadgeBg = kioskColors.logo_bg
@@ -1126,7 +1127,7 @@ export default function KioskDisplay() {
         const avatarSrc = scanSuccess.employee?.avatar_path && !scanSuccess.employee.avatar_path.includes('default-avatar') ? (
           scanSuccess.employee.avatar_path.startsWith('http')
             ? scanSuccess.employee.avatar_path
-            : `${(import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')).replace(/\/$/, '')}/${scanSuccess.employee.avatar_path.replace(/^\//, '')}`
+            : `${getApiUrl().replace(/\/$/, '')}/${scanSuccess.employee.avatar_path.replace(/^\//, '')}`
         ) : null;
 
         return (

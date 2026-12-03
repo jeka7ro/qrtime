@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, User, MapPin, Briefcase, Calendar, Clock, Banknote, Shield, History, Activity, Image as ImageIcon, Camera, FileText, Upload, Trash2, Download, Loader2, X, ArrowRight, Eye, CalendarDays, Hourglass, Printer, Copy, Check, Maximize2 } from 'lucide-react';
@@ -99,9 +100,9 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
     try {
       setLoading(true);
       const [empRes, histRes, docRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}`),
-        fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}/history`),
-        fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}/documents`)
+        fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}`),
+        fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}/history`),
+        fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}/documents`)
       ]);
       
       if (empRes.ok) {
@@ -131,7 +132,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
     formData.append('avatar', file);
 
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}/avatar`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}/avatar`, {
         method: 'POST',
         body: formData
       });
@@ -157,7 +158,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
     formData.append('file_name', file.name);
 
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}/documents`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}/documents`, {
         method: 'POST',
         body: formData
       });
@@ -200,7 +201,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
       formData.append('eval_performance', evalPerformance);
       formData.append('eval_reliability', evalReliability);
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}`, {
         method: 'PUT',
         body: formData
       });
@@ -227,7 +228,7 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
   const confirmDeleteDocument = async () => {
     if (!docToDelete) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${id}/documents/${docToDelete}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${id}/documents/${docToDelete}`, {
         method: 'DELETE'
       });
       if (res.ok) {
@@ -248,8 +249,8 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
     return <div className="p-8 text-center text-slate-500 dark:text-slate-400 font-medium">{t('employeeNotFound')}</div>;
   }
 
-  const avatarSrc = employee.avatar_path ? ( employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.avatar_path}` ) : null;
-  const idCardSrc = employee.id_card_path ? ( employee.id_card_path?.startsWith('http') ? employee.id_card_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employee.id_card_path}` ) : null;
+  const avatarSrc = employee.avatar_path ? ( employee.avatar_path?.startsWith('http') ? employee.avatar_path : `${getApiUrl()}${employee.avatar_path}` ) : null;
+  const idCardSrc = employee.id_card_path ? ( employee.id_card_path?.startsWith('http') ? employee.id_card_path : `${getApiUrl()}${employee.id_card_path}` ) : null;
 
   return (
     <div className="w-full space-y-6">
@@ -728,23 +729,23 @@ const EmployeeProfile = ({ tenant, themeColor, employeeId, onClose }) => {
                 <span className="px-3 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-lg">{lightboxIndex + 1} / {documents.length}</span>
                 <h3 className="font-bold text-slate-800 dark:text-white truncate max-w-xs md:max-w-md">{documents[lightboxIndex].file_name}</h3>
               </div>
-              <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} target="_blank" rel="noreferrer" className="ui-accent-badge flex items-center px-4 py-2 rounded-full text-sm font-bold transition-colors whitespace-nowrap shrink-0">
+              <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${getApiUrl()}${documents[lightboxIndex].file_path}` )} target="_blank" rel="noreferrer" className="ui-accent-badge flex items-center px-4 py-2 rounded-full text-sm font-bold transition-colors whitespace-nowrap shrink-0">
                 <Download size={16} className="mr-2" /> {t('downloadOriginal')}
               </a>
             </div>
             <div className="flex-1 bg-slate-200 dark:bg-slate-700 overflow-hidden flex justify-center items-center p-4">
                {documents[lightboxIndex].file_path.toLowerCase().endsWith('.pdf') ? (
-                 <object data={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} type="application/pdf" className="w-full h-full rounded-lg shadow-sm bg-white">
+                 <object data={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${getApiUrl()}${documents[lightboxIndex].file_path}` )} type="application/pdf" className="w-full h-full rounded-lg shadow-sm bg-white">
                     <div className="p-12 text-center text-slate-500 dark:text-slate-400 flex flex-col items-center justify-center h-full bg-white rounded-lg">
                       <FileText size={48} className="text-slate-300 mb-4" />
                       <p className="text-lg font-medium mb-4">{t('pdfPreviewNotSupported')}</p>
-                      <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} className="ui-btn-primary px-6 py-3 font-bold">
+                      <a href={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${getApiUrl()}${documents[lightboxIndex].file_path}` )} className="ui-btn-primary px-6 py-3 font-bold">
                         {t('downloadPdfToView')}
                       </a>
                     </div>
                  </object>
                ) : (
-                 <img src={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${documents[lightboxIndex].file_path}` )} alt="Document" className="max-w-full max-h-full object-contain rounded-lg shadow-sm" />
+                 <img src={( documents[lightboxIndex].file_path?.startsWith('http') ? documents[lightboxIndex].file_path : `${getApiUrl()}${documents[lightboxIndex].file_path}` )} alt="Document" className="max-w-full max-h-full object-contain rounded-lg shadow-sm" />
                )}
             </div>
           </div>

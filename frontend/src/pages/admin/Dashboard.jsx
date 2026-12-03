@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { 
   Building2, 
@@ -443,7 +444,7 @@ export default function AdminDashboard() {
 
       if (!token || token === 'null' || token === 'undefined' || !isSuper) {
         try {
-          const apiUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+          const apiUrl = getApiUrl();
           const res = await fetch(`${apiUrl}/api/auth/superadmin-session`);
           if (res.ok) {
             const data = await res.json();
@@ -1017,7 +1018,7 @@ function TenantsList({ defaultTab = 'tenants' }) {
   const handleToggleTenantStatus = async (tenant, targetStatus) => {
     setStatusUpdating(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const res = await fetch(`${baseUrl}/api/tenants/${tenant.id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1053,7 +1054,7 @@ function TenantsList({ defaultTab = 'tenants' }) {
 
   const fetchHarveyCount = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/admin/harvey/stats`);
+      const res = await fetch(`${getApiUrl()}/api/admin/harvey/stats`);
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.stats) {
@@ -1070,7 +1071,7 @@ function TenantsList({ defaultTab = 'tenants' }) {
   const fetchTenants = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants`);
+      const res = await fetch(`${getApiUrl()}/api/tenants`);
       if (!res.ok) throw new Error(L.errFetchTenants);
       const json = await res.json();
       setData(json);
@@ -1290,7 +1291,7 @@ function TenantsList({ defaultTab = 'tenants' }) {
                 title={`Logo: ${row.nume}`}
               >
                 <img
-                  src={row.logo_url.startsWith('/uploads') ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${row.logo_url}` : row.logo_url}
+                  src={row.logo_url.startsWith('/uploads') ? `${getApiUrl()}${row.logo_url}` : row.logo_url}
                   alt={row.nume}
                   className="w-full h-full object-contain p-0.5"
                   onError={(e) => {
@@ -1487,7 +1488,7 @@ function TenantsList({ defaultTab = 'tenants' }) {
             fetchTenants();
             if (initialLeadForCreate?.id) {
               try {
-                const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+                const baseUrl = getApiUrl();
                 await fetch(`${baseUrl}/api/admin/harvey/leads/${initialLeadForCreate.id}/convert`, { method: 'POST' });
               } catch (e) {}
             }

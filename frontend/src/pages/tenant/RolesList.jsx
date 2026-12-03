@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { Plus, Edit2, Trash2, Search, ChevronLeft, ChevronRight, X, AlertCircle, Briefcase } from 'lucide-react';
 import { useTranslation } from '../../utils/i18n.jsx';
 
@@ -31,7 +32,7 @@ export default function RolesList({ tenant, themeColor }) {
   const fetchRoles = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/job-titles`);
       if (!res.ok) throw new Error(errGeneric);
       const data = await res.json();
       setRoles(data);
@@ -68,8 +69,8 @@ export default function RolesList({ tenant, themeColor }) {
 
     try {
       const url = editingId 
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles/${editingId}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles`;
+        ? `${getApiUrl()}/api/tenants/${tenant.id}/job-titles/${editingId}`
+        : `${getApiUrl()}/api/tenants/${tenant.id}/job-titles`;
         
       const method = editingId ? 'PUT' : 'POST';
 
@@ -95,7 +96,7 @@ export default function RolesList({ tenant, themeColor }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles/${id}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/job-titles/${id}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error(errDelete);

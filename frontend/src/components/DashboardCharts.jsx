@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { Link } from 'react-router-dom';
 import { Users, Clock, LogIn, LogOut, MapPin, UserMinus, X, AlertTriangle, Search, ChevronLeft, ChevronRight, QrCode, Sun, Moon, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
@@ -103,7 +104,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
   const fetchLive = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenant/dashboard/live`, {
+      const res = await fetch(`${getApiUrl()}/api/tenant/dashboard/live`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -128,7 +129,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
     
     try {
       const token = localStorage.getItem('token');
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const dateVal = shiftModal.date;      
       const localDateTime = new Date(`${dateVal}T${shiftModal.time}:00`);
 
@@ -201,7 +202,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
   const fetchStats = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenant/dashboard/stats`, {
+      const res = await fetch(`${getApiUrl()}/api/tenant/dashboard/stats`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -252,7 +253,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
     setClosingAllLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
 
       const res = await fetch(`${apiUrl}/api/tenant/dashboard/close-all-shifts`, {
         method: 'POST',
@@ -1477,7 +1478,7 @@ export default function DashboardCharts({ tenant, themeColor }) {
                   <div className="flex items-center gap-2 mt-1">
                     {shiftModal.rowData?.avatar_path && !shiftModal.rowData.avatar_path.includes('default-avatar') ? (
                       <img 
-                        src={shiftModal.rowData.avatar_path.startsWith('http') ? shiftModal.rowData.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${shiftModal.rowData.avatar_path}`} 
+                        src={shiftModal.rowData.avatar_path.startsWith('http') ? shiftModal.rowData.avatar_path : `${getApiUrl()}${shiftModal.rowData.avatar_path}`} 
                         alt="" 
                         className="w-6 h-6 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0" 
                         onError={(e) => {
@@ -2014,7 +2015,7 @@ function LiveShiftRow({ indexNumber, emp, isPresent, isOut, hasHistory, onOpenSt
           <div className="relative shrink-0">
             {emp.avatar_path && !emp.avatar_path.includes('default-avatar') ? (
               <img 
-                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`} 
+                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}`} 
                 alt="" 
                 className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 group-hover:border-[var(--tenant-accent)] transition-colors shadow-2xs" 
                 onError={(e) => {

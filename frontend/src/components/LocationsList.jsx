@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { Plus, Edit2, Trash2, MapPin, Search, ChevronLeft, ChevronRight, X, AlertCircle } from 'lucide-react';
 import Autocomplete from 'react-google-autocomplete';
@@ -86,7 +87,7 @@ export default function LocationsList({ tenant, themeColor }) {
 
   const fetchLocations = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/locations`);
       if (!res.ok) throw new Error(L_LOC.errFetch);
       const data = await res.json();
       setLocations(data);
@@ -124,8 +125,8 @@ export default function LocationsList({ tenant, themeColor }) {
 
     try {
       const url = editingId 
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations/${editingId}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations`;
+        ? `${getApiUrl()}/api/tenants/${tenant.id}/locations/${editingId}`
+        : `${getApiUrl()}/api/tenants/${tenant.id}/locations`;
         
       const method = editingId ? 'PUT' : 'POST';
 
@@ -151,7 +152,7 @@ export default function LocationsList({ tenant, themeColor }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations/${id}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/locations/${id}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error(L_LOC.errDelete);

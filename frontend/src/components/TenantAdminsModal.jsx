@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { X, Users, UserPlus, User, Info, Mail, Lock, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from '../utils/i18n.jsx';
 import ConfirmModal from './ConfirmModal';
@@ -152,7 +153,7 @@ export default function TenantAdminsModal({ isOpen, onClose, tenant }) {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/admins`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/admins`);
       if (!res.ok) throw new Error(L.errFetch);
       const data = await res.json();
       setAdmins(data);
@@ -168,7 +169,7 @@ export default function TenantAdminsModal({ isOpen, onClose, tenant }) {
     setIsSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/admins`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/admins`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newAdmin.name, email: newAdmin.email, password: newAdmin.password })
@@ -196,7 +197,7 @@ export default function TenantAdminsModal({ isOpen, onClose, tenant }) {
     setIsResetting(true);
     setError(null);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/admins/${adminId}/password`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/admins/${adminId}/password`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: newPassword })
@@ -219,7 +220,7 @@ export default function TenantAdminsModal({ isOpen, onClose, tenant }) {
   const handleDeleteAdmin = async () => {
     if (!confirmDeleteAdminId) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/admins/${confirmDeleteAdminId}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/admins/${confirmDeleteAdminId}`, {
         method: 'DELETE'
       });
       if (!res.ok) {

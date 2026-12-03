@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { TabletSmartphone, Plus, Edit2, Trash2, MapPin, Search, ChevronLeft, ChevronRight, X, AlertCircle, ExternalLink, Lock, Unlock, Monitor, Smartphone, ScanLine, Copy, CheckCheck, Sparkles, Tv } from 'lucide-react';
 import ConfirmModal from '../../components/ConfirmModal';
@@ -168,7 +169,7 @@ export default function QrSelector({ tenant, themeColor }) {
     setSavingPortal(true);
     setPortalMsg(null);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/portal-settings`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/portal-settings`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(portalSettings)
@@ -185,7 +186,7 @@ export default function QrSelector({ tenant, themeColor }) {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
 
       const [kRes, lRes] = await Promise.all([
         fetch(`${apiUrl}/api/tenants/${tenant.id}/kiosks`, { cache: 'no-store' }),
@@ -230,8 +231,8 @@ export default function QrSelector({ tenant, themeColor }) {
 
     try {
       const url = editingId
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/kiosks/${editingId}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/kiosks`;
+        ? `${getApiUrl()}/api/tenants/${tenant.id}/kiosks/${editingId}`
+        : `${getApiUrl()}/api/tenants/${tenant.id}/kiosks`;
 
       const method = editingId ? 'PUT' : 'POST';
 
@@ -258,7 +259,7 @@ export default function QrSelector({ tenant, themeColor }) {
   const confirmDelete = async () => {
     if(!deleteConfirmId) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/kiosks/${deleteConfirmId}`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/kiosks/${deleteConfirmId}`, {
         method: 'DELETE',
         cache: 'no-store'
       });

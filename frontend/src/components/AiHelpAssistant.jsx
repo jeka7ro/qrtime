@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { useNavigate } from 'react-router-dom';
 import { 
   Sparkles, 
@@ -934,7 +935,7 @@ export default function AiHelpAssistant({ tenant, themeColor = '#18181B', pageCo
     setLoading(true);
 
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const res = await fetch(`${baseUrl}/api/ai/assistant`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

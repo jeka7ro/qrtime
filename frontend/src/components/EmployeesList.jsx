@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { Link } from 'react-router-dom';
 import { Users, UserPlus, Search, Edit2, Edit, KeyRound, Trash2, Loader2, ScanLine, Plus, Check, X, ChevronLeft, ChevronRight, MapPin, QrCode, Printer, Smartphone, Copy, Calendar, AlertTriangle, Square, CheckSquare, MinusSquare, Briefcase, Archive, RotateCcw, UserCheck, Download, FileSpreadsheet, FileText, MessageSquare, Upload, FileCheck, Info } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -456,7 +457,7 @@ export default function EmployeesList({ tenant, themeColor }) {
 
   const fetchLocations = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/locations`);
       if (res.ok) {
         setLocations(await res.json());
       }
@@ -467,7 +468,7 @@ export default function EmployeesList({ tenant, themeColor }) {
 
   const fetchJobTitles = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/job-titles`);
       if (res.ok) {
         setJobTitles(await res.json());
       }
@@ -480,7 +481,7 @@ export default function EmployeesList({ tenant, themeColor }) {
     setLoading(true);
     const targetStatus = overrideStatus !== undefined ? overrideStatus : employeeFilter;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees?status=${targetStatus}`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees?status=${targetStatus}`);
       if (res.ok) {
         const activeC = res.headers.get('X-Active-Count');
         const archivedC = res.headers.get('X-Archived-Count');
@@ -582,8 +583,8 @@ export default function EmployeesList({ tenant, themeColor }) {
       }
 
       const url = editingId 
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${editingId}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees`;
+        ? `${getApiUrl()}/api/tenants/${tenant.id}/employees/${editingId}`
+        : `${getApiUrl()}/api/tenants/${tenant.id}/employees`;
         
       const res = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
@@ -621,7 +622,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   const confirmResetPin = async () => {
     if (!resetPinEmpId) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${resetPinEmpId}/reset-pin`, { method: 'POST' });
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${resetPinEmpId}/reset-pin`, { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setNewPinInfo(L.pinResetOk(data.newPin));
@@ -639,7 +640,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   const handleDelete = async () => {
     if (!employeeToDelete) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${employeeToDelete.id}`, { method: 'DELETE' });
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${employeeToDelete.id}`, { method: 'DELETE' });
       if (res.ok) {
         setEmployeeToDelete(null);
         fetchEmployees();
@@ -652,7 +653,7 @@ export default function EmployeesList({ tenant, themeColor }) {
   const handleRestore = async () => {
     if (!employeeToRestore) return;
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/${employeeToRestore.id}/restore`, { method: 'POST' });
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/${employeeToRestore.id}/restore`, { method: 'POST' });
       if (res.ok) {
         setEmployeeToRestore(null);
         fetchEmployees();
@@ -707,7 +708,7 @@ export default function EmployeesList({ tenant, themeColor }) {
       eval_performance: emp.eval_performance || 0,
       eval_reliability: emp.eval_reliability || 0
     });
-    setAvatarUrl(emp.avatar_path ? ( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}` ) : null);
+    setAvatarUrl(emp.avatar_path ? ( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}` ) : null);
     setIdCardBlob(null);
     setEditingId(emp.id);
     setSaveError(null);
@@ -719,7 +720,7 @@ export default function EmployeesList({ tenant, themeColor }) {
     if (selectedIds.length === 0) return;
     setBulkDeleting(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/bulk-delete`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/bulk-delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: selectedIds })
@@ -744,7 +745,7 @@ export default function EmployeesList({ tenant, themeColor }) {
     if (selectedIds.length === 0) return;
     setBulkRestoring(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/bulk-restore`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/bulk-restore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: selectedIds })
@@ -774,7 +775,7 @@ export default function EmployeesList({ tenant, themeColor }) {
     setBulkSaving(true);
     setBulkError(null);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees/bulk-update`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees/bulk-update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1087,7 +1088,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                           {emp.avatar_path && !emp.avatar_path.includes('default-avatar') ? (
                             <>
                               <img 
-                                src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}` )} 
+                                src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}` )} 
                                 alt="" 
                                 className="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700" 
                                 onError={(e) => {
@@ -1797,7 +1798,7 @@ export default function EmployeesList({ tenant, themeColor }) {
                           onClick={async () => {
                             if (!newJobName.trim()) return;
                             try {
-                              const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/job-titles`, {
+                              const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/job-titles`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ name: newJobName.trim() })

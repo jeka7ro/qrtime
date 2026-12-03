@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../../../utils/apiUrl';
 import {
   Calendar, Clock, Check, ChevronLeft, ChevronRight, Search,
   FileSpreadsheet, Edit3, Trash2, Sun, Moon, Eye, EyeOff,
@@ -399,7 +400,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
   const fetchDayData = async () => {
     setLoading(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const [empRes, shiftsRes] = await Promise.all([
         fetch(`${baseUrl}/api/tenants/${tenant.id}/employees`),
         fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts?start_date=${selectedDate}&end_date=${selectedDate}`)
@@ -642,7 +643,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
 
     setBulkSubmitting(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const payload = {
         employee_ids: selectedEmpIds,
         start_time: bulkStartTime,
@@ -686,7 +687,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
 
     setBulkSubmitting(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const payload = {
         employee_ids: selectedEmpIds
       };
@@ -749,7 +750,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
 
     setIndSubmitting(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const payload = {
         employee_id: individualEmp.id,
         date: selectedDate,
@@ -791,7 +792,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
 
     setIndSubmitting(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const response = await fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts/${individualShift.id}`, {
         method: 'DELETE'
       });
@@ -1409,7 +1410,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
                           <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-black text-slate-600 dark:text-slate-300 shrink-0 overflow-hidden">
                             {emp.avatar_path && !emp.avatar_path.includes('default-avatar') ? (
                               <img
-                                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`}
+                                src={emp.avatar_path.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}`}
                                 alt=""
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
@@ -1570,7 +1571,7 @@ export default function DailyShiftPlanner({ tenant, themeColor }) {
                 <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-black text-slate-700 dark:text-slate-200 overflow-hidden shrink-0">
                   {individualEmp.avatar_path && !individualEmp.avatar_path.includes('default-avatar') ? (
                     <img
-                      src={individualEmp.avatar_path.startsWith('http') ? individualEmp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${individualEmp.avatar_path}`}
+                      src={individualEmp.avatar_path.startsWith('http') ? individualEmp.avatar_path : `${getApiUrl()}${individualEmp.avatar_path}`}
                       alt=""
                       className="w-full h-full object-cover"
                       onError={(e) => {

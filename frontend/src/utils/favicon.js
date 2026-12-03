@@ -1,6 +1,7 @@
 /**
  * Utility for resolving and dynamically updating the page Favicon and document title
  */
+import { getApiUrl } from './apiUrl';
 
 export const DEFAULT_FAVICON = '/favicon.png';
 
@@ -17,7 +18,7 @@ export const resolveFaviconUrl = (url) => {
 
   // Relative backend upload path
   if (trimmed.startsWith('/uploads')) {
-    const backendUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+    const backendUrl = getApiUrl();
     return `${backendUrl}${trimmed}`;
   }
 

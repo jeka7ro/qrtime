@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { X, Upload, Copy, ExternalLink, Smartphone, Coffee, Eye, EyeOff } from 'lucide-react';
 import { resolveFaviconUrl } from '../utils/favicon';
 import { useTranslation } from '../utils/i18n';
@@ -340,7 +341,7 @@ export default function CreateTenantModal({ onClose, onTenantCreated, editTenant
       const formPayload = new FormData();
       formPayload.append('file', file);
 
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const res = await fetch(`${baseUrl}/api/tenants/upload-branding`, {
         method: 'POST',
         body: formPayload
@@ -475,8 +476,8 @@ export default function CreateTenantModal({ onClose, onTenantCreated, editTenant
 
     try {
       const url = editTenant
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${editTenant.id}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants`;
+        ? `${getApiUrl()}/api/tenants/${editTenant.id}`
+        : `${getApiUrl()}/api/tenants`;
       const method = editTenant ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -757,7 +758,7 @@ export default function CreateTenantModal({ onClose, onTenantCreated, editTenant
                       />
                       {formData.logo_url ? (
                         <img
-                          src={formData.logo_url.startsWith('/uploads') ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${formData.logo_url}` : formData.logo_url}
+                          src={formData.logo_url.startsWith('/uploads') ? `${getApiUrl()}${formData.logo_url}` : formData.logo_url}
                           alt="Logo Preview"
                           className="w-full h-full object-contain"
                         />

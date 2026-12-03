@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Mail, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, X, Send, Clock, ShieldCheck, Lock, QrCode } from 'lucide-react';
 import { updatePageFavicon } from '../../utils/favicon';
@@ -208,7 +209,7 @@ export default function AdminLogin() {
   // Helper pentru interogarea branding-ului public
   const fetchBranding = async (queryObj) => {
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const params = new URLSearchParams(queryObj);
       setIsFetchingBranding(true);
       const res = await fetch(`${apiUrl}/api/tenants/public-branding?${params.toString()}`);
@@ -335,7 +336,7 @@ export default function AdminLogin() {
 
     setForgotLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/auth/forgot-password`, {
+      const res = await fetch(`${getApiUrl()}/api/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: forgotEmail })
@@ -373,7 +374,7 @@ export default function AdminLogin() {
         }
       }
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/auth/login`, {
+      const res = await fetch(`${getApiUrl()}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })

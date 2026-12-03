@@ -51,7 +51,13 @@ const AdminRouter = () => {
 
   if (user && !isSuper) {
     const hostname = window.location.hostname;
-    const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+    const isLocalHost =
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.endsWith('.up.railway.app') ||
+      hostname.endsWith('.netlify.app') ||
+      hostname.endsWith('.vercel.app') ||
+      hostname.endsWith('.onrender.com');
     if (isLocalHost) {
       return <TenantDashboard />;
     }

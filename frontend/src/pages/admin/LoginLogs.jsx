@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import {
   Shield,
   Clock,
@@ -481,10 +482,6 @@ export default function LoginLogs() {
     reason: ''
   });
   const [submittingAction, setSubmittingAction] = useState(false);
-
-  const getApiUrl = () => {
-    return import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
-  };
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token');

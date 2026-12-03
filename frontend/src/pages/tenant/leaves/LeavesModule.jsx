@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../../utils/apiUrl';
 import * as XLSX from 'xlsx';
 import { CalendarDays, CheckCircle, XCircle, Plus, Clock, Search, ChevronLeft, ChevronRight, AlertCircle, Download } from 'lucide-react';
 import { useTranslation } from '../../../utils/i18n.jsx';
@@ -198,8 +199,8 @@ export default function LeavesModule({ tenant, themeColor }) {
     setLoading(true);
     try {
       const [empRes, leavesRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/employees`),
-        fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/leaves`)
+        fetch(`${getApiUrl()}/api/tenants/${tenant.id}/employees`),
+        fetch(`${getApiUrl()}/api/tenants/${tenant.id}/leaves`)
       ]);
       if (empRes.ok) setEmployees(await empRes.json());
       if (leavesRes.ok) setLeaves(await leavesRes.json());
@@ -227,7 +228,7 @@ export default function LeavesModule({ tenant, themeColor }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/leaves`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/leaves`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -248,7 +249,7 @@ export default function LeavesModule({ tenant, themeColor }) {
 
   const updateStatus = async (id, status) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/leaves/${id}/status`, {
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/leaves/${id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
@@ -398,7 +399,7 @@ export default function LeavesModule({ tenant, themeColor }) {
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
                         {leave.avatar_path ? (
-                          <img src={(leave.avatar_path?.startsWith('http') ? leave.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${leave.avatar_path}`)} className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700" alt="avatar" />
+                          <img src={(leave.avatar_path?.startsWith('http') ? leave.avatar_path : `${getApiUrl()}${leave.avatar_path}`)} className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700" alt="avatar" />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                             {leave.employee_name?.[0] || 'U'}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../../../utils/apiUrl';
 import {
   Calendar, Clock, Check, Search, FileSpreadsheet, Edit3, Trash2,
   Sun, Moon, Users, CheckSquare, Square, X, AlertCircle,
@@ -418,7 +419,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
   const fetchShiftsAndEmployees = async () => {
     setLoading(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const { start, end } = getDateRange();
 
       const [empRes, shiftsRes] = await Promise.all([
@@ -576,7 +577,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
     setIsSavingEdit(true);
 
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const removedIds = editingGroup.shift_ids.filter(id => !editShiftIdsToKeep.includes(id));
 
       if (removedIds.length > 0) {
@@ -624,7 +625,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
       .flatMap(g => g.shift_ids);
 
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const response = await fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts/bulk-update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -662,7 +663,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
     const employee_ids = duplicateGroup.employees.map(e => e.employee_id);
 
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const response = await fetch(`${baseUrl}/api/tenants/${tenant.id}/shifts/bulk`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -693,7 +694,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
   };
 
   const executeDelete = async () => {
-    const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+    const baseUrl = getApiUrl();
 
     let shiftIdsToDelete = [];
     if (groupToDelete === 'BULK') {
@@ -1093,7 +1094,7 @@ export default function ShiftsTable({ tenant, themeColor }) {
                               <div key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[9px] font-black overflow-hidden">
                                 {e.emp.avatar_path && !e.emp.avatar_path.includes('default-avatar') ? (
                                   <img
-                                    src={e.emp.avatar_path.startsWith('http') ? e.emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${e.emp.avatar_path}`}
+                                    src={e.emp.avatar_path.startsWith('http') ? e.emp.avatar_path : `${getApiUrl()}${e.emp.avatar_path}`}
                                     alt=""
                                     className="w-full h-full object-cover"
                                     onError={(evt) => {

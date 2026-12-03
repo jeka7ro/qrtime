@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { X, Clock, Calendar as CalendarIcon, User, Check } from 'lucide-react';
 import { useTranslation } from '../utils/i18n.jsx';
 import ConfirmModal from './ConfirmModal';
@@ -178,8 +179,8 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
     try {
       const payload = { ...formData, date: finalDate };
       const url = isEdit 
-        ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenantId}/shifts/${initialData.id}`
-        : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenantId}/shifts`;
+        ? `${getApiUrl()}/api/tenants/${tenantId}/shifts/${initialData.id}`
+        : `${getApiUrl()}/api/tenants/${tenantId}/shifts`;
         
       const response = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
@@ -194,7 +195,7 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
 
       // Approve pending change request if present
       if (pendingChangeRequest) {
-        const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+        const baseUrl = getApiUrl();
         const token = localStorage.getItem('token');
         await fetch(`${baseUrl}/api/tenants/${tenantId}/leaves/${pendingChangeRequest.id}/status`, {
           method: 'PUT',
@@ -219,7 +220,7 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
   const handleRejectConfirm = async () => {
     try {
       setLoading(true);
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const token = localStorage.getItem('token');
       await fetch(`${baseUrl}/api/tenants/${tenantId}/leaves/${pendingChangeRequest.id}/status`, {
         method: 'PUT',
@@ -359,7 +360,7 @@ export default function CreateShiftModal({ onClose, onShiftCreated, tenantId, em
                           >
                             <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold overflow-hidden shrink-0">
                               {emp.avatar_path ? (
-                                <img src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}` )} className="w-full h-full object-cover" alt="" />
+                                <img src={( emp.avatar_path?.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}` )} className="w-full h-full object-cover" alt="" />
                               ) : (
                                 (emp.first_name + ' ' + emp.last_name).substring(0, 2).toUpperCase()
                               )}

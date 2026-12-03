@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, KeyRound, User, Loader2, AlertCircle, Eye, EyeOff, Zap, ShieldCheck, Trash2, X, Lock } from 'lucide-react';
 import { updatePageFavicon } from '../../utils/favicon';
@@ -196,7 +197,7 @@ export default function EmployeeLogin() {
         }
         if (!subdomain) return;
 
-        const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+        const baseUrl = getApiUrl();
         const res = await fetch(`${baseUrl}/api/tenants/public-branding?subdomain=${encodeURIComponent(subdomain)}`);
         if (res.ok) {
           const data = await res.json();
@@ -232,7 +233,7 @@ export default function EmployeeLogin() {
     setError(null);
 
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001');
+      const baseUrl = getApiUrl();
       const response = await fetch(`${baseUrl}/api/employee/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -312,7 +313,7 @@ export default function EmployeeLogin() {
           <div className="relative w-[84px] h-[84px] bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm overflow-hidden">
             {tenant?.logo_url ? (
               <img
-                src={(tenant.logo_url?.startsWith('http') ? tenant.logo_url : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${tenant.logo_url}`)}
+                src={(tenant.logo_url?.startsWith('http') ? tenant.logo_url : `${getApiUrl()}${tenant.logo_url}`)}
                 alt={tenant?.name || 'Logo'}
                 className="w-full h-full object-contain p-2"
               />

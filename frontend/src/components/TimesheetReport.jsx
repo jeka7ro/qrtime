@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { Link } from 'react-router-dom';
 import { Clock, LogIn, LogOut, Eye, X, AlertTriangle, Users, Calendar, TrendingUp, CheckCircle2, PieChart, BarChart3, Award, Download, ChevronDown, ShieldCheck } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -385,7 +386,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     const fetchAudits = async () => {
       setAuditsLoading(true);
       try {
-        const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+        const apiUrl = `${getApiUrl()}`;
         const q = new URLSearchParams({
           start_date: `${startDate}T00:00:00Z`,
           end_date: `${endDate}T23:59:59Z`,
@@ -415,7 +416,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
     
     try {
       const token = localStorage.getItem('token');
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       
       // Fix timezone shifting issue
       const localDateTime = new Date(`${closeShiftModal.date}T${closeShiftModal.time}:00`);
@@ -446,7 +447,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
 
   const fetchLocations = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/locations`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/locations`);
       if (res.ok) {
         const data = await res.json();
         setLocations(data);
@@ -464,7 +465,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
       if (endDate) params.append('endDate', endDate);
       if (locationId) params.append('locationId', locationId);
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}/api/tenants/${tenant.id}/timesheets?${params.toString()}`);
+      const res = await fetch(`${getApiUrl()}/api/tenants/${tenant.id}/timesheets?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setTimesheets(data);
@@ -1313,7 +1314,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
   // 5. Export Secrétariats Sociaux (BE) via moteur paie backend (SD Worx, Liantis, Securex, Partena, Acerta)
   const handleExportSocialSecretariat = async () => {
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const q = new URLSearchParams({ startDate, endDate, locationId });
       const res = await fetch(`${apiUrl}/api/tenants/${tenant.id}/payroll-summary?${q.toString()}`);
       if (!res.ok) return;
@@ -1400,7 +1401,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         >
           {row.avatar_path && !row.avatar_path.includes('default-avatar') ? (
             <img 
-              src={row.avatar_path.startsWith('http') ? row.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${row.avatar_path}`} 
+              src={row.avatar_path.startsWith('http') ? row.avatar_path : `${getApiUrl()}${row.avatar_path}`} 
               alt="" 
               className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 group-hover:border-primary-300 transition-colors shrink-0" 
               onError={(e) => { 
@@ -1553,7 +1554,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
         <Link to={`/admin/employees/${row.employee_id}?tab=details`} className="flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 p-1 -m-1 rounded-lg transition-colors cursor-pointer group min-w-[170px]">
           {row.avatar_path && !row.avatar_path.includes('default-avatar') ? (
             <img 
-              src={( row.avatar_path?.startsWith('http') ? row.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${row.avatar_path}` )} 
+              src={( row.avatar_path?.startsWith('http') ? row.avatar_path : `${getApiUrl()}${row.avatar_path}` )} 
               alt="" 
               className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 group-hover:border-primary-300 transition-colors shrink-0" 
               onError={(e) => { 
@@ -2124,7 +2125,7 @@ export default function TimesheetReport({ tenant, themeColor, employeeId = null 
                   ];
 
                   const avatarSrc = emp.avatar_path 
-                    ? (emp.avatar_path.startsWith('http') ? emp.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${emp.avatar_path}`)
+                    ? (emp.avatar_path.startsWith('http') ? emp.avatar_path : `${getApiUrl()}${emp.avatar_path}`)
                     : null;
 
                   const isEmpSelected = crossFilter.type === 'employee' && String(crossFilter.value) === String(emp.employee_id);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../utils/apiUrl';
 import { useSearchParams } from 'react-router-dom';
 import { ShieldAlert, Loader2, LogIn, LogOut, CheckCircle2, X, ShieldCheck, MapPin, Clock, Calendar, FileText, Coffee, Play, Lock } from 'lucide-react';
 import { useTranslation } from '../../utils/i18n.jsx';
@@ -284,7 +285,7 @@ export default function ScanScreen() {
       setError(null);
       setTimingNotice(null);
 
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       let resolvedTenantId = searchParams.get('t') || searchParams.get('tenantId') || tenantId;
       let resolvedKioskId = searchParams.get('k') || searchParams.get('kioskId') || kioskId;
 
@@ -415,7 +416,7 @@ export default function ScanScreen() {
     setError(null);
 
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const res = await fetch(`${apiUrl}/api/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -462,7 +463,7 @@ export default function ScanScreen() {
         setCheckingStatus(true);
         setError(null);
         try {
-          const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+          const apiUrl = `${getApiUrl()}`;
           const res = await fetch(`${apiUrl}/api/scan/status`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -519,7 +520,7 @@ export default function ScanScreen() {
 
     setForgotStatus('loading');
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const res = await fetch(`${apiUrl}/api/scan/reset-pin-request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -757,7 +758,7 @@ export default function ScanScreen() {
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-3.5 flex items-center gap-3 text-left border border-slate-100 dark:border-slate-800 mb-5">
               {employeeInfo.avatar_path && !employeeInfo.avatar_path.includes('default-avatar') ? (
                 <img
-                  src={(employeeInfo.avatar_path?.startsWith('http') ? employeeInfo.avatar_path : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${employeeInfo.avatar_path}`)}
+                  src={(employeeInfo.avatar_path?.startsWith('http') ? employeeInfo.avatar_path : `${getApiUrl()}${employeeInfo.avatar_path}`)}
                   alt=""
                   className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                   onError={(e) => {
@@ -827,7 +828,7 @@ export default function ScanScreen() {
         <div className="ui-card rounded-2xl overflow-hidden">
           <div className="p-6 text-center border-b border-white/10 bg-[#0C0C0E]">
             {tenant?.logo_url ? (
-              <img src={tenant.logo_url.startsWith('http') ? tenant.logo_url : `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${tenant.logo_url}`} alt="Logo" className="h-14 object-contain mx-auto mb-3 filter drop-shadow-md" />
+              <img src={tenant.logo_url.startsWith('http') ? tenant.logo_url : `${getApiUrl()}${tenant.logo_url}`} alt="Logo" className="h-14 object-contain mx-auto mb-3 filter drop-shadow-md" />
             ) : (
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center text-xl font-black shadow-sm mx-auto mb-3"

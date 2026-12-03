@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../utils/apiUrl';
 import { X, Settings, Coffee, Smartphone, Check, Loader2, AlertCircle, Image, Upload, Trash2, RotateCcw, Building2, Globe, ExternalLink, Copy, CheckCheck } from 'lucide-react';
 import { useTranslation } from '../utils/i18n.jsx';
 
@@ -125,7 +126,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
     setUploadingLogo(true);
     setError(null);
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const uploadData = new FormData();
       uploadData.append('file', file);
 
@@ -152,7 +153,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
     setUploadingBg(true);
     setError(null);
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const uploadData = new FormData();
       uploadData.append('file', file);
 
@@ -179,7 +180,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
     setSuccess(false);
 
     try {
-      const apiUrl = `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}`;
+      const apiUrl = `${getApiUrl()}`;
       const res = await fetch(`${apiUrl}/api/tenants/${tenant.id}/settings`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -212,7 +213,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
   const themeColor = tenant?.theme_color || '#18181B';
   const hasCustomLogo = Boolean(logoUrl && logoUrl !== APP_DEFAULT_LOGO);
   const previewLogoSrc = hasCustomLogo
-    ? (logoUrl.startsWith('/uploads') ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${logoUrl}` : logoUrl)
+    ? (logoUrl.startsWith('/uploads') ? `${getApiUrl()}${logoUrl}` : logoUrl)
     : APP_DEFAULT_LOGO;
 
   return (
@@ -484,7 +485,7 @@ export default function TenantSettingsModal({ isOpen, onClose, tenant, onUpdateT
             {portalBgImageUrl && (
               <div className="relative rounded-xl overflow-hidden h-28 border border-slate-200 dark:border-slate-700 bg-slate-950 shadow-inner">
                 <img 
-                  src={portalBgImageUrl.startsWith('/uploads') ? `${import.meta.env.VITE_API_URL || (window.location.protocol + '//' + window.location.hostname + ':5001')}${portalBgImageUrl}` : portalBgImageUrl} 
+                  src={portalBgImageUrl.startsWith('/uploads') ? `${getApiUrl()}${portalBgImageUrl}` : portalBgImageUrl} 
                   alt="Preview" 
                   className="w-full h-full object-cover opacity-85"
                 />
